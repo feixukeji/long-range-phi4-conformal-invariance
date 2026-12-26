@@ -1,0 +1,6 @@
+1D 6 sites  J^+ with N>=1: maximum relative error 1.17e-14
+1D 6 sites  J^+ with N>=2: maximum relative error 7.22e+00
+2D 2x4  J^+ with N>=1: maximum relative error 5.58e-15
+2D 2x4  J^+ with N>=2: maximum relative error 2.82e+00
+2D 3x3  J^+ with N>=1: maximum relative error 3.31e-13
+2D 3x3  J^+ with N>=2: maximum relative error 1.72e+00

@@ -1,0 +1,12 @@
+1. Second-order coefficients (:phi^m(x) phi^m(y): including 1/2): {3: 8, 2: 36, 1: 48, 0: 12}  BMS (4.4),(4.21)  n_j = {3:8,2:36,1:48,0:12}, another factor from (4.6)(4.22)  1/2 would halve these
+2. Abdesselam (67),(68),(69) holds: [True, True, True]
+    m=1 at x->y lowest degree: 2
+    m=2 at x->y lowest degree: 2
+3. Qtilde-Q(direct calculation/Abdesselam (66)): 6*(3*x**4 + 4*x**2 + 3*y**4 + 4*y**2 + 2) , with BMS (4.6) positive sign: -18*x**4 + 72*x**2*y**2 - 24*x**2 + 96*x*y - 18*y**4 - 24*y**2 + 12
+4. direct calculation   J(0)= 0   D2J(1,1)= 0   D4J= 0   D2J(1,x)= 0
+4. Abdesselam (74)-(77)(Delta_X x centering gives B21)   J(0)= 0   D2J(1,1)= 0   D4J= 0   D2J(1,x)= 0
+4. BMS (4.55) as printed   J(0)= r0 - r0*exp(-2*v0)   D2J(1,1)= (r0*v2 + 2*r2*exp(2*v0) - r2)*exp(-2*v0)/2   D4J= (2*r0*v2**2 + 2*r2*v2 + r4*exp(2*v0) - r4)*exp(-2*v0)   D2J(1,x)= (-m1*(r0*v2 + r2)/2 + n*r11*exp(2*v0) - n*r11)*exp(-2*v0)/n
+   Abdesselam (76) and B21 agree: True
+5. fixed points: [(Le - 1)/(Le**2*a)]  (Abdesselam (20) = (Le-1)/(Le^2 a)),BMS (5.4) printed as (Le-1)/(Le a)
+   (6.4) linear and quadratic coefficients: 2 - Le -Le**2*a
+   using BMS (5.4) printed constant -(Le - 1)**3/(Le*a) , linear coefficient -Le*(2*Le - 3)

@@ -1,0 +1,7 @@
+eps=0.1 L=3: a/[72 int uC (1-L^-eps)/eps]=1.000000  a/(144 pi c_u^2 log L)=0.8172  b/L^1.5=1.598  gbar(correct)*72intuC/eps=0.89596 (L^-eps=0.89596), as printed: 1.00000
+eps=0.1 L=9: a/[72 int uC (1-L^-eps)/eps]=1.000000  a/(144 pi c_u^2 log L)=0.7747  b/L^1.5=1.663  gbar(correct)*72intuC/eps=0.80274 (L^-eps=0.80274), as printed: 1.00000
+eps=0.02 L=3: a/[72 int uC (1-L^-eps)/eps]=1.000000  a/(144 pi c_u^2 log L)=0.9605  b/L^1.5=1.625  gbar(correct)*72intuC/eps=0.97827 (L^-eps=0.97827), as printed: 1.00000
+eps=0.02 L=9: a/[72 int uC (1-L^-eps)/eps]=1.000000  a/(144 pi c_u^2 log L)=0.9501  b/L^1.5=1.885  gbar(correct)*72intuC/eps=0.95701 (L^-eps=0.95701), as printed: 1.00000
+Abdesselam (10): C~(x)=kappa_eps/|x|^{..}, kappa_0=(2pi)^{-3/2}, thus a(L,0)=36*4pi*kappa_0^2 log L = 1.8237813055620802 log L = (18/pi^2) log L = 1.82378130556208
+Abdesselam (19) printed as log L/(18 pi^2) coefficient: 0.005628954646796543 , corresponding gbar_*/eps should be pi^2/18 = 0.5483113556160755 ,(21) printed as 18 pi^2 = 177.65287921960845
+Abdesselam (12)-(14) normalization, int d^3z|z|^{-3/2}u / int ds s^{1/2}u(s) = 12.566370613484516 = 4 pi :(12)(13) multiply by 4 pi

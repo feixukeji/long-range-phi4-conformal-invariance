@@ -1,0 +1,11 @@
+Input bounds illustrative values only
+46 scalar inequalities verified. For this L the bounds hold for 0 < ε ≤ exp(-t) .
+ℓ = 16.0
+L = 3040983449600739860167279
+ϱ = 2.792984664026251e+622
+a₀ = 5.514350993039074e+893
+log C₁ = 7.936945009292869e+3587
+log M₁ = 1.990120802670311e+7344
+t = 2.550472789044302e+7347
+log η = -2406.035136669178
+log mw before rounding up = 5.100945578088604e+7347

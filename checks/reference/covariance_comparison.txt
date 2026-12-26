@@ -1,0 +1,19 @@
+A: ε, u, ∫uC/c², 2π-2πε∫r²C²/c²
+0.3 (0.5, 1.0) 4.408671 4.408670
+0.3 (0.5, 4.0) 4.015439 4.015438
+0.3 (0.25, 1.0) 3.580954 3.580953
+0.1 (0.5, 1.0) 5.593638 5.593637
+0.1 (0.5, 4.0) 5.422151 5.422149
+0.1 (0.25, 1.0) 5.219049 5.219048
+0.02 (0.5, 1.0) 6.139658 6.139657
+0.02 (0.5, 4.0) 6.101547 6.101544
+0.02 (0.25, 1.0) 6.055132 6.055130
+B:
+  ρ changes sign: True   ∫ρ=1 (before normalization -3.665e-05)
+  inversion error 4.4e-11
+  k=1 sup|Γ_k-Γ|=8.464e-06 ratio= maximum outside support=2.4e-14 Fourier min=-4.4e-15
+  k=2 sup|Γ_k-Γ|=9.527e-07 ratio=8.88 (L²=9) maximum outside support=1.3e-13 Fourier min=-1.3e-14
+  k=3 sup|Γ_k-Γ|=1.060e-07 ratio=8.99 (L²=9) maximum outside support=2.2e-13 Fourier min=-2.2e-14
+  k=4 sup|Γ_k-Γ|=1.178e-08 ratio=9.00 (L²=9) maximum outside support=2.4e-13 Fourier min=-2.3e-14
+  k=0 maximum outside support=0.0e+00
+  k=0 Fourier transform min=1.92e-11 max=1.68e-04
