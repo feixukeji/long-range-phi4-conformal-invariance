@@ -1,4 +1,6 @@
-/- Global energy bounds for the infrared limit. See `near_glo`. -/
+/-
+近处的二阶矩（整个模型）：`E_Q[(∫ g φ)²] ≤ C_κ + κ C E_Q V + …`。
+-/
 import ConformalPhi4.GloE
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -27,12 +29,11 @@ lemma φg_meas (g : Sm) : Measurable fun u : m.Om => ∫ x, (g : E3 → ℝ) x *
   exact h2.stronglyMeasurable.integral_prod_right'.measurable
 
 variable (v J Ds) in
-
--- Constant in the near-field estimate.
+/-- 近处的常数。 -/
 noncomputable def NBd (Cg κ K V : ℝ) : ℝ := Aκ (v.low J Ds) Cg κ K + κ * Bκ (v.low J Ds) Cg * (36 * I4 * (((m.s.L : ℝ) ^ 6 + 2 / v.g₀) * V + nJ (m.lo J Ds) (r1 (m.lo J Ds))))
 
 include G in
-
+/-- **近处的二阶矩。** -/
 theorem near_glo (H : m.Hy J Ds 𝒲 (ww m J mw) η r S S₄ T₄) (hJ : J ≤ m.s.J) (Sm' : SM (v.low J Ds)) (M : SMw (v.low J Ds) η mw) (hr : 2 * (r + 1) ≤ m.s.ρ₀) (hρ : 0 ≤ m.s.ρ₀) (n : ℕ)
     (T : TF (m.lo J Ds) g x₀ d Cg) (hreg : ∀ y : E3, ‖y - x₀‖ ≤ d → ∀ k, |y k| ≤ m.s.M) (hΔ : 4 * m.s.D.Δ ≤ 3) (hC : 40 * cSm (m.lo J Ds) * Cg ≤ 1) (hN : 2 ≤ m.s.N)
     (hz : ∀ a ∈ An (m.lo J Ds) x₀ d, ∀ k, |zJ (m.lo J Ds) a k| + (r1 (m.lo J Ds) + n * Dw (m.lo J Ds) mw : ℕ) ≤ r) {κ : ℝ} (hκ : 0 < κ) {K : ℝ} (hK : 0 ≤ K) :
@@ -65,7 +66,7 @@ theorem near_glo (H : m.Hy J Ds 𝒲 (ww m J mw) η r S S₄ T₄) (hJ : J ≤ m
     linarith
   have hZm := G.zu_meas (J := J) (Ds := Ds)
   have G0 := m.WW₀_gw v
-
+  -- 固定外层噪声
   have h1 : ∀ u, ∫⁻ σ, (fun u : m.Om => ENNReal.ofReal ((∫ x, (g : E3 → ℝ) x * (m.φ u : E3 → ℝ) x) ^ 2) * 𝒲 u) (m.mrg J Ds σ u) ∂(μC (s := m.lo J Ds) (m.bJ J u)) ≤
       ENNReal.ofReal (A + B * (nr * (36 * I4))) * ENNReal.ofReal (zu J Ds 𝒲 u) + ∑ a ∈ F, ENNReal.ofReal (B * lg * q a) * RV v J Ds 𝒲 η mw n (zJ (m.lo J Ds) a) u + ENNReal.ofReal c * ENNReal.ofReal (zu J Ds (m.WW₀ v) u) := fun u => by
     have hW := G.wt (J := J) (Ds := Ds) u
@@ -98,7 +99,7 @@ theorem near_glo (H : m.Hy J Ds 𝒲 (ww m J mw) η r S S₄ T₄) (hJ : J ≤ m
     refine Finset.sum_le_sum fun a ha => ?_
     rw [ENNReal.ofReal_mul (mul_nonneg (mul_nonneg hB0 hlg0) (hq0 a))]
     exact mul_le_mul_right (RV_ge G hJ Sm' M n (hout a ha) u) _
-
+  -- 对外层噪声积分
   have hFm : Measurable fun u : m.Om => ENNReal.ofReal ((∫ x, (g : E3 → ℝ) x * (m.φ u : E3 → ℝ) x) ^ 2) * 𝒲 u := ((φg_meas g).pow_const 2).ennreal_ofReal.mul G.meas
   rw [m.lint (Ds := Ds) hJ hFm]
   refine (lintegral_mono h1).trans ?_

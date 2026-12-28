@@ -1,6 +1,6 @@
-/- Volume data in the renormalization group. See `hasData`. -/
 import ConformalPhi4.BMSEnergyCost
 
+/-! 体流、正则场参数、插入数据与定理 F 的入口。 -/
 open Filter Topology
 namespace ConformalPhi4.BMS
 open Flow Flow.FC Tiling Step ConformalPhi4.Lattice Reveal Reveal.Alg CD Cpt
@@ -9,7 +9,6 @@ noncomputable section
 attribute [local irreducible] Dg
 variable {ρ : Mollifier R3} {N : NoiseBasis ρ} {P : Plan N} {e : ℝ}
 
--- Polynomial and insertion weights for a fixed plan.
 structure Weights where
   M₁ : ℝ
   M : ℝ
@@ -17,7 +16,6 @@ structure Weights where
   τ : ℝ
   Cp : ℝ
 
--- Critical inputs and smallness assumptions for a volume.
 structure Ready (B : Thresholds P) (w : Weights) (e : ℝ) : Prop where
   unit : P.A*e ≤ 1
   vacuum : P.coeff*e ≤ Real.log 2
@@ -44,7 +42,6 @@ namespace Ready
 variable {B : Thresholds P} {w : Weights} (h : Ready B w e) (O : Orbit P e)
 include h
 
--- Data for the finite-volume estimate.
 def volumeData : VB (B.data O.S) where
   P := O.S.par
   dφ := O.S.M.delta.symm
@@ -85,7 +82,6 @@ def volumeData : VB (B.data O.S) where
     exact le_trans (by linarith only [hn]) ht
   σN := le_rfl
 
--- Data for the marked observable.
 def insertion : InsD (h.volumeData O) where
   lam := P.lam
   K₀ := P.T

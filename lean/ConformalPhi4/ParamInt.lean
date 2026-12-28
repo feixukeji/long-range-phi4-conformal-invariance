@@ -1,4 +1,6 @@
-/- Parameter dependent integration. See `J_integral_le`. -/
+/-
+对涨落场积分与沿直线求导交换（二阶）。
+-/
 import ConformalPhi4.Jet
 import Mathlib.Analysis.Calculus.ParametricIntegral
 
@@ -12,6 +14,7 @@ namespace Jet
 
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
 
+/-- 参数导数的可测性。 -/
 lemma measurable_deriv_param {g : Ω → ℝ → ℂ} (hm : ∀ t, Measurable fun ω => g ω t) (t : ℝ)
     (hd : ∀ ω, DifferentiableAt ℝ (g ω) t) : Measurable fun ω => deriv (g ω) t := by
   have h1 : Tendsto (fun n : ℕ => (1 : ℝ) / ((n : ℝ) + 1)) atTop (𝓝[≠] 0) := by
@@ -26,6 +29,7 @@ lemma measurable_deriv_param {g : Ω → ℝ → ℂ} (hm : ∀ t, Measurable fu
   · refine tendsto_pi_nhds.2 fun ω => ?_
     exact ((hasDerivAt_iff_tendsto_slope_zero.1 (hd ω).hasDerivAt).comp h1)
 
+/-- **积分号下求二阶导数。** -/
 theorem d2at_integral {g : Ω → ℝ → ℂ} (hm : ∀ t, Measurable fun ω => g ω t)
     (hd : ∀ ω t, D2at (g ω) t)
     (hb : ∀ t₀, ∃ b : Ω → ℝ, Integrable b μ ∧ ∀ ω, ∀ t ∈ Metric.ball t₀ 1, J (g ω) t ≤ b ω) (t : ℝ) :
@@ -64,6 +68,7 @@ theorem d2at_integral {g : Ω → ℝ → ℂ} (hm : ∀ t, Measurable fun ω =>
   exact ⟨⟨Eventually.of_forall fun s => (h1 s).differentiableAt, by rw [h2]; exact h3.differentiableAt⟩,
     (h1 t).deriv, by rw [h2]; exact h3.deriv⟩
 
+/-- 积分的射流不超过射流的界的积分。 -/
 theorem J_integral_le {g : Ω → ℝ → ℂ} (hm : ∀ t, Measurable fun ω => g ω t)
     (hd : ∀ ω t, D2at (g ω) t)
     (hb : ∀ t₀, ∃ b : Ω → ℝ, Integrable b μ ∧ ∀ ω, ∀ t ∈ Metric.ball t₀ 1, J (g ω) t ≤ b ω) (t : ℝ)

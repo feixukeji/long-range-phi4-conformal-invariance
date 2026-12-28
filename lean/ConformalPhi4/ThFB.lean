@@ -1,4 +1,6 @@
-/- Removal of the infrared cutoff. See `ZO_val`. -/
+/-
+定理 F 的准备：带插入的条件配分函数，坏块数的下界。
+-/
 import ConformalPhi4.EnS
 import ConformalPhi4.ThFA
 import ConformalPhi4.Tower
@@ -22,6 +24,7 @@ section
 
 variable {s : SD} {b : Sm}
 
+/-- **停止水平低时坏块多。** -/
 lemma xR_low (K : SD.Cut s) (σ : (s.alg b).C → Yc) (p : Pos) {k ρ : ℕ} (hk : 1 ≤ k) (hρ : s.L ^ s.J ≤ ρ) (h : (up (L := s.L))^[k] ⟨0, p⟩ ∉ act (Ωf (St b K) σ) k) :
     (s.J : ℝ) - k ≤ (xR (St b K) σ p ρ : ℝ) := by
   have hlev := lev_Ω (Ef (St b K) σ) σ
@@ -56,6 +59,7 @@ lemma xR_low (K : SD.Cut s) (σ : (s.alg b).C → Yc) (p : Pos) {k ρ : ℕ} (hk
 
 variable (v : VB s) (b)
 
+/-- **带插入的条件配分函数。** -/
 theorem ZO_val {S : Strat (s.alg b).C} (hS : S.nxt = (s.alg b).nxt) (σ : (s.alg b).C → Yc) {𝒪 : Sm → ℝ} (hO : Measurable 𝒪) (h0 : ∀ φ, 0 ≤ 𝒪 φ) (h1 : ∀ φ, 𝒪 φ ≤ 1) :
     (∫⋯∫⁻_(Ef S σ)ᶜ, (fun τ => ENNReal.ofReal (v.κc * (𝒪 (b + ∑ c, s.D.Ic s.L c.1 (τ c).1) * v.Gu (b + ∑ c, s.D.Ic s.L c.1 (τ c).1)))) ∂fun _ => γY) σ =
       ENNReal.ofReal (v.κc * v.B.ZO (Ωf S σ) v.V0 𝒪 s.J (b + ∑ c ∈ Ef S σ, s.D.Ic s.L c.1 (σ c).1)) := by

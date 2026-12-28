@@ -1,4 +1,13 @@
-/- Covariance and field parameters. See `E_meas_left`. -/
+/-
+命题 15.5 的具体框架：场空间、块上的 `C²` 半范数与调节子、活动度的范数、每一层的涨落场。
+
+* `Fld`：场的线性空间 `𝔽`；对每个（各层的）块 `x`，`p x` 是以 `x` 的边长为单位的 `C²` 半范数除以 `h`，
+  `Q x = κ Σ_{1≤|β|≤σ} ‖∂^β φ‖²_{L²(x)}`，`A x = α ‖φ‖²_{L²(x)}`。`G x = e^{Q x}` 是调节子 `G_κ`，
+  `Gh x ζ φ` 是附录 B 的 `Ĝ_{κ,α}(x, ζ, φ)`。`Q`、`A` 是二次型，这里只用到凸性。
+* `Bd X a A`：`a` 只依赖 `X` 上的场，沿二维仿射子空间六次连续可导，范数 `≤ A`。范数是 [2] 的 `‖·‖_{h, G_κ}` 中不超过六阶、
+  同一方向的部分，所以 [2] 的上界蕴涵这里的上界。
+* `Noise i`：第 `i` 层的涨落场，写成独立、对称的胞腔之和，有限程。
+-/
 import ConformalPhi4.FunBound
 import ConformalPhi4.NumI2
 import ConformalPhi4.ParamInt
@@ -19,14 +28,14 @@ namespace Flow
 
 open Tiling Step JetK
 
--- Field space with one seminorm and regulator per block.
+/-- 场空间与块上的半范数、调节子。 -/
 structure Fld (𝔽 : Type*) [AddCommGroup 𝔽] [Module ℝ 𝔽] [MeasurableSpace 𝔽] (L : ℕ) where
-
+  /-- `C²` 半范数除以 `h` -/
   p : Blk → Seminorm ℝ 𝔽
   p_up : ∀ x φ, p x φ ≤ p (up (L := L) x) φ
-
+  /-- 调节子的指数 -/
   Q : Blk → 𝔽 → ℝ
-
+  /-- `L²` 项 -/
   A : Blk → 𝔽 → ℝ
   Q_nonneg : ∀ x φ, 0 ≤ Q x φ
   A_nonneg : ∀ x φ, 0 ≤ A x φ
@@ -43,10 +52,10 @@ namespace Fld
 
 variable (F : Fld 𝔽 L)
 
--- Exponential of the derivative energy.
+/-- 调节子 `G_κ`。 -/
 noncomputable def G (x : Blk) (φ : 𝔽) : ℝ := Real.exp (F.Q x φ)
 
--- Combined regulator on a fluctuation and background.
+/-- `Ĝ_{κ,α}(x, ζ, φ)`。 -/
 noncomputable def Gh (x : Blk) (ζ φ : 𝔽) : ℝ :=
   Real.exp (F.Q x (ζ + φ) + F.Q x φ + F.Q x ζ + F.A x ζ)
 
@@ -70,19 +79,20 @@ lemma prod_G_mono {X Y : Finset Blk} (h : X ⊆ Y) (φ : 𝔽) : ∏ x ∈ X, F.
 lemma G_loc {x : Blk} {φ ψ : 𝔽} (h : F.p x (φ - ψ) = 0) : F.G x φ = F.G x ψ := by
   rw [G, G, F.Q_loc x φ ψ h]
 
--- Measurable local functional with the required plane derivatives.
+/-- 泛函只依赖 `X` 上的场，可测，沿二维的仿射子空间 `nj` 次连续可导。 -/
 structure Nice (X : Finset Blk) (a : 𝔽 → ℝ) : Prop where
   loc : ∀ φ ψ, (∀ x ∈ X, F.p x (φ - ψ) = 0) → a φ = a ψ
   meas : Measurable a
   sm : ∀ φ (T : ℝ × ℝ →ₗ[ℝ] 𝔽), ContDiff ℝ nj fun q : ℝ × ℝ => ((a (φ + T q) : ℝ) : ℂ)
 
--- Uniform bound on the regulated activity jet.
+/-- 活动度的范数的界。 -/
 def Bd (X : Finset Blk) (a : 𝔽 → ℝ) (A : ℝ) : Prop :=
   F.Nice X a ∧ ∀ φ f, (∀ x ∈ X, F.p x f ≤ 1) →
     J (fun s : ℝ => ((a (φ + s • f) : ℝ) : ℂ)) 0 ≤ A * ∏ x ∈ X, F.G x φ
 
 variable {F}
 
+/-- 沿直线 `nj` 次连续可导。 -/
 lemma Nice.d2 {X : Finset Blk} {a : 𝔽 → ℝ} (h : F.Nice X a) (φ f : 𝔽) (t : ℝ) :
     D2at (fun s : ℝ => ((a (φ + s • f) : ℝ) : ℂ)) t := by
   have h1 := (h.sm φ ((LinearMap.toSpanSingleton ℝ 𝔽 f).comp (LinearMap.fst ℝ ℝ ℝ))).comp
@@ -134,6 +144,7 @@ lemma Nice.exp {X : Finset Blk} {a : 𝔽 → ℝ} (ha : F.Nice X a) : F.Nice X 
   ⟨fun φ ψ h => by rw [ha.loc φ ψ h], ha.meas.exp, fun φ T => by
     simpa only [Complex.ofReal_exp] using (ha.sm φ T).cexp⟩
 
+/-- 沿直线在 `t` 处的射流。 -/
 lemma J_line (a : 𝔽 → ℝ) (φ f : 𝔽) (t : ℝ) :
     J (fun s : ℝ => ((a (φ + s • f) : ℝ) : ℂ)) t =
       J (fun s : ℝ => ((a ((φ + t • f) + s • f) : ℝ) : ℂ)) 0 := by
@@ -153,6 +164,7 @@ lemma Bd.val {X : Finset Blk} {a : 𝔽 → ℝ} {A : ℝ} (h : F.Bd X a A) (φ 
   have h2 := (norm_le_J _ _).trans h1
   simpa using h2
 
+/-- 范数的抽象性质成立。 -/
 theorem normSys (F : Fld 𝔽 L) : NormSys F.Bd where
   zero := fun X => ⟨nice_const X 0, fun φ f _ => by simp⟩
   one := ⟨nice_const ∅ 1, fun φ f _ => by simp⟩
@@ -182,6 +194,8 @@ theorem normSys (F : Fld 𝔽 L) : NormSys F.Bd where
             ((J_nonneg _ _).trans (ha.2 φ f fun x hx => hf x (mem_union_left _ hx)))
       _ = _ := by ring
 
+/-! ### 凸性 -/
+
 lemma cvx_mid {q : 𝔽 → ℝ} (h : ConvexOn ℝ Set.univ q) (w y : 𝔽) :
     2 * q w ≤ q (w + y) + q (w - y) := by
   have h1 := h.2 (Set.mem_univ (w + y)) (Set.mem_univ (w - y)) (by norm_num : (0 : ℝ) ≤ 1 / 2)
@@ -201,7 +215,7 @@ lemma cvx_line {q : 𝔽 → ℝ} (h : ConvexOn ℝ Set.univ q) (a f : 𝔽) {t�
       a + t • f := by module
   rw [h4] at h3; simpa only [smul_eq_mul] using h3
 
--- Exponent in the product of joint regulators.
+/-- `∏_{x ∈ X} Ĝ` 的指数。 -/
 noncomputable def E (F : Fld 𝔽 L) (X : Finset Blk) (ζ φ : 𝔽) : ℝ :=
   ∑ x ∈ X, (F.Q x (ζ + φ) + F.Q x φ + F.Q x ζ + F.A x ζ)
 

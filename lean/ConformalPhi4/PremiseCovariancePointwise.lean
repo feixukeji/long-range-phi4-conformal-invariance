@@ -1,5 +1,6 @@
-/- Verification of the covariance and flow hypotheses. See `noiseGamma_scaled_decay`. -/
 import ConformalPhi4.PremiseCovarianceMass
+
+/-! Uniform pointwise bounds for differentiated covariance shells. -/
 
 open MeasureTheory Set
 
@@ -67,6 +68,7 @@ private theorem noiseGamma_pw_profile (D : CD) (P : CPar) {L : ℕ} (hL : Odd L)
   filter_upwards [ae_restrict_mem (CD.Tl_meas i)] with τ hτ
   simpa only [Real.norm_eq_abs, f, CD.kS, if_pos (CD.Tl_pos hL.pos hτ), pw_nil, zero_sub, r] using hbound τ hτ
 
+/-- A bound for every normalized-shell derivative, uniform in the step and the scale ratio. -/
 theorem noiseGamma_pw_sup (D : CD) (P : CPar) {L : ℕ} (hL : Odd L) (h180 : 180 ≤ L)
     (hΔ₁ : (7 / 10 : ℝ) ≤ D.Δ) (hΔ₂ : D.Δ ≤ 3 / 4) (i : ℕ) (l : List (Fin 3)) (z : E3) :
     |(pw l (noiseGammaSmooth D P hL h180 i) : E3 → ℝ) z| ≤ 2 * (D.cS [] * D.cS l) := by
@@ -154,6 +156,8 @@ theorem noiseGamma_pw_sup (D : CD) (P : CPar) {L : ℕ} (hL : Odd L) (h180 : 180
       ← Real.rpow_add hr, add_neg_cancel, Real.rpow_zero, one_mul]
     exact (div_le_self hb hk₂).trans (by linarith)
 
+
+/-- The support in the scale variable yields the C5 power law. -/
 theorem noiseGamma_decay_sup (D : CD) (P : CPar) {L : ℕ} (hL : Odd L) (h180 : 180 ≤ L)
     (hΔ₁ : (7 / 10 : ℝ) ≤ D.Δ) (hΔ₂ : D.Δ ≤ 3 / 4) (i : ℕ) {z : E3} (hz : z ≠ 0) :
     |noiseGamma D L i z| ≤ (2 * D.cS [] ^ 2) * ‖z‖ ^ (-(2 * D.Δ)) := by
@@ -216,6 +220,8 @@ theorem noiseGamma_decay_sup (D : CD) (P : CPar) {L : ℕ} (hL : Odd L) (h180 : 
     exact h.trans (le_mul_of_one_le_right (by positivity)
       (Real.one_le_rpow_of_pos_of_le_one_of_nonpos hz0 (not_le.mp hz1).le (by linarith)))
 
+
+/-- C5 in Euclidean coordinates. The bound holds at every point away from the origin. -/
 theorem noiseGamma_scaled_decay (D : CD) (P : CPar) {L : ℕ} (hL : Odd L) (h180 : 180 ≤ L)
     (hΔ₁ : (7 / 10 : ℝ) ≤ D.Δ) (hΔ₂ : D.Δ ≤ 3 / 4) (i : ℕ) {x : E3} (hx : x ≠ 0) :
     |(L : ℝ) ^ (2 * D.Δ) * noiseGamma D L i ((L : ℝ) • x)| ≤

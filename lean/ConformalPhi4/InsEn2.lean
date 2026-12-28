@@ -1,4 +1,6 @@
-/- Transport of a local insertion. See `bad_e4`. -/
+/-
+固定最粗的场，单位块上能量的期望。
+-/
 import ConformalPhi4.InsEn
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -19,6 +21,7 @@ section
 
 variable {s : SD} (v : VB s) (b : Sm)
 
+/-- 带插入的条件配分函数，插入与权之积有界。 -/
 theorem ZO_val' {S : Strat (s.alg b).C} (hS : S.nxt = (s.alg b).nxt) (σ : (s.alg b).C → Yc) {𝒪 : Sm → ℝ} (hO : Measurable 𝒪) (h0 : ∀ φ, 0 ≤ 𝒪 φ) {Bo : ℝ} (hb0 : ∀ φ, |𝒪 φ * v.Gu φ| ≤ Bo) :
     (∫⋯∫⁻_(Ef S σ)ᶜ, (fun τ => ENNReal.ofReal (v.κc * (𝒪 (b + ∑ c, s.D.Ic s.L c.1 (τ c).1) * v.Gu (b + ∑ c, s.D.Ic s.L c.1 (τ c).1)))) ∂fun _ => γY) σ =
       ENNReal.ofReal (v.κc * v.B.ZO (Ωf S σ) v.V0 𝒪 s.J (b + ∑ c ∈ Ef S σ, s.D.Ic s.L c.1 (σ c).1)) := by
@@ -52,6 +55,7 @@ theorem ZO_val' {S : Strat (s.alg b).C} (hS : S.nxt = (s.alg b).nxt) (σ : (s.al
 
 variable {b}
 
+/-- 块上面的块不在 `Ω_1` 中时，未揭示的胞腔在该块上为零。 -/
 lemma unrev_zero {S : Strat (s.alg b).C} (hS : S.nxt = (s.alg b).nxt) (σ : (s.alg b).C → Yc) {p : Pos} (hp : (up (L := s.L))^[1] ⟨0, p⟩ ∉ act (Ωf S σ) 1) {y : E3} (hy : y ∈ cb ⟨0, p⟩) {c : (s.alg b).C}
     (hc : c ∉ Ef S σ) (ξ : Xc) : (s.D.Ic s.L c.1 ξ : E3 → ℝ) y = 0 := by
   by_contra h
@@ -88,6 +92,7 @@ lemma unrev_zero {S : Strat (s.alg b).C} (hS : S.nxt = (s.alg b).nxt) (σ : (s.a
     rw [Function.iterate_succ_apply', ← hQ]
     exact h3
 
+/-- 坏的情形：块是第 0 层的终块，其能量就是终块的能量。 -/
 lemma bad_e4 {p : Pos} (hpM : ∀ k, |p k| ≤ s.M) (σ : (s.alg b).C → Yc) {ρ : ℕ} (hp : (up (L := s.L))^[1] ⟨0, p⟩ ∉ act (Ωf (St b (K0 s)) σ) 1) :
     e4 p (Tot b σ) ≤ ee b (K0 s) (InR s.L p ρ) σ := by
   have hS : (St b (K0 s)).nxt = (s.alg b).nxt := rfl

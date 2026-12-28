@@ -1,4 +1,6 @@
-/- Adaptive revelation of noise cells. See `fin_meas`. -/
+/-
+沿揭示次序求和，限制在一部分胞腔上；已揭示的集合的可测性。
+-/
 import ConformalPhi4.RevealSum
 import ConformalPhi4.RevealAlg
 
@@ -15,6 +17,7 @@ variable {C : Type*} [Fintype C] [DecidableEq C] {S : Strat C} {W : (C → Yc) �
 
 include hW
 
+/-- 一个胞腔中的量由条件相对熵与指数矩控制。 -/
 theorem ent_step {F : C → Xc → ℝ} (hF : ∀ c, Measurable (F c)) (hF0 : ∀ c x, 0 ≤ F c x) {m : C → ℝ}
     (he : ∀ c, Integrable (fun x => Real.exp (F c x)) (stdγ ℕ)) (hm : ∀ c, Real.log (∫ x, Real.exp (F c x) ∂(stdγ ℕ)) ≤ m c)
     {E : Finset C} {σ : C → Yc} {c : C} (h1 : S.nxt E σ = some c) :
@@ -35,7 +38,7 @@ theorem ent_step {F : C → Xc → ℝ} (hF : ∀ c, Measurable (F c)) (hF0 : �
     rw [Real.norm_eq_abs, abs_of_pos (hf0 x)]; exact fr_le hW E σ c x)
   have hfl := flog_int (γ := stdγ ℕ) hfm hf0 (fr_le hW E σ c)
   have hent := hc_nonneg hW hc' σ
-
+  -- `F ≤ e^F` 可积
   have hFi : Integrable (F c) (stdγ ℕ) := (he c).mono' (hF c).aestronglyMeasurable (ae_of_all _ fun x => by
     rw [Real.norm_eq_abs, abs_of_nonneg (hF0 c x)]; linarith [Real.add_one_le_exp (F c x)])
   have hfF : Integrable (fun x => f x * F c x) (stdγ ℕ) :=
@@ -63,6 +66,8 @@ theorem ent_step {F : C → Xc → ℝ} (hF : ∀ c, Measurable (F c)) (hF0 : �
     ← ofReal_integral_eq_lintegral_ofReal hfF (ae_of_all _ fun x => mul_nonneg (hf0 x).le (hF0 c x)), mul_comm]
   exact mul_le_mul_left (ENNReal.ofReal_le_ofReal key2) _
 
+
+/-- 限制在满足 `p` 的胞腔上。 -/
 theorem ent_sum_p (p : C → Prop) [DecidablePred p] {F : C → Xc → ℝ} (hF : ∀ c, Measurable (F c)) (hF0 : ∀ c x, 0 ≤ F c x) {m : C → ℝ}
     (he : ∀ c, Integrable (fun x => Real.exp (F c x)) (stdγ ℕ)) (hm : ∀ c, Real.log (∫ x, Real.exp (F c x) ∂(stdγ ℕ)) ≤ m c) :
     ∫⁻ σ, S.psum (fun _ σ c => if p c then ENNReal.ofReal (F c (σ c).1) else 0) σ (Fintype.card C) ∅ * W σ ∂(Measure.pi fun _ => γY) ≤
@@ -81,7 +86,7 @@ theorem ent_sum_p (p : C → Prop) [DecidablePred p] {F : C → Xc → ℝ} (hF 
     · simp only [h, if_false, zero_mul]; exact le_rfl
 
 omit hW in
-
+/-- 分情形的函数的可测性：在 `{已揭示的集合 = E}` 上各自可测。 -/
 lemma fin_meas {β : Type*} [MeasurableSpace β] {f : Finset C → (C → Yc) → β} (h : ∀ E, Measurable (f E)) (n : ℕ) (E₀ : Finset C) :
     Measurable fun σ => f (S.finA σ n E₀) σ := by
   intro B hB

@@ -1,4 +1,6 @@
-/- Uniform estimates for the family of cutoffs. See `re_Ks`. -/
+/-
+参数固定、区域变大的一族模型：全部常数与区域无关。
+-/
 import ConformalPhi4.ThFE
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -14,7 +16,7 @@ namespace FC
 
 open Tiling ConformalPhi4.Lattice Reveal Reveal.Alg CD Cpt Cluster
 
--- Geometry of the observation domain and highest layer.
+/-- 区域的数据：最粗的水平 `J`、区域的大小 `ρ₀`、块与胞腔的范围、最粗的场的截断。 -/
 structure Gm (s : SD) where
   J : ℕ
   ρ₀ : ℤ
@@ -28,23 +30,23 @@ structure Gm (s : SD) where
   hχ : ∀ x : E3, ‖x‖ < Rg → (K.χ : E3 → ℝ) x = 1
   cov : Rg + (s.L : ℝ) ^ (J + 1) + 2 ≤ Mc
 
--- Change the region while retaining the scale parameters.
+/-- 换掉区域。 -/
 def Gm.sd {s : SD} (g : Gm s) : SD := { s with J := g.J, ρ₀ := g.ρ₀, M := g.M, Mc := g.Mc, Ds := ∅, hM := g.hM, hMc := g.hMc }
 
--- Model with this geometry.
+/-- 相应的模型。 -/
 def Gm.md {s : SD} (g : Gm s) : Md := ⟨g.sd, g.K, g.Rg, g.hT, g.hχ, g.cov⟩
 
--- Bare potential on each unit block.
+/-- 单位块上的势能：在 `2|x| ≤ ρ₀` 处是体的，别处只要求下界 `-cV`，`cV` 可以与 `v` 的不同。 -/
 structure V0d {s : SD} (v : VB s) (g : Gm s) where
   V0 : Blk → Sm → ℝ
   V0n : ∀ x, (fld v.P s.L s.odd).Nice {x} (V0 x)
   V00 : ∀ x : Blk, x.lev = 0 → (∀ k, 2 * |x.pos k| ≤ g.ρ₀) → V0 x = v.B.V x
-
+  /-- 势能的下界，可以依赖截断函数 -/
   cV : ℝ
   cV0 : 0 ≤ cV
   V0lo : ∀ x φ, -cV ≤ V0 x φ
 
--- Flow data for the chosen domain.
+/-- 相应的流的数据。 -/
 def V0d.vb {s : SD} {v : VB s} {g : Gm s} (w : V0d v g) : VB g.md.s where
   P := v.P
   dφ := v.dφ

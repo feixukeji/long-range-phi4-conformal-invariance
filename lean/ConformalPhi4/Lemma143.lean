@@ -1,4 +1,11 @@
-/- Convergence of nonautonomous trajectories. See `lemma_14_3`. -/
+/-
+引理 14.3：同一个裸测度的不自治的流 `u_{k+1} = f_{(k)}(u_k)`（第 `k` 步用 `Γ_k`、`C_k`）。
+
+(a) 临界值 `μ⁽⁰⁾` 存在唯一，`|μ_k| ≤ C_L ε²`，加权的 `g̃_k` 分量 `≤ 1/16`；
+(b) 它与 `u` 的流的任一条临界轨道之差趋于零。
+前提 `BK` 是引理 14.2(a) 的内容：[2] 的估计对每个 `f_{(k)}` 成立，`g̃` 的方程多一项 `C_L ε² L^{-2k}`。
+(b) 另用引理 14.2(b)：沿轨道 `‖f_{(k)}(u_k) - f(u_k)‖ ≤ C L^{-2k}`。
+-/
 import ConformalPhi4.NonAuto
 import ConformalPhi4.Lemma81
 
@@ -15,7 +22,7 @@ open CriticalOrbit NonAuto
 variable {𝓡 𝓦 : Type*} [NormedAddCommGroup 𝓡] [NormedSpace ℝ 𝓡] [NormedAddCommGroup 𝓦]
   [NormedSpace ℝ 𝓦]
 
--- Bounds on the sequence of nonautonomous transformations.
+/-- 引理 14.2(a)：每个 `f_{(k)}` 满足的界，常数对 `k` 一致。 -/
 structure BK (F : ℕ → FlowMap 𝓡 𝓦) (L ε K₀ CL cw : ℝ) : Prop where
   θ_eq : ∀ k, (F k).θ = 2 - L ^ ε
   lam_eq : ∀ k, (F k).lam = L ^ ((3 + ε) / 2)
@@ -34,7 +41,7 @@ structure BK (F : ℕ → FlowMap 𝓡 𝓦) (L ε K₀ CL cw : ℝ) : Prop wher
   U_lip : ∀ k u u', boxNorm ε cw u ≤ 1 / 4 → boxNorm ε cw u' ≤ 1 / 4 →
     ‖(F k).U u - (F k).U u'‖ ≤ 4 * L ^ (-(1 / 4) : ℝ) * ε ^ (11 / 4 - 1 / 64 : ℝ) * boxNorm ε cw (u - u')
 
--- Smallness of epsilon relative to the flow constants.
+/-- `ε` 充分小。 -/
 structure SmallK (L ε K₀ CL : ℝ) : Prop where
   sm : Small L ε K₀ CL
   t1 : 4 * K₀ * ε ^ (1 / 4 - 1 / 64 : ℝ) ≤ 1
@@ -111,10 +118,10 @@ lemma toState_orb {F : ℕ → FlowMap 𝓡 𝓦} {lam : ℝ} (hlam : ∀ k, (F 
 
 end
 
--- Stable coordinates excluding the mass.
+/-- 把 `g̃`、`R`、`𝐰` 三个分量分开的界。 -/
 def SS (r : ℝ) : Set (ℝ × 𝓡 × 𝓦) := {v | |v.1| ≤ r ∧ ‖v.2.1‖ ≤ 1 / 4 ∧ ‖v.2.2‖ ≤ 1 / 4}
 
--- Admissible radius of the quartic coordinate.
+/-- `g̃` 分量的允许半径。 -/
 noncomputable def rad (L ε CL : ℝ) (k : ℕ) : ℝ :=
   1 / 32 + CL * ε ^ (1 / 2 : ℝ) * ∑ j ∈ Finset.range k, (L ^ (2 * j))⁻¹
 
@@ -154,6 +161,7 @@ lemma rpow_eqs (hε : 0 < ε) (K₀ CL : ℝ) :
   · rw [mul_left_comm, e]; norm_num
   · rw [mul_assoc, mul_left_comm, e, e]; norm_num
 
+/-- 归一化坐标中的 Lipschitz 界。 -/
 theorem BK.lip (h : BK F L ε K₀ CL cw) (hL : (65536 : ℝ) ≤ L) (hs : SmallK L ε K₀ CL) :
     Lip (V := ℝ × 𝓡 × 𝓦) (L ^ ((3 + ε) / 2))
       (fun k => rho' (F k) (ε ^ (3 / 2 : ℝ)) (ε ^ (2 - 1 / 64 : ℝ)) (ε ^ (11 / 4 - 1 / 64 : ℝ)) cw)
@@ -242,6 +250,7 @@ theorem BK.lip (h : BK F L ε K₀ CL cw) (hL : (65536 : ℝ) ≤ L) (hs : Small
     calc b * (CL * ε ^ (1 / 2 : ℝ) * ε ^ (1 / 64 : ℝ)) * ‖z - z'‖ ≤ b * 1 * ‖z - z'‖ := by gcongr
       _ = _ := by ring
 
+/-- 归一化坐标中存在性的前提。 -/
 theorem BK.hyp (h : BK F L ε K₀ CL cw) (hL : (65536 : ℝ) ≤ L) (hs : SmallK L ε K₀ CL) :
     NonAuto.Hyp (V := ℝ × 𝓡 × 𝓦) (L ^ ((3 + ε) / 2))
       (fun k => rho' (F k) (ε ^ (3 / 2 : ℝ)) (ε ^ (2 - 1 / 64 : ℝ)) (ε ^ (11 / 4 - 1 / 64 : ℝ)) cw)
@@ -317,7 +326,7 @@ theorem BK.hyp (h : BK F L ε K₀ CL cw) (hL : (65536 : ℝ) ≤ L) (hs : Small
       rw [Real.norm_eq_abs]; exact hlip.rho_lip k z hz z' hz').mono (hsub k)
   · exact (continuousOn_of_lip (C := 2) fun z hz z' hz' => hlip.U_lip k z hz z' hz').mono (hsub k)
 
--- Select the critical mass keeping the nonautonomous trajectory in its admissible box.
+/-- **引理 14.3(a)**。 -/
 theorem lemma_14_3_a (h : BK F L ε K₀ CL cw) (hL : (65536 : ℝ) ≤ L) (hs : SmallK L ε K₀ CL) {g₀ : ℝ}
     (hg : |g₀| ≤ 1 / 32 * ε ^ (3 / 2 : ℝ)) :
     ∃ μ₀ : ℝ, (∀ k, boxNorm ε cw (orb (fun k => (F k).f) (g₀, μ₀, 0, 0) k) ≤ 1 / 4) ∧
@@ -362,7 +371,7 @@ theorem lemma_14_3_a (h : BK F L ε K₀ CL cw) (hL : (65536 : ℝ) ≤ L) (hs :
     rw [abs_mul, abs_of_pos ha]
     have : |(z k).2.1| ≤ 1 / 16 := (horb k).2.1.trans (hrad k)
     nlinarith
-  ·
+  · -- 从 `μ_k = λ⁻¹ (μ_{k+1} - ρ̃)` 反解
     set u := orb (fun k => (F k).f) (g₀, b * m, (0 : 𝓡), (0 : 𝓦)) with hu
     have hlam : 2 ≤ L ^ ((3 + ε) / 2) := by
       have : L ≤ L ^ ((3 + ε) / 2) := by
@@ -406,7 +415,8 @@ theorem lemma_14_3_a (h : BK F L ε K₀ CL cw) (hL : (65536 : ℝ) ≤ L) (hs :
     have := NonAuto.critical_unique hlip h1 hzb
     rw [← this, mul_div_cancel₀ _ hb.ne']
 
--- Convergence to a reference orbit in the weaker activity norm.
+/-- **引理 14.3(b)**：`u` 是 `f_{(k)}` 的留在 `B(1/4)` 中的轨道，沿它 `‖f_{(k)}(u_k) - f(u_k)‖ ≤ C L^{-2k}`；
+`uc` 是 `f` 的临界轨道。则 `‖u_k - uc_k‖ → 0`。 -/
 theorem lemma_14_3_b {Fu : FlowMap 𝓡 𝓦} {K₀' CL' C : ℝ} (hFu : B1314 Fu L ε K₀' CL' cw) (hs' : Small L ε K₀' CL')
     (hL : (65536 : ℝ) ≤ L) {u uc : ℕ → State 𝓡 𝓦} (hu : ∀ k, boxNorm ε cw (u k) ≤ 1 / 4)
     (huc : ∀ k, boxNorm ε cw (uc k) ≤ 1 / 4) (huce : ∀ k, uc (k + 1) = Fu.f (uc k))
@@ -465,7 +475,7 @@ section plus
 
 variable {𝓡p : Type*} [NormedAddCommGroup 𝓡p] [NormedSpace ℝ 𝓡p]
 
--- Inclusion from the stronger jet space into the weaker one.
+/-- 由 `n₀ = 10` 的空间到 `n₀ = 9` 的空间。 -/
 def incl (ι : 𝓡p →ₗ[ℝ] 𝓡) (u : State 𝓡p 𝓦) : State 𝓡 𝓦 := (u.1, u.2.1, ι u.2.2.1, u.2.2.2)
 
 lemma boxNorm_incl {ι : 𝓡p →ₗ[ℝ] 𝓡} (hι : ∀ R, ‖ι R‖ ≤ ‖R‖) (hε : 0 < ε) (u : State 𝓡p 𝓦) :
@@ -474,7 +484,8 @@ lemma boxNorm_incl {ι : 𝓡p →ₗ[ℝ] 𝓡} (hι : ∀ R, ‖ι R‖ ≤ �
   refine max_le_max le_rfl (max_le_max le_rfl (max_le_max ?_ le_rfl))
   exact div_le_div_of_nonneg_right (hι _) hd.le
 
--- Convergence of the tuned trajectory to the reference fixed point under the stated comparison bounds.
+/-- **引理 14.3**，与引理 14.2(b) 合起来的形式。`Fp k` 是同一个 `f_{(k)}` 在 `‖·‖⁺`（`n₀ = 10`）的空间中的样子；
+引理 14.2(b) 只需对 `‖u‖⁺ ≤ 1/4` 成立。 -/
 theorem lemma_14_3 {Fp : ℕ → FlowMap 𝓡p 𝓦} {ι : 𝓡p →ₗ[ℝ] 𝓡} (hι : ∀ R, ‖ι R‖ ≤ ‖R‖)
     (hint : ∀ k u, (F k).f (incl ι u) = incl ι ((Fp k).f u)) (hFp : BK Fp L ε K₀ CL cw) (h : BK F L ε K₀ CL cw)
     (hL : (65536 : ℝ) ≤ L) (hs : SmallK L ε K₀ CL) {Fu : FlowMap 𝓡 𝓦} (hFu : B1314 Fu L ε K₀ CL cw) {C : ℝ}

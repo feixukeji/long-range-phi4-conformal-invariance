@@ -1,4 +1,7 @@
-/- Smallness conditions. See `exists_params`. -/
+/-
+参数的选取：`κ₀ = C_L ε^{1/2}`，`c_P = C_L ε^{1/4}`，`R = c_L / ε`（附录 B 的 B5、B4、B11）时，对充分小的 `ε`
+存在引理 15.6 与命题 15.5 所需的 `𝖬` 等，`a = ε^{1/5}`，`β = ε^{1/8}`，`δ₀ = ε^{1/10}`。
+-/
 import ConformalPhi4.Prop155
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 
@@ -21,6 +24,7 @@ lemma ev_pow (C p : ℝ) (hp : 0 < p) : ∀ᶠ ε in 𝓝[>] (0 : ℝ), C * ε ^
   rw [Real.zero_rpow hp.ne', mul_zero] at h1
   exact h1.eventually_le_const one_pos
 
+/-- `C ε^{p+q} ≤ ε^p`。 -/
 lemma ev_pow' (C p q : ℝ) (hq : 0 < q) : ∀ᶠ ε in 𝓝[>] (0 : ℝ), C * ε ^ (p + q) ≤ ε ^ p := by
   filter_upwards [ev_pow C q hq, self_mem_nhdsWithin] with ε h1 h2
   have h0 : (0 : ℝ) < ε := h2
@@ -30,6 +34,7 @@ lemma ev_pow' (C p q : ℝ) (hq : 0 < q) : ∀ᶠ ε in 𝓝[>] (0 : ℝ), C * �
     _ ≤ ε ^ p * 1 := mul_le_mul_of_nonneg_left h1 h3.le
     _ = _ := mul_one _
 
+/-- 三类小量之和的界。 -/
 lemma ex_le {D C CL cL M ε : ℝ} (hD : 0 ≤ D) (hC : 0 ≤ C) (hCL : 0 ≤ CL) (hcL : 0 < cL) (hM : 0 ≤ M)
     (h0 : 0 < ε) (h1 : ε ≤ 1) (h2 : ε ≤ cL / 2) :
     Ex D C (CL * ε ^ (1 / 4 : ℝ)) (ρR (cL / ε)) M ≤
@@ -56,6 +61,7 @@ lemma ex_le {D C CL cL M ε : ℝ} (hD : 0 ≤ D) (hC : 0 ≤ C) (hCL : 0 ≤ CL
         mul_le_mul_of_nonneg_left (by linarith) (by positivity)
     _ = _ := by ring
 
+/-- **参数的存在性。** -/
 theorem exists_params (L : ℕ) (CL cL C₁ : ℝ) (hCL : 0 ≤ CL) (hcL : 0 < cL) (hC₁ : 1 ≤ C₁)
     (m₁ : ℝ) (hm₁ : 0 ≤ m₁) : ∃ M₁ M ρ : ℝ, m₁ ≤ M₁ ∧ ∃ ε₀ > 0, ∀ ε, 0 < ε → ε ≤ ε₀ →
       2 < cL / ε ∧

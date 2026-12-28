@@ -1,4 +1,8 @@
-/- The special conformal Ward identity. See `um_G`. -/
+/-
+有紫外、红外截断时的 Ward 恒等式（命题 12.1 的核心）：
+对高斯场 `φ`（协方差 `C₀(x-y)`）、密度 `e^{-V}`、`V = ∫ χ {g :φ⁴:_c + μ :φ²:_c}` 与紧支向量场 `ξ`，
+对 `e^{φ(j)-V}` 作高斯分部积分，再对空间作分部积分。
+-/
 import ConformalPhi4.UMom
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -14,7 +18,7 @@ open Flow.FC
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
 
--- Smooth centered stationary Gaussian field with the prescribed covariance.
+/-- 光滑、平稳的中心高斯场，协方差 `E[φ(x)φ(y)] = C₀(x - y)`。 -/
 structure GF (P : Measure Ω) (φ : Ω → Sm) (C₀ : Sm) : Prop where
   meas : Measurable φ
   gauss : IsGaussianProcess (fun (t : Option (Fin 3) × E3) ω =>
@@ -75,11 +79,11 @@ lemma d0 (ν : Fin 3) : (pd ν C₀ : E3 → ℝ) 0 = 0 := by
 
 end GF
 
--- Wick potential density.
+/-! ### 位势 -/
+
+/-- `g :t⁴:_c + μ :t²:_c` 与它的导数。 -/
 def v0 (g μ c t : ℝ) : ℝ := g * (t ^ 4 - 6 * c * t ^ 2 + 3 * c ^ 2) + μ * (t ^ 2 - c)
--- First derivative of the density.
 def v1 (g μ c t : ℝ) : ℝ := g * (4 * t ^ 3 - 12 * c * t) + 2 * μ * t
--- Second derivative of the density.
 def v2 (g μ c t : ℝ) : ℝ := g * (12 * t ^ 2 - 12 * c) + 2 * μ
 
 lemma v0_taylor (g μ c t s : ℝ) : v0 g μ c (t + s) = v0 g μ c t + s * v1 g μ c t + s ^ 2 * (v2 g μ c t / 2) +
@@ -109,13 +113,10 @@ lemma v0_below {g : ℝ} (hg : 0 < g) (μ c : ℝ) : ∃ A, ∀ t, -A ≤ v0 g �
   have h2 : 0 ≤ g * (t ^ 2 - (6 * c * g - μ) / (2 * g)) ^ 2 := by positivity
   linarith [neg_abs_le (3 * g * c ^ 2), le_abs_self (μ * c)]
 
--- Linear source pairing.
+/-- `φ(j)`、`V(φ)`、`V'(φ; k)`、`e^{φ(j) - V(φ)}`。 -/
 noncomputable def Jf (j : E3 → ℝ) (ψ : Sm) : ℝ := ∫ y, j y * (ψ : E3 → ℝ) y
--- Cutoff potential integrated over space.
 noncomputable def Vf (χ : E3 → ℝ) (g μ c : ℝ) (ψ : Sm) : ℝ := ∫ y, χ y * v0 g μ c ((ψ : E3 → ℝ) y)
--- First variation of the cutoff potential.
 noncomputable def V1 (χ : E3 → ℝ) (g μ c : ℝ) (ψ k : Sm) : ℝ := ∫ y, χ y * (v1 g μ c ((ψ : E3 → ℝ) y) * (k : E3 → ℝ) y)
--- Exponential of source minus interaction.
 noncomputable def Gf (j χ : E3 → ℝ) (g μ c : ℝ) (ψ : Sm) : ℝ := Real.exp (Jf j ψ - Vf χ g μ c ψ)
 
 variable {j χ : E3 → ℝ} {g μ c : ℝ}
@@ -166,6 +167,7 @@ lemma Vf_line (hχ : BC χ) (ψ k : Sm) (s : ℝ) : Vf χ g μ c (ψ + s • k) 
   rw [v0_taylor]
   simp only [Pi.add_apply, Pi.mul_apply, Pi.pow_apply, Function.comp]; ring
 
+/-- `s ↦ e^{φ(j)-V}` 沿 `k` 的导数。 -/
 lemma Gf_deriv (hj : BC j) (hχ : BC χ) (ψ k : Sm) :
     HasDerivAt (fun s : ℝ => Gf j χ g μ c (ψ + s • k)) (Gf j χ g μ c ψ * (Jf j k - V1 χ g μ c ψ k)) 0 := by
   have e : (fun s : ℝ => Gf j χ g μ c (ψ + s • k)) = fun s : ℝ => Real.exp (Jf j ψ + s * Jf j k - (Vf χ g μ c ψ + s * V1 χ g μ c ψ k +
@@ -188,6 +190,8 @@ lemma Gf_deriv (hj : BC j) (hχ : BC χ) (ψ k : Sm) :
   refine (h1.exp).congr_deriv ?_
   simp [Gf]
 
+/-! ### 矩 -/
+
 section
 
 variable {φ : Ω → Sm} {C₀ : Sm} (h : GF P φ C₀)
@@ -207,6 +211,7 @@ lemma um_v0 : UM P fun ω y => v0 g μ c ((φ ω : E3 → ℝ) y) := by
     (UM.const (3 * c ^ 2 * g - μ * c)))).congr fun ω y => ?_
   simp only [v0]; ring
 
+/-- `e^{φ(j)}` 的一切矩有限。 -/
 lemma um_expJ (hj : BC j) : UM P fun ω _ => Real.exp (Jf j (φ ω)) := by
   obtain ⟨M, hM⟩ := hj.bd
   obtain ⟨R, hR⟩ := hj.supp
@@ -231,7 +236,7 @@ lemma um_expJ (hj : BC j) : UM P fun ω _ => Real.exp (Jf j (φ ω)) := by
     · refine indicator_of_notMem (fun h' => ?_) _
       rw [hB, Metric.mem_closedBall, dist_zero_right] at h'
       exact absurd hy (not_lt.2 h')
-
+  -- Jensen
   have key : ∀ ω, Real.exp (p * Jf j (φ ω)) ≤ ∫ y, B.indicator (fun _ => m⁻¹) y *
       (Real.exp (a * (φ ω : E3 → ℝ) y) + Real.exp (-a * (φ ω : E3 → ℝ) y)) := by
     intro ω
@@ -288,6 +293,7 @@ lemma um_expJ (hj : BC j) : UM P fun ω _ => Real.exp (Jf j (φ ω)) := by
     _ = ENNReal.ofReal I := (ofReal_integral_eq_lintegral_ofReal hI (ae_of_all _ fun ω => (Real.exp_pos _).le.trans (key ω))).symm
     _ = _ := rfl
 
+/-- `e^{φ(j) - V(φ)}` 的一切矩有限。 -/
 lemma um_G (hj : BC j) (hχ : BC χ) (hχ0 : ∀ y, 0 ≤ χ y) (hg : 0 < g) : UM P fun ω _ => Gf j χ g μ c (φ ω) := by
   obtain ⟨A, hA⟩ := v0_below hg μ c
   refine (um_expJ h hj).of_le (((Gf_meas hj hχ).comp h.meas).comp measurable_fst) (c := Real.exp (∫ y, χ y * A)) fun ω _ => ?_

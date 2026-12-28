@@ -1,4 +1,7 @@
-/- Bounds for the terminal scale. See `lemma_15_6`. -/
+/-
+**引理 15.6**：体的临界流的活动度，对任意大的基 `𝖬`，`sup_Δ ∑_{X ∋ Δ} 𝖬^{|X|} ‖K_k(X)‖_{h,G_κ} ≤ a`。
+前提只有流的定义（`Bulk`、`IsFlow`）与附录 B 的估计（`Bulk.Est`）。
+-/
 import ConformalPhi4.EstAll
 import ConformalPhi4.ConnStep
 
@@ -26,6 +29,7 @@ lemma 𝔼_zero (N : Noise F i) : 𝔼 N 0 = 0 := by
   show ∫ _ω, (0 : ℝ) ∂N.P = 0
   exact integral_zero _ _
 
+/-- 体的一步的几何。 -/
 lemma sdB (hodd : Odd L) (hL : 180 ≤ L) (N : Noise F i) {A : Finset Blk} (hA : ∀ l ∈ A, l.lev = i + 1)
     (S : Finset N.C) : SD N (kids L A) ∅ (kids L A) (up (L := L)) S (Dg L) where
   um_sub := subset_rfl
@@ -58,6 +62,7 @@ lemma xdB (hodd : Odd L) {A : Finset Blk} (hA : ∀ l ∈ A, l.lev = i + 1) :
   lev := ⟨i, fun l hl => by rw [image_kids hodd hA] at hl; exact hA l hl⟩
   hL := hodd.pos
 
+/-- 含 `l` 的小集都用到时，边界修正为零。 -/
 lemma P₃_zero {Λ Um : Finset Blk} {q : Blk → Blk} {Vo : Blk → 𝔽 → ℝ} (h : XD (L := L) Λ Um q)
     {l : Blk} (hl : l ∈ Um.image q) (hs : nb {l} ⊆ Um.image q) (φ : 𝔽) :
     P₃ q Λ (SmA L (Um.image q)) (vS Um B.Vt Vo φ) (B.fp φ)
@@ -75,6 +80,7 @@ lemma nb_mono {Z Z' : Finset Blk} (h : Z ⊆ Z') : nb Z ⊆ nb Z' := by
   obtain ⟨l, hl, h1⟩ := mem_biUnion.1 hy
   exact mem_biUnion.2 ⟨l, h hl, h1⟩
 
+/-- 附录 B 的一步公式就是 `Knew`。 -/
 lemma next_eq (hodd : Odd L) {K : Finset Blk → 𝔽 → ℝ} {Z : Finset Blk} (hZ : IsPoly L (i + 1) Z)
     (φ : 𝔽) : B.next i (nb Z) K Z φ =
       Knew (Tch L) (up (L := L)) (kids L (nb Z)) (SmA L ((kids L (nb Z)).image (up (L := L))))
@@ -101,6 +107,7 @@ lemma K_nonpoly (hB : B.IsFlow) {X : Finset Blk} (hne : X.Nonempty) (hX : ∀ x 
     (h : ¬ IsPoly L i X) : B.K X = 0 :=
   hB.zero X fun ⟨j, _, hj⟩ => h (lev_unique hne hX hj ▸ hj)
 
+/-- 体的活动度的范数不超过数值界 `kb`。 -/
 theorem K_bd (hodd : Odd L) (hL : 180 ≤ L) (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hκ : 0 ≤ κ₀)
     (hcP : 0 ≤ cP) (hR : 2 < R) :
     ∀ (i : ℕ) (X : Finset Blk), X.Nonempty → (∀ x ∈ X, x.lev = i) →
@@ -138,7 +145,7 @@ theorem K_bd (hodd : Odd L) (hL : 180 ≤ L) (hB : B.IsFlow) (hE : B.Est κ₀ c
     rw [h6, hi] at *
     exact h5
 
--- Control the terminal activities under the regularity and smallness assumptions.
+/-- **引理 15.6。** -/
 theorem lemma_15_6 (hodd : Odd L) (hL : 180 ≤ L) (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hR : 2 < R)
     {M a : ℝ} (hs : Small156 L κ₀ (2 ^ Dg L) cP (ρR R) M a) :
     ∃ κ : Finset Blk → ℝ, (∀ X, 0 ≤ κ X) ∧

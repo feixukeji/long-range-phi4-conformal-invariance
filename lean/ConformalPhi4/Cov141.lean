@@ -1,4 +1,9 @@
-/- Comparison of reference and mollified covariances. See `lemma_14_1_c2`. -/
+/-
+引理 14.1(a)(b)(d)：磨光后的协方差的有限程分解。
+
+`p = 2Δ`，`P_{s,t}(x) = ∫_s^t τ^{p-1} u(τ x) dτ`，`C = P_{0,1}`，`Γ = P_{1/L,1}`，
+`C_k = C * w_k`，`Γ_k = Γ * w_k`，`w_k` 是 `w` 压缩到尺度 `s = L^{-k}`；卷积写成 `∫ w(y) f(x - s y) dy`。
+-/
 import Mathlib.Analysis.Calculus.ContDiff.FTaylorSeries
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
@@ -19,10 +24,10 @@ namespace Cov141
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
--- Centered second difference.
+/-- 二阶差分。 -/
 def d2 (f : E → ℝ) (a z : E) : ℝ := f (z + a) + f (z - a) - 2 * f z
 
--- First difference along a displacement.
+/-- 一阶差分。 -/
 def dh (a : E) (f : E → ℝ) (z : E) : ℝ := f (z + a) - f z
 
 lemma d2_eq (f : E → ℝ) (a z : E) : d2 f a z = dh a (dh a f) (z - a) := by
@@ -41,6 +46,7 @@ lemma d2_d2 (f : E → ℝ) (a b z : E) : d2 (d2 f a) b z = dh b (dh b (dh a (dh
   rw [e5, e6, e7, e8, e4]
   ring
 
+/-- 差分把导数的阶降一阶，换来一个 `‖a‖`。 -/
 lemma dh_bd {f : E → ℝ} {n : ℕ} {K : ℝ} (hf : ContDiff ℝ ((n + 1 : ℕ) : WithTop ℕ∞) f)
     (hK : ∀ x, ‖iteratedFDeriv ℝ (n + 1) f x‖ ≤ K) (a x : E) :
     ‖iteratedFDeriv ℝ n (dh a f) x‖ ≤ K * ‖a‖ := by
@@ -60,7 +66,7 @@ lemma dh_bd {f : E → ℝ} {n : ℕ} {K : ℝ} (hf : ContDiff ℝ ((n + 1 : ℕ
 lemma dh_contDiff {f : E → ℝ} {n : WithTop ℕ∞} (hf : ContDiff ℝ n f) (a : E) : ContDiff ℝ n (dh a f) :=
   (hf.comp (contDiff_id.add contDiff_const)).sub hf
 
--- Bounds on the reference kernel.
+/-- 对 `u` 的要求。 -/
 structure UOk (u : E → ℝ) (K : ℝ) : Prop where
   cont : Continuous u
   even : ∀ x, u (-x) = u x
@@ -69,6 +75,7 @@ structure UOk (u : E → ℝ) (K : ℝ) : Prop where
   bd2 : ∀ a z, |d2 u a z| ≤ K * ‖a‖ ^ 2
   bd4 : ∀ a b z, |d2 (d2 u a) b z| ≤ K * ‖a‖ ^ 2 * ‖b‖ ^ 2
 
+/-- 偶的 `C_c^∞` 函数满足要求。 -/
 theorem uOk_of_smooth {u : E → ℝ} (hu : ContDiff ℝ 4 u) (hc : HasCompactSupport u) (he : ∀ x, u (-x) = u x)
     (hs : ∀ x, 1 / 2 ≤ ‖x‖ → u x = 0) : ∃ K, 0 ≤ K ∧ UOk u K := by
   have hb : ∀ n : ℕ, n ≤ 4 → ∃ K, ∀ x, ‖iteratedFDeriv ℝ n u x‖ ≤ K := fun n hn =>
@@ -102,7 +109,7 @@ theorem uOk_of_smooth {u : E → ℝ} (hu : ContDiff ℝ 4 u) (hc : HasCompactSu
     have h3 : 0 ≤ ‖a‖ ^ 2 * ‖b‖ ^ 2 := by positivity
     nlinarith
 
--- Covariance integrated over a scale interval.
+/-- `P_{s,t}(x) = ∫_s^t τ^{p-1} u(τ x) dτ`，`p = 2Δ`。 -/
 noncomputable def PU (p : ℝ) (u : E → ℝ) (s t : ℝ) (x : E) : ℝ := ∫ τ in s..t, τ ^ (p - 1) * u (τ • x)
 
 section PU
@@ -122,6 +129,7 @@ lemma PU_add (hp : 1 ≤ p) (hu : Continuous u) (r s t : ℝ) (x : E) :
   intervalIntegral.integral_add_adjacent_intervals ((cont_int hp hu x).intervalIntegrable _ _)
     ((cont_int hp hu x).intervalIntegrable _ _)
 
+/-- 标度关系。 -/
 lemma PU_scale {l : ℝ} (hl : 0 < l) {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) (x : E) :
     l ^ (-p) * PU p u s t (l⁻¹ • x) = PU p u (s / l) (t / l) x := by
   have h1 : PU p u s t (l⁻¹ • x) = ∫ τ in s..t, l ^ (p - 1) * ((τ / l) ^ (p - 1) * u ((τ / l) • x)) := by
@@ -202,6 +210,7 @@ lemma C_bd4 (hp : 1 ≤ p) (a b x : E) : |d2 (d2 (PU p u 0 1) a) b x| ≤ K * �
     have h0 := h.K0
     gcongr
 
+/-- 有限程：`τ ≥ s`、`‖τ x‖ ≥ 1/2` 时为零。 -/
 lemma PU_zero {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) {x : E} (hx : 1 / 2 ≤ s * ‖x‖) : PU p u s t x = 0 := by
   have h1 : PU p u s t x = ∫ _τ in s..t, (0 : ℝ) := by
     refine intervalIntegral.integral_congr fun τ hτ => ?_
@@ -218,10 +227,10 @@ section conv
 
 variable [MeasurableSpace E] [BorelSpace E]
 
--- Convolution with a scaled kernel.
+/-- `f * w_s`，`w_s(y) = s^{-d} w(y/s)`。 -/
 noncomputable def sm (μ : Measure E) (w : E → ℝ) (s : ℝ) (f : E → ℝ) (x : E) : ℝ := ∫ y, w y * f (x - s • y) ∂μ
 
--- Conditions on the smoothing convolution square.
+/-- 对 `w = ρ⁽⁰⁾ * ρ⁽⁰⁾` 的要求。 -/
 structure WOk (μ : Measure E) (w : E → ℝ) (W : ℝ) : Prop where
   cont : Continuous w
   even : ∀ x, w (-x) = w x
@@ -274,6 +283,7 @@ lemma sm_neg (s : ℝ) (f : E → ℝ) (x : E) : ∫ y, w y * f (x + s • y) �
   rw [sm, ← integral_neg_eq_self (fun y => w y * f (x - s • y)) μ]
   simp only [hw.even, smul_neg, sub_neg_eq_add]
 
+/-- `f * w_s - f = ½ ∫ w(y) δ²_{s y} f dy`。 -/
 lemma sm_sub {f : E → ℝ} (hf : Continuous f) (s : ℝ) (x : E) :
     sm μ w s f x - f x = 1 / 2 * ∫ y, w y * d2 f (s • y) x ∂μ := by
   have i1 := hw.integ (f := fun y => f (x + s • y)) (by fun_prop)
@@ -299,15 +309,14 @@ section main
 variable [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure]
   {u w : E → ℝ} {K W p : ℝ}
 
--- Smoothed Wick covariance.
+/-- `Γ_k`、`C_k`，`s = L^{-k}`，`k ≥ 1`。 -/
 noncomputable def Ck (μ : Measure E) (p : ℝ) (u w : E → ℝ) (s : ℝ) : E → ℝ := sm μ w s (PU p u 0 1)
--- Smoothed fluctuation covariance.
 noncomputable def Gk (μ : Measure E) (p : ℝ) (u w : E → ℝ) (L s : ℝ) : E → ℝ := sm μ w s (PU p u (1 / L) 1)
 
 variable (hu : UOk u K) (hw : WOk μ w W) (hp : 1 ≤ p)
 include hu hw hp
 
--- Splitting the scaled band recovers the two consecutive Wick covariances.
+/-- **引理 14.1(a)**，`k ≥ 1`：`C_k(x) = Γ_k(x) + L^{-2Δ} C_{k+1}(x/L)`。 -/
 theorem lemma_14_1_a {L : ℝ} (hL : 0 < L) (s : ℝ) (x : E) :
     Ck μ p u w s x = Gk μ p u w L s x + L ^ (-p) * Ck μ p u w (s / L) (L⁻¹ • x) := by
   have h1 : PU p u 0 1 = fun x => PU p u (1 / L) 1 x + L ^ (-p) * PU p u 0 1 (L⁻¹ • x) := by
@@ -325,12 +334,13 @@ theorem lemma_14_1_a {L : ℝ} (hL : 0 < L) (s : ℝ) (x : E) :
   rw [smul_sub, smul_smul, div_eq_inv_mul]
   ring
 
+/-- 没有磨光的情形（`u` 的流）：`C(x) = Γ(x) + L^{-2Δ} C(x/L)`。 -/
 theorem split_u {L : ℝ} (hL : 0 < L) (x : E) :
     PU p u 0 1 x = PU p u (1 / L) 1 x + L ^ (-p) * PU p u 0 1 (L⁻¹ • x) := by
   rw [PU_scale hL le_rfl zero_le_one, zero_div, add_comm]
   exact (PU_add hp hu.cont _ _ _ x).symm
 
--- Support of a smoothed fluctuation shell with bounded smoothing radius.
+/-- **引理 14.1(b)**，有限程：`‖x‖ ≥ L/2 + 1/8` 时 `Γ_k(x) = 0`。 -/
 theorem lemma_14_1_b {L s : ℝ} (hL : 1 ≤ L) (hs0 : 0 ≤ s) (hs1 : s ≤ 1) {x : E} (hx : L / 2 + 1 / 8 ≤ ‖x‖) :
     Gk μ p u w L s x = 0 := by
   have hL0 : 0 < L := by linarith
@@ -355,6 +365,7 @@ lemma u_range {L : ℝ} (hL : 1 ≤ L) {x : E} (hx : L / 2 ≤ ‖x‖) : PU p u
   refine PU_zero hu (by positivity) ((div_le_one hL0).2 hL) ?_
   rw [div_mul_eq_mul_div, one_mul, le_div_iff₀ hL0]; linarith
 
+/-- `‖x‖ ≥ 1` 时 `L^{2Δ} C_k(L x) = C_{k+1}(x)`：`v_k^{(p)}` 支在 `‖x‖ < 1`。 -/
 theorem Ck_range {L s : ℝ} (hL : 1 ≤ L) (hs0 : 0 ≤ s) (hs1 : s ≤ 1) {x : E} (hx : 1 ≤ ‖x‖) :
     L ^ p * Ck μ p u w s (L • x) = Ck μ p u w (s / L) x := by
   have hL0 : 0 < L := by linarith
@@ -375,7 +386,7 @@ theorem C_range {L : ℝ} (hL : 1 ≤ L) {x : E} (hx : 1 ≤ ‖x‖) :
   rw [norm_smul, Real.norm_eq_abs, abs_of_pos hL0]
   nlinarith
 
--- Quadratic smoothing error from the vanishing first moment.
+/-- **引理 14.1(d)**，零阶：`|C_k - C| ≤ K W s²`。 -/
 theorem lemma_14_1_d0 (s : ℝ) (x : E) : |Ck μ p u w s x - PU p u 0 1 x| ≤ K * W * s ^ 2 := by
   have hK := hu.K0
   have hW := hw.W0
@@ -388,7 +399,7 @@ theorem lemma_14_1_d0 (s : ℝ) (x : E) : |Ck μ p u w s x - PU p u 0 1 x| ≤ K
   have h2 : 0 ≤ K * W * s ^ 2 := by positivity
   linarith
 
--- Control the change of the second difference under smoothing.
+/-- **引理 14.1(d)**，二阶差分：`|(C_k(0) - C_k(x)) - (C(0) - C(x))| ≤ K W s² ‖x‖²`。 -/
 theorem lemma_14_1_d2 (s : ℝ) (x : E) :
     |(Ck μ p u w s 0 - Ck μ p u w s x) - (PU p u 0 1 0 - PU p u 0 1 x)| ≤ K * W * s ^ 2 * ‖x‖ ^ 2 := by
   have hK := hu.K0
@@ -423,7 +434,7 @@ theorem lemma_14_1_d2 (s : ℝ) (x : E) :
   have h3 : 0 ≤ K * W * s ^ 2 * ‖x‖ ^ 2 := by positivity
   linarith
 
--- Uniform absolute bound after smoothing a covariance.
+/-- **引理 14.1(c)** 中用到的两条：`|C_k| ≤ K W`，`|C_k(0) - C_k(x)| ≤ K (1 + W s²) ‖x‖²`。 -/
 theorem lemma_14_1_c0 (s : ℝ) (x : E) : |Ck μ p u w s x| ≤ W * K :=
   hw.int_le (fun _ _ => C_bd hu hp _) hu.K0
 
@@ -437,7 +448,6 @@ theorem C_sub_bd (x : E) : |PU p u 0 1 0 - PU p u 0 1 x| ≤ K * ‖x‖ ^ 2 := 
   have h3 : 0 ≤ K * ‖x‖ ^ 2 := by positivity
   linarith
 
--- Bound the short-distance covariance difference at the origin.
 theorem lemma_14_1_c2 (s : ℝ) (x : E) : |Ck μ p u w s 0 - Ck μ p u w s x| ≤ K * (1 + W * s ^ 2) * ‖x‖ ^ 2 := by
   have h1 := lemma_14_1_d2 hu hw hp s x
   have h2 := C_sub_bd hu hp x

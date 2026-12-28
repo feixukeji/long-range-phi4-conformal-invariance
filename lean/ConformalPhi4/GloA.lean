@@ -1,4 +1,9 @@
-/- Global energy bounds for the infrared limit. See `lint`. -/
+/-
+同一个模型中取较低的最粗的水平：层 `> J` 的胞腔并入最粗的场。
+
+* `SD.low`、`VB.low`、`SM.low`：把 `J` 与 `D` 换掉，其余不变；
+* `Md.mrg`：合并映射，保持测度；`Md.lint`：积分的分解。
+-/
 import ConformalPhi4.NearE
 import ConformalPhi4.MdlCov
 import ConformalPhi4.EnR
@@ -16,10 +21,10 @@ namespace FC
 
 open Tiling ConformalPhi4.Lattice Reveal Reveal.Alg CD Cpt Cluster
 
--- Parameters with a lower top level and specified forced region.
+/-- 换掉 `J` 与 `D`。 -/
 def SD.low (s : SD) (J : ℕ) (Ds : Finset Pos) : SD := { s with J := J, Ds := Ds }
 
--- Transfer of the potential data to the lower level.
+/-- 位势的数据与 `J`、`D` 无关。 -/
 def VB.low {s : SD} (v : VB s) (J : ℕ) (Ds : Finset Pos) : VB (s.low J Ds) where
   P := v.P
   dφ := v.dφ
@@ -79,7 +84,7 @@ section
 
 variable (m : Md) (J : ℕ) (Ds : Finset Pos)
 
--- Model restricted to the lower layers.
+/-- 低一级的数据。 -/
 abbrev lo : SD := m.s.low J Ds
 
 variable {J Ds}
@@ -93,13 +98,13 @@ lemma lo_iff {c : Blk} (h : c ∈ m.s.Cl) : c ∈ (m.lo J Ds).Cl ↔ c.lev ≤ J
 
 variable (J Ds)
 
--- Cells retained after this change.
+/-- 低层的胞腔。 -/
 abbrev Cq := {c // c ∈ (m.lo J Ds).Cl}
 
--- Combine the inner and outer noise coordinates.
+/-- 合并。 -/
 noncomputable def mrg (σ : m.Cq J Ds → Yc) (u : m.Om) : m.Om := (fun c => if h : c.1 ∈ (m.lo J Ds).Cl then σ ⟨c.1, h⟩ else u.1 c, u.2)
 
--- Field from the layers above the new top scale.
+/-- 最粗的场（层 `> J`）。 -/
 noncomputable def bJ (u : m.Om) : Sm := (m.s.D.GB m.K).I u.2 + ∑ c ∈ Finset.univ.filter (fun c : m.C => ¬ c.1.lev ≤ J), m.s.D.Ic m.s.L c.1 (u.1 c).1
 
 lemma bJ_meas : Measurable (m.bJ J) :=
@@ -115,6 +120,7 @@ lemma bJ_mrg (σ : m.Cq J Ds → Yc) (u : m.Om) : m.bJ J (m.mrg J Ds σ u) = m.b
   dsimp only
   rw [dif_neg h1]
 
+/-- 场的分解。 -/
 lemma φ_mrg (hJ : J ≤ m.s.J) (σ : m.Cq J Ds → Yc) (u : m.Om) : m.φ (m.mrg J Ds σ u) = Tot (s := m.lo J Ds) (m.bJ J u) σ := by
   unfold φ bJ Tot mrg
   rw [add_assoc]
@@ -145,6 +151,7 @@ lemma mrg_meas : Measurable fun p : (m.Cq J Ds → Yc) × m.Om => m.mrg J Ds p.1
     show Measurable (fun p : (m.Cq J Ds → Yc) × m.Om => (if h : c.1 ∈ (m.lo J Ds).Cl then p.1 ⟨c.1, h⟩ else p.2.1 c))
     rw [e]; exact (measurable_pi_apply _).comp measurable_snd.fst
 
+/-- 乘积测度的合并。 -/
 lemma glue {ι κ : Type*} [Fintype ι] [Fintype κ] (e : κ → ι) (he : Function.Injective e) (p : ι → Prop) (hp : ∀ i, p i ↔ i ∈ Set.range e) {γ : Measure Yc} [IsProbabilityMeasure γ]
     (g : (κ → Yc) × (ι → Yc) → ι → Yc) (hg : Measurable g) (g1 : ∀ q k, g q (e k) = q.1 k) (g2 : ∀ q i, ¬ p i → g q i = q.2 i) :
     Measure.map g ((Measure.pi fun _ => γ).prod (Measure.pi fun _ => γ)) = Measure.pi fun _ => γ := by
@@ -177,9 +184,10 @@ lemma glue {ι κ : Type*} [Fintype ι] [Fintype κ] (e : κ → ι) (he : Funct
     exact ⟨k, Finset.mem_univ _, hk⟩
   rw [e2, e3, Finset.prod_filter_mul_prod_filter_not]
 
+/-- **合并映射保持测度。** -/
 theorem mrg_mp (hJ : J ≤ m.s.J) : MeasurePreserving (fun p : (m.Cq J Ds → Yc) × m.Om => m.mrg J Ds p.1 p.2) ((Measure.pi fun _ => γY).prod m.P) m.P := by
   refine ⟨m.mrg_meas, ?_⟩
-
+  -- 先合并胞腔
   set g : (m.Cq J Ds → Yc) × (m.C → Yc) → m.C → Yc := fun q c => if h : c.1 ∈ (m.lo J Ds).Cl then q.1 ⟨c.1, h⟩ else q.2 c with hg
   have hgm : Measurable g := by
     have := (m.mrg_meas (J := J) (Ds := Ds)).fst.comp (measurable_id.prodMap (measurable_id.prodMk (measurable_const (a := (0 : Xc)))) : Measurable fun q : (m.Cq J Ds → Yc) × (m.C → Yc) => (q.1, (q.2, (0 : Xc))))
@@ -191,6 +199,7 @@ theorem mrg_mp (hJ : J ≤ m.s.J) : MeasurePreserving (fun p : (m.Cq J Ds → Yc
   have h3 := (h2.prod (MeasurePreserving.id (stdγ ℕ))).comp ((measurePreserving_prodAssoc (Measure.pi fun _ : m.Cq J Ds => γY) (Measure.pi fun _ : m.C => γY) (stdγ ℕ)).symm MeasurableEquiv.prodAssoc)
   exact h3.map_eq
 
+/-- 对外层噪声与低层噪声依次积分。 -/
 theorem lint (hJ : J ≤ m.s.J) {F : m.Om → ℝ≥0∞} (hF : Measurable F) :
     ∫⁻ u, F u ∂m.P = ∫⁻ u, ∫⁻ σ, F (m.mrg J Ds σ u) ∂(μC (s := m.lo J Ds) (m.bJ J u)) ∂m.P := by
   have h := (m.mrg_mp (Ds := Ds) hJ).lintegral_comp hF

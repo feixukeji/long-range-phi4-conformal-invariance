@@ -1,4 +1,6 @@
-/- Tightness in the space of tempered distributions. See `P_decay`. -/
+/-
+`𝒮'(ℝ^d)` 中的一致紧性：随机分布由一个可测的随机函数给出，且该函数的一阶矩至多多项式增长。
+-/
 import ConformalPhi4.WeakConv
 import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 
@@ -16,12 +18,14 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 namespace WeakConv
 
--- Integral of the polynomial spatial weight.
+/-- 权 `(1 + ‖y‖)^{-r}` 的积分。 -/
 noncomputable def Iw (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] (r : ℝ) : ℝ := ∫ y : E, (1 + ‖y‖) ^ (-r)
 
 lemma Iw_nonneg (r : ℝ) : 0 ≤ Iw E r := integral_nonneg fun _ => by positivity
 
+/-- **一致紧性的判据。** 随机分布满足 `|Φ(f)| ≤ ∫ |Ψ(y)| |(𝒟 f)(y)| dy`，`E|Ψ(y)| ≤ B (1+‖y‖)^p`，
+`|𝒟 f(y)| ≤ c P_m(f) (1+‖y‖)^{-q}`，`q - p > d`，则 `P(Φ ∉ K_{m,N}) ≤ B c I / N`。 -/
 theorem tight_of_rep {Ω : Type*} [MeasurableSpace Ω] {Q : Measure Ω} [SFinite Q] {Φ : Ω → Field E} (hΦ : Measurable Φ) {Ψ : Ω → E → ℝ}
     (hΨm : Measurable (Function.uncurry Ψ)) {DD : 𝓢(E, ℝ) → E → ℝ} {c B p q : ℝ} (hc : 0 ≤ c) (hB : 0 ≤ B) {m : ℕ} (hpq : (Module.finrank ℝ E : ℝ) < q - p)
     (hrep : ∀ ω f, |Φ ω f| ≤ ∫ y, |Ψ ω y| * |DD f y|) (hDD : ∀ f y, |DD f y| ≤ c * P E m f * (1 + ‖y‖) ^ (-q))
@@ -35,7 +39,7 @@ theorem tight_of_rep {Ω : Type*} [MeasurableSpace Ω] {Q : Measure Ω} [SFinite
   have hj : Measurable (Function.uncurry fun ω y => ENNReal.ofReal (|Ψ ω y| * (1 + ‖y‖) ^ (-q))) :=
     ((continuous_abs.measurable.comp hΨm).mul (hw.comp measurable_snd)).ennreal_ofReal
   have hAm : Measurable A := hj.lintegral_prod_right'
-
+  -- `E A ≤ B I`
   have h1 : ∫⁻ ω, A ω ∂Q ≤ ENNReal.ofReal (B * Iw E (q - p)) := by
     rw [hA, lintegral_lintegral_swap hj.aemeasurable]
     have h2 : ∀ y : E, ∫⁻ ω, ENNReal.ofReal (|Ψ ω y| * (1 + ‖y‖) ^ (-q)) ∂Q ≤ ENNReal.ofReal (B * (1 + ‖y‖) ^ (-(q - p))) := fun y => by
@@ -49,7 +53,7 @@ theorem tight_of_rep {Ω : Type*} [MeasurableSpace Ω] {Q : Measure Ω} [SFinite
             congr 3; ring
     refine (lintegral_mono h2).trans (le_of_eq ?_)
     rw [Iw, ← integral_const_mul, ofReal_integral_eq_lintegral_ofReal ((integrable_one_add_norm hpq).const_mul _) (ae_of_all _ fun y => mul_nonneg hB (Real.rpow_pos_of_pos (h1y y) _).le)]
-
+  -- 坏事件
   have h2 : Φ ⁻¹' (KK E m N)ᶜ ⊆ {ω | ENNReal.ofReal (N / c) ≤ A ω} := by
     intro ω hω
     by_contra hlt
@@ -77,7 +81,7 @@ theorem tight_of_rep {Ω : Type*} [MeasurableSpace Ω] {Q : Measure Ω} [SFinite
       _ = _ := by field_simp
   rw [Measure.map_apply hΦ hKm.compl]
   rcases hc.eq_or_lt with h | hc0
-  ·
+  · -- `c = 0`：没有坏事件
     have h3 : Φ ⁻¹' (KK E m N)ᶜ = ∅ := by
       refine Set.eq_empty_of_forall_notMem fun ω hω => hω fun f => ?_
       have : ∀ y, DD f y = 0 := fun y => by have := hDD f y; rw [← h, zero_mul, zero_mul] at this; exact abs_nonpos_iff.1 this
@@ -90,6 +94,7 @@ theorem tight_of_rep {Ω : Type*} [MeasurableSpace Ω] {Q : Measure Ω} [SFinite
   rw [← ENNReal.ofReal_div_of_pos (by positivity)]
   congr 1; field_simp
 
+/-- 点值的衰减。 -/
 lemma P_decay (m : ℕ) (f : 𝓢(E, ℝ)) (y : E) : |f y| ≤ 2 ^ m * P E m f * (1 + ‖y‖) ^ (-(m : ℝ)) := by
   have h := SchwartzMap.one_add_le_sup_seminorm_apply (𝕜 := ℝ) (m := (m, 0)) (k := m) (n := 0) le_rfl le_rfl f y
   rw [norm_iteratedFDeriv_zero, Real.norm_eq_abs] at h

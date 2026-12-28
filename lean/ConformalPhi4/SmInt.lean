@@ -1,4 +1,6 @@
-/- Smoothing and differentiation. See `sm_int`. -/
+/-
+含参数的积分沿二维仿射子空间的光滑性：由沿直线的射流的界推出。
+-/
 import ConformalPhi4.Model
 
 open Finset MeasureTheory ProbabilityTheory Filter Topology
@@ -15,10 +17,11 @@ namespace Fld
 
 variable {𝔽 : Type*} [AddCommGroup 𝔽] [Module ℝ 𝔽] [MeasurableSpace 𝔽] {L : ℕ} {F : Fld 𝔽 L}
 
--- Four corners of the integration rectangle.
+/-- 方形上的四个角。 -/
 noncomputable def cor (q₀ : ℝ × ℝ) (b : Bool × Bool) : ℝ × ℝ :=
   (q₀.1 + (if b.1 then 1 else -1), q₀.2 + (if b.2 then 1 else -1))
 
+/-- 凸的指数在方形上不超过四个角上的值之和。 -/
 lemma E_sq (X : Finset Blk) (ζ φ : 𝔽) (T : ℝ × ℝ →ₗ[ℝ] 𝔽) {q₀ q : ℝ × ℝ} (hq : q ∈ Metric.ball q₀ 1) :
     Real.exp (F.E X ζ (φ + T q)) ≤ ∑ b : Bool × Bool, Real.exp (F.E X ζ (φ + T (cor q₀ b))) := by
   rw [Metric.mem_ball, Prod.dist_eq, max_lt_iff, Real.dist_eq, Real.dist_eq] at hq
@@ -38,6 +41,7 @@ lemma E_sq (X : Finset Blk) (ζ φ : 𝔽) (T : ℝ × ℝ →ₗ[ℝ] 𝔽) {q�
   have h4 : φ + T q = φ + T (q.1, q.2) := rfl
   rw [h4]; linarith
 
+/-- **含参数的积分沿二维仿射子空间光滑。** -/
 theorem sm_int {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} (X : Finset Blk) {a : Ω → 𝔽 → ℝ}
     (hn : ∀ ω φ (T : ℝ × ℝ →ₗ[ℝ] 𝔽), ContDiff ℝ nj fun q : ℝ × ℝ => ((a ω (φ + T q) : ℝ) : ℂ))
     (hm : ∀ φ, Measurable fun ω => a ω φ) {M : Ω → 𝔽 → ℝ}
@@ -45,7 +49,7 @@ theorem sm_int {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} (X : Finset B
     (hM : ∀ φ (T : ℝ × ℝ →ₗ[ℝ] 𝔽) q₀, ∃ b : Ω → ℝ, Integrable b μ ∧ ∀ ω, ∀ q ∈ Metric.ball q₀ 1,
       M ω (φ + T q) ≤ b ω) (φ : 𝔽) (T : ℝ × ℝ →ₗ[ℝ] 𝔽) :
     ContDiff ℝ nj fun q : ℝ × ℝ => ((∫ ω, a ω (φ + T q) ∂μ : ℝ) : ℂ) := by
-
+  -- 小的 `T`
   have key : ∀ T : ℝ × ℝ →ₗ[ℝ] 𝔽, (∀ x ∈ X, ∀ v, F.p x (T v) ≤ ‖v‖) →
       ContDiff ℝ nj fun q : ℝ × ℝ => ((∫ ω, a ω (φ + T q) ∂μ : ℝ) : ℂ) := by
     intro T hT

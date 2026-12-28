@@ -1,4 +1,6 @@
-/- Iteration of the energy bounds. See `st0`. -/
+/-
+命题 15.15：自举，数值的代入，II。
+-/
 import ConformalPhi4.Boot
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -14,6 +16,7 @@ namespace FC
 
 open Tiling ConformalPhi4.Lattice Reveal Reveal.Alg CD Cpt Cluster NumB
 
+/-- 尺度的选取。 -/
 lemma ex_J {L : ℕ} (hL : 1 < (L : ℝ)) {y : ℝ} (hy : 1 ≤ y) : ∃ J : ℕ, (L : ℝ) ^ J ≤ y ∧ y < (L : ℝ) ^ (J + 1) := by
   obtain ⟨n, h1, h2⟩ := exists_nat_pow_near hy hL
   exact ⟨n, h1, h2⟩
@@ -26,7 +29,7 @@ section
 variable {m : Md} {v : VB m.s} {η : ℝ} {mw : ℕ} {h : HΔ m.s} {K : ℝ} (U : Un m v η mw h K) (F : NF K (m.s.ρ₀ : ℝ)) {J J' : ℕ} {Λ : ℝ}
 
 include U F in
-
+/-- 尺度的下界的后果。 -/
 lemma t_lo {j : ℝ} (hJ : (m.s.ρ₀ : ℝ) ^ j < (m.s.L : ℝ) ^ (J + 1)) : (m.s.ρ₀ : ℝ) ^ (7 * j) ≤ K ^ 7 * ((m.s.L : ℝ) ^ J) ^ 7 ∧ (m.s.ρ₀ : ℝ) ^ (4 * j) ≤ K * (η * ww m J mw ^ 4) := by
   have h1 := F.f1
   set X := (m.s.ρ₀ : ℝ) with hX
@@ -54,7 +57,7 @@ lemma t_lo {j : ℝ} (hJ : (m.s.ρ₀ : ℝ) ^ j < (m.s.L : ℝ) ^ (J + 1)) : (m
       _ = _ := by ring
 
 include U F in
-
+/-- Gauss 余项。 -/
 lemma G_le : K * (m.s.ρ₀ : ℝ) ^ 4 * Gb v h ((m.s.ρ₀ : ℝ) ^ 2) ≤ Real.exp (-(m.s.ρ₀ : ℝ)) / 2 ∧ K * (m.s.ρ₀ : ℝ) ^ 4 * Gω v ((m.s.ρ₀ : ℝ) ^ 2) ≤ Real.exp (-(m.s.ρ₀ : ℝ)) / 2 := by
   have h1 := F.f1
   set X := (m.s.ρ₀ : ℝ) with hX
@@ -98,10 +101,11 @@ lemma G_le : K * (m.s.ρ₀ : ℝ) ^ 4 * Gb v h ((m.s.ρ₀ : ℝ) ^ 2) ≤ Real
       _ = 2 * K ^ 2 * Real.exp (K * X ^ 3) * Real.exp (-(X ^ 4 / (4 * K))) := by ring
       _ ≤ _ := by gcongr; linarith
 
+/-- 平方根。 -/
 lemma sq_T {X a : ℝ} (hX : 0 ≤ X) : (X ^ a) ^ 2 = X ^ (2 * a) := by rw [← Real.rpow_natCast, ← Real.rpow_mul hX]; congr 1; norm_num; ring
 
 include U F in
-
+/-- **初始一步**，`j = 0.76`。 -/
 theorem st0 (hJt : J ≤ m.s.J) (hJ : (m.s.L : ℝ) ^ J ≤ (m.s.ρ₀ : ℝ) ^ (0.76 : ℝ)) (hJ2 : (m.s.ρ₀ : ℝ) ^ (0.76 : ℝ) < (m.s.L : ℝ) ^ (J + 1)) :
     m.Tls J ∅ (m.WW₀ v) (ww m J mw) η (12 * UU m) (Real.exp (-(m.s.ρ₀ : ℝ))) (Real.exp (-(m.s.ρ₀ : ℝ))) := by
   have h1 := F.f1

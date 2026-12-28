@@ -1,4 +1,6 @@
-/- The multiscale Gaussian noise. See `mem_bsn`. -/
+/-
+每一层的具体涨落场：由胞腔的白噪声产生，满足抽象接口 `Noise`。
+-/
 import ConformalPhi4.Mdl
 import ConformalPhi4.FieldCInst
 import ConformalPhi4.VarFlow
@@ -35,6 +37,7 @@ lemma sub_iter {L : ℕ} (hL : Odd L) (x : Blk) : ∀ n, ((up (L := L))^[n] x).l
 
 variable (D : CD) (P : CPar) {L : ℕ}
 
+/-- 场在块上不为零时，块碰到支集。 -/
 lemma pn_ne {x : Blk} {f : Sm} {R : Set E3} (hR : IsClosed R) (hf : ∀ y ∉ R, (f : E3 → ℝ) y = 0) (hL : 0 < L) (h : pn P L x f ≠ 0) :
     ∃ y ∈ R, ∀ k, |y k - ctr L x k| ≤ (L : ℝ) ^ x.lev / 2 := by
   by_contra hc
@@ -57,8 +60,7 @@ lemma pn_ne {x : Blk} {f : Sm} {R : Set E3} (hR : IsClosed R) (hf : ∀ y ∉ R,
   rw [h2, abs_zero]
 
 open Classical in
-
--- Blocks influenced by the selected cell.
+/-- 胞腔影响的块。 -/
 noncomputable def bsn (L i : ℕ) (a : Pos) : Finset Blk := (box a (L / 4 + 4 : ℕ)).image (Blk.mk i)
 
 lemma mem_bsn {i : ℕ} {a : Pos} {b : Blk} : b ∈ bsn L i a ↔ b.lev = i ∧ ∀ k, |b.pos k - a k| ≤ (L / 4 + 4 : ℕ) := by
@@ -68,8 +70,7 @@ lemma mem_bsn {i : ℕ} {a : Pos} {b : Blk} : b ∈ bsn L i a ↔ b.lev = i ∧ 
   · rintro ⟨h1, h2⟩; exact ⟨b.pos, h2, Blk.ext h1.symm rfl⟩
 
 open Classical in
-
--- Random fluctuation of a whole layer.
+/-- **第 `i` 层的涨落场。** -/
 noncomputable def Nz (hL : Odd L) (h180 : 180 ≤ L) (i : ℕ) : Noise (fld P L hL) i where
   C := Pos
   Ω := Pos → Xc

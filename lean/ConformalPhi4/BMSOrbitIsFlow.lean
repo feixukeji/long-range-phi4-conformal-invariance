@@ -1,6 +1,6 @@
-/- Orbit is flow in the renormalization group. See `isFlow`. -/
 import ConformalPhi4.BMSOrbitMeasurable
 
+/-! 有限候选和的噪声积分换元与实际无穷体积递推。 -/
 open Finset MeasureTheory
 namespace ConformalPhi4.BMS
 open Flow Flow.FC Tiling Layers Classical Step Extraction

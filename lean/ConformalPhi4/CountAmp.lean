@@ -1,4 +1,6 @@
-/- Counting exposed cells. See `Ok.count2`. -/
+/-
+引理 15.4 的第二半：幅度坏块的个数，由 `φ⁴` 能量、`L^{-3} x` 与不正则胞腔控制；(15.8)。
+-/
 import ConformalPhi4.AmpBad
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -14,7 +16,7 @@ namespace FC
 
 open Tiling ConformalPhi4.Lattice Reveal Reveal.Alg CD
 
--- Children of a block.
+/-- 子块。 -/
 noncomputable def chd (L : ℕ) (a : Pos) : Finset Pos := Fintype.piFinset fun k => Finset.Icc ((L : ℤ) * a k - ((L : ℤ) - 1) / 2) ((L : ℤ) * a k + ((L : ℤ) - 1) / 2)
 
 lemma chd_card {L : ℕ} (hL : Odd L) (a : Pos) : (chd L a).card = L ^ 3 := by
@@ -51,7 +53,7 @@ section
 variable {N : ℕ} {w ϱ Ce : ℝ} {bQ : Blk → ℝ} (O : X.Ok N w ϱ Ce bQ)
 variable {S : Strat A.C} (hS : S.nxt = A.nxt) {σ : A.C → Yc}
 
--- Final blocks in the tiling.
+/-- 终块。 -/
 noncomputable def fin' (S : Strat A.C) (σ : A.C → Yc) : Finset Blk := tl A.L (Ωf S σ) A.J
 
 lemma Ωf_top : Ωf S σ (A.J + 1) = ∅ := Om_top A.odd.pos
@@ -68,10 +70,10 @@ lemma mem_fin' {Q : Blk} : Q ∈ fin' S σ ↔ Q.lev ≤ A.J ∧ Fin' (Ωf S σ)
     · exact Or.inl ⟨h, h2, h3⟩
     · exact Or.inr ⟨h, by rw [← h]; exact h2⟩
 
--- Radius after a fixed spatial enlargement.
+/-- 扩大的半径。 -/
 def rq (A : Alg) (ρ : ℕ) : ℕ := ρ + 2 * A.L ^ (A.J + 1)
 
--- Failed amplitude test with a surviving terminal child.
+/-- 有好的终子块。 -/
 def Good (S : Strat A.C) (σ : A.C → Yc) (Q Q' : Blk) : Prop := Q'.lev + 1 = Q.lev ∧ par A.L Q'.pos = Q.pos ∧ Q'.pos ∈ Ωf S σ Q'.lev ∧
   ∀ c ∈ Ef S σ, c.1.lev < Q.lev → ∀ x ∈ Cq A.L Q', x ∈ Sq A.L c.1 → Q.lev ≤ c.1.lev + 2 ∧ A.p c.1 (σ c) = 0
 
@@ -87,14 +89,14 @@ lemma ctr_child {Q Q' : Blk} (hl : Q'.lev + 1 = Q.lev) (hp : par A.L Q'.pos = Q.
   nlinarith [abs_nonneg (Q'.pos k - A.L * Q.pos k)]
 
 include hS O in
-
+/-- 三种情形。 -/
 lemma Ok.cases3 (hBx : ∀ a : Pos, (∀ k, 2 * |a k| ≤ T.ρ₀) → a ∈ A.Bx) {Q : Blk} (hQ : A.AB (Ef S σ) σ Q) :
     (∃ Q', Good S σ Q Q') ∨ (2 ≤ Q.lev ∧ ∀ b, par A.L b = Q.pos → b ∉ Ωf S σ (Q.lev - 1)) ∨
       (Q.lev = 1 ∧ ∃ c ∈ Ef S σ, c.1.lev = 0 ∧ 1 ≤ A.p c.1 (σ c) ∧ ∃ x ∈ Cq A.L ⟨0, fun k => A.L * Q.pos k⟩, x ∈ Sq A.L c.1) := by
   have hk := A.Qs_lev _ hQ.1
   have hb := AB_bad hQ
   rcases Nat.lt_or_ge Q.lev 2 with h2 | h2
-  ·
+  · -- 层 1
     have h1 : Q.lev = 1 := by omega
     set Q' : Blk := ⟨0, fun k => A.L * Q.pos k⟩ with hQ'
     have hp : par A.L Q'.pos = Q.pos := par_mul A.odd.pos Q.pos
@@ -129,7 +131,7 @@ lemma Ok.cases3 (hBx : ∀ a : Pos, (∀ k, 2 * |a k| ≤ T.ρ₀) → a ∈ A.B
       exact ⟨by omega, by omega⟩
 
 include hS O in
-
+/-- **幅度坏块的个数。** -/
 theorem Ok.count2 (hN : 1 ≤ N) (hBx : ∀ a : Pos, (∀ k, 2 * |a k| ≤ T.ρ₀) → a ∈ A.Bx) {Am : ℝ} (hAm : 2 * (CB A.L N * ϱ) ≤ Am)
     (hamp : ∀ Q, A.Amp Q σ → Am * ((A.L : ℝ) ^ Q.lev) ^ (-X.D.Δ) ≤ |amp X Q σ|) (z : Pos) (ρ : ℕ) :
     ((ABs S σ z ρ).card : ℝ) ≤ 16 * (A.L : ℝ) ^ 6 / Am ^ 4 * ∑ Q ∈ (fin' S σ).filter (InR A.L z (rq A ρ)), en X.D.Δ A.L (X.Phi S σ) Q +
@@ -154,7 +156,7 @@ theorem Ok.count2 (hN : 1 ≤ N) (hBx : ∀ a : Pos, (∀ k, 2 * |a k| ≤ T.ρ�
       · exact Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_filter.2 ⟨hQ, h⟩))
       · exact Finset.mem_union_right _ (Finset.mem_filter.2 ⟨hQ, h⟩)
     exact (Finset.card_le_card this).trans ((Finset.card_union_le _ _).trans (Nat.add_le_add_right (Finset.card_union_le _ _) _))
-
+  -- 第一类
   have c1 : (S1.card : ℝ) ≤ 16 * (A.L : ℝ) ^ 6 / Am ^ 4 * ∑ Q ∈ (fin' S σ).filter (InR A.L z (rq A ρ)), en X.D.Δ A.L (X.Phi S σ) Q := by
     have hex : ∀ Q ∈ S1, ∃ Q', Good S σ Q Q' := fun Q hQ => (Finset.mem_filter.1 hQ).2
     choose! g hg using hex
@@ -200,7 +202,7 @@ theorem Ok.count2 (hN : 1 ≤ N) (hBx : ∀ a : Pos, (∀ k, 2 * |a k| ≤ T.ρ�
             have h7 := hup Q.lev h3.2
             have : (0 : ℤ) < (A.L : ℤ) ^ (A.J + 1) := by have := A.odd.pos; positivity
             unfold rq; push_cast; linarith
-
+  -- 第二类
   have c2 : (S2.card : ℝ) ≤ ((A.L : ℝ) ^ 3)⁻¹ * xR S σ z (rq A ρ) := by
     have h1 : S2.card * A.L ^ 3 ≤ xR S σ z (rq A ρ) := by
       have e1 : S2.card * A.L ^ 3 = (S2.sigma fun Q => chd A.L Q.pos).card := by
@@ -232,7 +234,7 @@ theorem Ok.count2 (hN : 1 ≤ N) (hBx : ∀ a : Pos, (∀ k, 2 * |a k| ≤ T.ρ�
         subst h7; rfl
     rw [← div_eq_inv_mul, le_div_iff₀ (by positivity)]
     exact_mod_cast h1
-
+  -- 第三类
   have c3 : (S3.card : ℝ) ≤ 8 * ((Ef S σ).filter fun c => 1 ≤ A.p c.1 (σ c) ∧ InR A.L z (rq A ρ) c.1).card := by
     set G := (Ef S σ).filter fun c => 1 ≤ A.p c.1 (σ c) ∧ InR A.L z (rq A ρ) c.1 with hG
     set nr : A.C → Blk → Prop := fun c Q => Q.lev = 1 ∧ ∀ k, |(A.L : ℝ) * Q.pos k - ctr A.L c.1 k| ≤ A.L / 2 with hnr

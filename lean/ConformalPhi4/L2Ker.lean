@@ -1,4 +1,8 @@
-/- Noise kernels in the Hilbert space of the white noise. See `ex_frame`. -/
+/-
+取值于 `L²(P, ν)` 的核。
+
+`S : P → Sm` 是一族光滑函数，各阶导数由 `L²` 函数控制，则 `x ↦ S(·)(x) ∈ L²(P)` 是光滑的，导数可以在里面求。
+-/
 import ConformalPhi4.GaussField
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Measure.SeparableMeasure
@@ -15,6 +19,7 @@ namespace Flow
 
 namespace FC
 
+/-- 函数值的差由一阶偏导数控制。 -/
 lemma lip_pd (φ : Sm) {M : ℝ} (hM : ∀ ν y, |(pd ν φ : E3 → ℝ) y| ≤ M) (x y : E3) :
     |(φ : E3 → ℝ) y - (φ : E3 → ℝ) x| ≤ 3 * M * ‖y - x‖ := by
   have h1 : ∀ z, ‖fderiv ℝ (φ : E3 → ℝ) z‖ ≤ 3 * M := fun z => by
@@ -33,6 +38,7 @@ lemma lip_pd (φ : Sm) {M : ℝ} (hM : ∀ ν y, |(pd ν φ : E3 → ℝ) y| ≤
     (fun z _ => h1 z) convex_univ (mem_univ x) (mem_univ y)
   simpa using this
 
+/-- 二阶 Taylor 公式的余项。 -/
 lemma tay (φ : Sm) {M : ℝ} (hM : ∀ ν ν' y, |(pd ν' (pd ν φ) : E3 → ℝ) y| ≤ M) (x h : E3) :
     |(φ : E3 → ℝ) (x + h) - (φ : E3 → ℝ) x - ∑ ν, h ν * (pd ν φ : E3 → ℝ) x| ≤ 9 * M * ‖h‖ ^ 2 := by
   have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM 0 0 x)
@@ -66,7 +72,7 @@ section L2
 
 variable {P : Type*} [MeasurableSpace P] {ν : Measure P}
 
--- Smooth kernel family with square-integrable bounds on derivatives.
+/-- 各阶导数由 `L²` 函数控制的一族光滑函数。 -/
 structure Dm (ν : Measure P) (S : P → Sm) (g : List (Fin 3) → P → ℝ) : Prop where
   meas : ∀ l x, Measurable fun p => (pw l (S p) : E3 → ℝ) x
   dom : ∀ l, MemLp (g l) 2 ν
@@ -80,7 +86,7 @@ lemma Dm.mem (l : List (Fin 3)) (x : E3) : MemLp (fun p => (pw l (S p) : E3 → 
   (h.dom l).mono (h.meas l x).aestronglyMeasurable (ae_of_all _ fun p => by
     rw [Real.norm_eq_abs, Real.norm_eq_abs]; exact (h.bd l p x).trans (le_abs_self _))
 
--- Realization of a kernel derivative as an L² vector.
+/-- `x ↦ ∂^l S(·)(x)`，取值于 `L²`。 -/
 noncomputable def Dm.L (l : List (Fin 3)) (x : E3) : Lp ℝ 2 ν := (h.mem l x).toLp
 
 lemma Dm.L_norm_le (l : List (Fin 3)) (x : E3) : ‖h.L l x‖ ≤ ‖(h.dom l).toLp‖ :=
@@ -88,7 +94,7 @@ lemma Dm.L_norm_le (l : List (Fin 3)) (x : E3) : ‖h.L l x‖ ≤ ‖(h.dom l).
     filter_upwards [(h.mem l x).coeFn_toLp, (h.dom l).coeFn_toLp] with p h1 h2
     rw [Dm.L, h1, h2, Real.norm_eq_abs, Real.norm_eq_abs]; exact (h.bd l p x).trans (le_abs_self _))
 
--- Derivative of the L²-valued realization.
+/-- 导数。 -/
 noncomputable def Dm.L' (l : List (Fin 3)) (x : E3) : E3 →L[ℝ] Lp ℝ 2 ν :=
   ∑ i : Fin 3, (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) i).smulRight (h.L (i :: l) x)
 
@@ -109,7 +115,7 @@ lemma Dm.L'_ae (l : List (Fin 3)) (x v : E3) :
   rw [a1, Finset.sum_apply]
   exact Finset.sum_congr rfl fun i _ => by rw [a4, a3]
 
--- Majorant for second derivatives.
+/-- 二阶导数的控制函数。 -/
 noncomputable def G2 (g : List (Fin 3) → P → ℝ) (l : List (Fin 3)) (p : P) : ℝ := ∑ i : Fin 3, ∑ j : Fin 3, g (j :: i :: l) p
 
 lemma Dm.G2_mem (l : List (Fin 3)) : MemLp (G2 g l) 2 ν :=
@@ -148,7 +154,7 @@ lemma Dm.contDiff_n : ∀ (n : ℕ) (l : List (Fin 3)), ContDiff ℝ n (h.L l)
     unfold Dm.L'
     exact ContDiff.sum fun i _ => contDiff_const.smulRight (Dm.contDiff_n n (i :: l))
 
--- Hilbert-valued kernel of the cell field.
+/-- **`L²` 值的核。** -/
 noncomputable def Dm.ker {R : Set E3} (hR : IsCompact R) (hs : ∀ p x, x ∉ R → (S p : E3 → ℝ) x = 0) : Kr (Lp ℝ 2 ν) where
   k := h.L []
   smo := contDiff_infty.2 fun n => h.contDiff_n n []
@@ -170,6 +176,9 @@ lemma Dm.ker_Dw {R : Set E3} (hR : IsCompact R) (hs : ∀ p x, x ∉ R → (S p 
 
 end L2
 
+/-! ### Parseval 框架 -/
+
+/-- 可分的 Hilbert 空间有 Parseval 框架。 -/
 theorem ex_frame (H : Type*) [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
     [TopologicalSpace.SeparableSpace H] : ∃ b : ℕ → H, ∀ v, HasSum (fun n => ⟪b n, v⟫ ^ 2) (‖v‖ ^ 2) := by
   obtain ⟨w, b, hb⟩ := exists_hilbertBasis ℝ H

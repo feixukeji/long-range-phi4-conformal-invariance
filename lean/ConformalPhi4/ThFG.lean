@@ -1,4 +1,6 @@
-/- Removal of the infrared cutoff. See `cut_mom`. -/
+/-
+定理 F：[1] 的截断测度的加权一阶矩对红外截断一致有界。
+-/
 import ConformalPhi4.MomW
 import ConformalPhi4.LinkFar
 import ConformalPhi4.Tight2
@@ -18,7 +20,7 @@ open Tiling ConformalPhi4.Lattice Reveal Reveal.Alg CD Cpt Cluster FourCov FracG
 
 variable {s : SD} {v : VB s} {ρ : Mollifier R3} {ℓ : ℝ} {a : ℝ} (ha : 0 < a)
 
--- Relation between bare and normalized couplings at the initial length.
+/-- 裸耦合与流的初值对应（单位尺度 `aℓ`）。 -/
 structure Bare (v : VB s) (ρ : Mollifier R3) (ℓ : ℝ) {a : ℝ} (ha : 0 < a) (g m : ℝ) : Prop where
   hg : v.gk 0 = g * (a * ℓ) ^ (3 - 4 * s.D.Δ)
   hμ : v.μk 0 = m * (a * ℓ) ^ (3 - 2 * s.D.Δ)
@@ -39,6 +41,7 @@ lemma Bare.gpos (Ba : Bare v ρ ℓ ha g m) (hℓ : 0 < ℓ) : 0 < g := by
   have := mul_nonpos_of_nonpos_of_nonneg (not_lt.1 h) h3.le
   linarith
 
+/-- 作用量的下界。 -/
 lemma act_lo {χ : R3 → ℝ} {δ DD Mx : ℝ} (H : Prof χ δ DD Mx) {β : ℝ} (hβ : 0 < β) {M : ℕ} (hM : β * DD ≤ M) {X : E3 → ℝ} (hX : Continuous X) :
     -(Mx * (v.A₀ ^ 2 / (2 * v.g₀) + v.A₀) * (2 * (M : ℝ)) ^ 3) ≤ ∫ y : E3, thb χ β y * qf (v.gk 0) (v.μk 0) (v.ck 0) (X y) := by
   have hA := A0_nonneg v
@@ -61,6 +64,7 @@ lemma act_lo {χ : R3 → ℝ} {δ DD Mx : ℝ} (H : Prof χ δ DD Mx) {β : ℝ
   show _ ≤ χ (β⁻¹ • WithLp.toLp 2 y) * _
   rw [mul_neg] at h1; linarith
 
+/-- **单位尺度的场的加权一阶矩对红外截断一致有界。** -/
 theorem cut_mom (h : HΔ s) (S : SM v) {η : ℝ} {mw : ℕ} (M : SMw v η mw) (hN : 2 ≤ s.N) (I : InsD v)
     (hρ : RhoOf s.D ρ ℓ) (hℓ : 0 < ℓ) (hr : Rad (s.D.g : E3 → ℝ)) (hn : s.D.Nrm) (Ba : Bare v ρ ℓ ha g m) (χ : IRCutoff R3) :
     ∃ b₀ Bt : ℝ, ∀ b, 0 < b → b₀ ≤ b → ∀ μ : Measure (Field R3), IsFractionalGaussian s.D.Δ μ →
@@ -75,7 +79,7 @@ theorem cut_mom (h : HΔ s) (S : SM v) {η : ℝ} {mw : ℕ} (M : SMw v η mw) (
   have hc4 := Md.c4g_pos s
   set C := Mx * (v.A₀ ^ 2 / (2 * v.g₀) + v.A₀) with hC
   have hC0 : 0 ≤ C := by positivity
-
+  -- 粗界的常数
   set Λ₁ := C * (2 * |cM|) ^ 3 + (3 * |cM|) ^ 3 * (cu + cu * (1 + Md.c4g s)) with hΛ₁
   have hΛ₁0 : 0 ≤ Λ₁ := by positivity
   by_cases hμe : ∃ μ : Measure (Field R3), IsFractionalGaussian s.D.Δ μ
@@ -92,7 +96,7 @@ theorem cut_mom (h : HΔ s) (S : SM v) {η : ℝ} {mw : ℕ} (M : SMw v η mw) (
   have hX₀ : X₀ ≤ G.ρ₀ := by
     have h1 : X₀ / c₁ ≤ β := (le_max_right _ _).trans hβb
     rw [div_le_iff₀ hc₁] at h1; linarith
-
+  -- 作用量
   set A := action s.D.Δ ρ χ ha b g m with hAd
   have hAm : Measurable A := action_meas ρ ha χ s.D.Δ b g m
   have hAi : Integrable (fun φ => Real.exp (-A φ)) μ := CutMeas.exp_int ρ ha χ hb s.D.Δ (Ba.gpos ha hℓ) m
@@ -100,7 +104,7 @@ theorem cut_mom (h : HΔ s) (S : SM v) {η : ℝ} {mw : ℕ} (M : SMw v η mw) (
   have hprob : IsProbabilityMeasure (μ.tilted fun φ => -A φ) := isProbabilityMeasure_tilted hAi
   have hs : ∀ y : E3, (G.M : ℝ) < ‖y‖ → thb χ.toFun β y = 0 := fun y hy => H.thb_zero hβ (hDD.trans_lt hy)
   have hMR : (G.M : ℝ) < G.Rg := by linarith [hGB.hR]
-
+  -- 半径
   have hρ1 : (1 : ℤ) ≤ G.ρ₀ := hGB.ρ1
   set n₀ : ℕ := (G.ρ₀ / 16).toNat with hn₀
   have n1 : (n₀ : ℤ) = G.ρ₀ / 16 := Int.toNat_of_nonneg (by omega)
@@ -110,7 +114,7 @@ theorem cut_mom (h : HΔ s) (S : SM v) {η : ℝ} {mw : ℕ} (M : SMw v η mw) (
   have n3' : (G.ρ₀ : ℝ) ≤ 16 * (n₀ : ℝ) + 16 := by exact_mod_cast n3
   have hρM : (G.ρ₀ : ℝ) ≤ G.M := by exact_mod_cast G.hM
   have hρ1' : (1 : ℝ) ≤ G.ρ₀ := by exact_mod_cast hρ1
-
+  -- 近处
   have near : ∫⁻ φ, ENNReal.ofReal (∫ y, eta ((n₀ : ℝ) - 1) y * (ww7 y * Xm ha s.D ρ ℓ φ y ^ 4)) ∂(μ.tilted fun φ => -A φ) ≤ ENNReal.ofReal (4 ^ (7 : ℝ) * B * ∫ y, ww7 y) := by
     have hF : Continuous (Function.uncurry fun (y : E3) (t : ℝ) => eta ((n₀ : ℝ) - 1) y * (ww7 y * t ^ 4)) := ((eta_cont _).comp continuous_fst).mul ((ww7_cont.comp continuous_fst).mul (continuous_snd.pow 4))
     have h1 := link_lin (m := G.md) (v := w.vb) (θ := thb χ.toFun β) ha rfl hρ hℓ hr hn hμ hMR (H.thb_cont β) hs hV hAm hAi hAe hF (isCompact_closedBall (0 : E3) n₀)
@@ -121,7 +125,7 @@ theorem cut_mom (h : HΔ s) (S : SM v) {η : ℝ} {mw : ℕ} (M : SMw v η mw) (
         show ‖y‖ < G.Rg; linarith) ENNReal.measurable_ofReal
     refine h1.le.trans ?_
     exact near_sum (n₀ := n₀) hB (fun p hp => hE G w hGB hJ hX₀ p fun i => by have := hp i; omega) (by linarith)
-
+  -- 远处
   set Λ := Λ₁ * (G.ρ₀ : ℝ) ^ 3 with hΛ
   have hΛ0 : 0 ≤ Λ := by positivity
   have hZ₀ := Md.Zc_pos w.vb

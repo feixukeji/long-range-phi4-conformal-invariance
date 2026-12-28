@@ -1,24 +1,19 @@
-/- Flow remainder in the renormalization group. See `U_lip`. -/
 import ConformalPhi4.BMSProbeJet
 
+/-! B12 的输出余项在 B13 盒和 B14 复直线上的估计。 -/
 open scoped ENNReal
 namespace ConformalPhi4.BMS.RG
 open Tiling Classical
 noncomputable section
 
 variable (s : RG)
--- Large-field bound after one step.
 abbrev F₁ (R : RemainderData s.σ s.hσ) := globalFieldNorm s.L 1 0 s.h s.κ R
--- Zero-field bound after one step.
 abbrev Z₁ (R : RemainderData s.σ s.hσ) := globalZeroNorm s.L 1 0 s.t R
--- Contribution linear in the previous remainder.
 abbrev remLin := s.K₀ * (s.L : ℝ) ^ (-(1 - s.ε) / 2)
--- Required normalized remainder bound.
 abbrev goalR := s.contraction * s.r
 
 theorem goal_pos : 0 < s.goalR := mul_pos (Real.rpow_pos_of_pos (by exact_mod_cast s.Lpos) _) s.rp
 
--- Inequalities implying contraction in both activity norms.
 structure RemBudget : Prop where
   box : s.Box
   lin : s.remLin ≤ s.contraction / 8

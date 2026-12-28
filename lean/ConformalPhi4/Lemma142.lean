@@ -1,4 +1,9 @@
-/- Continuity of the step under a change of covariance. See `lemma_14_2_b`. -/
+/-
+**引理 14.2(b)**：`‖u‖⁺ ≤ 1/4` 时 `‖f_{(k)}(u) - f(u)‖ ≤ C(ε, L) L^{-2k}`。
+
+两组协方差各自满足 [2] 的估计（附录 B），彼此按引理 14.1(d) 相差 `δ`；结论是一步映射的四个分量
+各差 `O(δ)`，常数与 `δ`（即与 `k`）、与 `u` 无关。
+-/
 import ConformalPhi4.PairTwo
 
 open Finset MeasureTheory Filter Topology
@@ -19,6 +24,7 @@ section
 variable {𝔽 : Type*} [AddCommGroup 𝔽] [Module ℝ 𝔽] [MeasurableSpace 𝔽] {L : ℕ} {F : Fld 𝔽 L}
   {E : FSp F} {T : Crd E} {p : Par} {K_S : ℝ}
 
+/-- 含一个定点、至多两个块的聚合物的个数。 -/
 lemma card_two (hL : 0 < L) {i : ℕ} (Λ : Finset Blk) (y : Blk) :
     (((Λ.powerset.filter fun X => y ∈ X).filter fun X => IsPoly L i X ∧ X.card ≤ 2).card : ℝ) ≤ Dg L := by
   have h1 := card_small_le hL (i := i) (x := y)
@@ -27,6 +33,7 @@ lemma card_two (hL : 0 < L) {i : ℕ} (Λ : Finset Blk) (y : Blk) :
       exact ⟨h2.1, by omega, h2.2, (mem_filter.1 h1).2⟩
   exact Nat.cast_le.2 (h1.trans (two_pow_le_Dg L))
 
+/-- 至多两个块的活动度的加权和。 -/
 lemma sum_two (hL : 0 < L) {i : ℕ} (Λ : Finset Blk) (y : Blk) {M c : ℝ} (hM : 1 ≤ M) (hc : 0 ≤ c) :
     ∑ X ∈ Λ.powerset.filter (fun X => y ∈ X), M ^ X.card * (if IsPoly L i X ∧ X.card ≤ 2 then c else 0) ≤
       Dg L * (M ^ 2 * c) := by
@@ -49,7 +56,7 @@ namespace Dat
 
 variable [MeasurableAdd₂ 𝔽] [MeasurableSMul₂ ℝ 𝔽]
 
--- Numerical hypotheses for comparing two covariance steps.
+/-- 引理 14.2(b) 中只含常数的条件：`L` 充分大，`P`、`Q e^{-V}`、`R` 的界充分小，`Rr` 充分大。 -/
 structure Small (L : ℕ) (p : Par) (a : ℝ) : Prop where
   hM : (Real.exp 4 * (8 * (64 * 2 ^ 10))) ^ 9 ≤ (L : ℝ) ^ 5
   ha : Dg L * (Real.exp 4 * (8 * (64 * 2 ^ 10))) ^ 9 * (Dg L * (((L : ℝ) ^ 5) ^ 2 * p.kQ) + p.κR) +
@@ -57,8 +64,7 @@ structure Small (L : ℕ) (p : Par) (a : ℝ) : Prop where
   hDa : Dg L * a ≤ 1
 
 set_option maxHeartbeats 2000000 in
-
--- Bound the change in the flow coordinates by the size of the covariance perturbation.
+/-- **引理 14.2(b)。** -/
 theorem lemma_14_2_b (hodd : Odd L) (hL : 180 ≤ L) (hB2 : E.B2) (hp : p.Ok E K_S) {a : ℝ} (ha : Small L p a) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ q : Dat E T p,
       |gn T q.P (q.ζ true) q.U (q.D true) - gn T q.P (q.ζ false) q.U (q.D false)| ≤ C * q.δ ∧
@@ -99,7 +105,7 @@ theorem lemma_14_2_b (hodd : Odd L) (hL : 180 ≤ L) (hB2 : E.B2) (hp : p.Ok E K
     have h2 := TwoHyp.ρP_nonneg p.n hp.R2
     unfold Step.Ex
     positivity
-
+  -- 第 1 层的 `Q e^{-V'}` 之差的常数
   set c2 := CQ * M1 * 2 with hc2
   have hc20 : 0 ≤ c2 := by positivity
   refine ⟨Mg + Mμ + Bw + a * C₂ + Dg L * (W ^ 2 * c2), by positivity, ?_⟩
@@ -113,7 +119,7 @@ theorem lemma_14_2_b (hodd : Odd L) (hL : 180 ≤ L) (hB2 : E.B2) (hp : p.Ok E K
   have hle : ∀ {x : ℝ}, x ≤ C → x * q.δ ≤ C * q.δ := fun hx => mul_le_mul_of_nonneg_right hx hδ
   refine ⟨(hMg q).d.trans (hle (by linarith)), (hMμ q).d.trans (hle (by linarith)),
     (hBw q).2.mono (hle (by linarith)), ?_⟩
-
+  -- `K'` 之差
   set τ := (C₂ * q.δ)⁻¹ with hτ
   have hτ0 : 0 < τ := by positivity
   obtain ⟨hTwo, hE0⟩ := htwo q τ hτ0 (by rw [hτ, mul_inv_cancel₀ (by positivity)])
@@ -125,7 +131,7 @@ theorem lemma_14_2_b (hodd : Odd L) (hL : 180 ≤ L) (hB2 : E.B2) (hp : p.Ok E K
       h.hE0 hE0 hZ).df
     refine Fld.BW.mono h1 fun φ => le_of_eq ?_
     rw [hτ, div_inv_eq_mul]; ring
-
+  -- `Q e^{-V'}` 之差
   have hQ : ∀ Z, F.BdN p.n Z (fun φ => E.QV 1 Z (E.cwn q.U (q.D true)) (gn T q.P (q.ζ true) q.U (q.D true))
       (μn T q.P (q.ζ true) q.U (q.D true)) φ - E.QV 1 Z (E.cwn q.U (q.D false)) (gn T q.P (q.ζ false) q.U (q.D false))
       (μn T q.P (q.ζ false) q.U (q.D false)) φ) (if IsPoly L 1 Z ∧ Z.card ≤ 2 then c2 * q.δ else 0) := by
@@ -170,7 +176,7 @@ theorem lemma_14_2_b (hodd : Odd L) (hL : 180 ≤ L) (hB2 : E.B2) (hp : p.Ok E K
       funext φ; rw [Rn, Rn]; ring
     rw [e1]
     exact Fld.BW.mono h1 fun φ => le_of_eq (by ring)
-  ·
+  · -- 求和
     set κ := Dg L * (W ^ 2 * p.kQ) + p.κR with hκ
     have hκ0 : 0 ≤ κ := by have := hp.κ0; positivity
     have hk0 : ∀ X, 0 ≤ StepHyp.kX L p q.r X := fun X => add_nonneg (by split_ifs; exacts [hkQ.le, le_rfl]) (h.r0 X)

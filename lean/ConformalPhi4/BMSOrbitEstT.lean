@@ -1,6 +1,6 @@
-/- Orbit est t in the renormalization group. See `Orbit.estT`. -/
 import ConformalPhi4.BMSInsertionJet
 
+/-! 插入的体估计。 -/
 open Finset MeasureTheory
 namespace ConformalPhi4.BMS
 open Flow Flow.FC Tiling Classical
@@ -28,9 +28,7 @@ private theorem absorb_insert {g q J H a p : ℝ}
     _ = _ := by ring
 
 variable {ρ : Mollifier R3} {N : NoiseBasis ρ} {P : Plan N} {e : ℝ}
--- Insertion scaling factor.
 abbrev Plan.lam (P : Plan N) := (P.L:ℝ)^(-(7/10):ℝ)
--- Coefficient controlling the Taylor remainder.
 abbrev Plan.T (P : Plan N) := insertCost P.c P.Gh
 
 theorem Plan.T_ge (P : Plan N) : 1 ≤ P.T := by

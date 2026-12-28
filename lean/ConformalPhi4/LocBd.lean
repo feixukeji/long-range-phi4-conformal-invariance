@@ -1,4 +1,6 @@
-/- Local terms in the polymer expansion. See `master`. -/
+/-
+局部泛函的积分界，与多项式乘指数之差的一般引理。
+-/
 import ConformalPhi4.LocPoly
 
 open Finset MeasureTheory Filter Topology
@@ -50,7 +52,7 @@ lemma locC_int (ha : Coef x a B) (hB : 0 ≤ B) (φ f : 𝔽) (z : ℂ) :
   simp only [ext, eL, Matrix.cons_val, LinearMap.zero_apply, add_zero, zero_add, Complex.ofReal_zero, mul_zero,
     Complex.ofReal_one, one_mul]
 
--- Block integral of the Wick potential.
+/-- `V(x) = ∫_x {g:φ⁴:_c + μ:φ²:_c}` 的系数，`c` 是 Wick 协方差在 0 处的值。 -/
 def cV (g μ c : ℝ) : E3 → Fin 6 → ℝ := fun _ => ![g, μ - 6 * g * c, 0, 0, 0, 3 * g * c ^ 2 - μ * c]
 
 lemma cV_coef {g μ c : ℝ} (hB : 0 ≤ B) (h1 : |g| ≤ B) (h2 : |μ - 6 * g * c| ≤ B)
@@ -65,7 +67,7 @@ lemma cV_coef {g μ c : ℝ} (hB : 0 ≤ B) (h1 : |g| ≤ B) (h2 : |μ - 6 * g *
     · show |(0 : ℝ)| ≤ B; rwa [abs_zero]
     · exact h3
 
--- Constant in the stability estimate.
+/-- 稳定性常数。 -/
 noncomputable def Cst (A g₀ h : ℝ) : ℝ :=
   265761 * A * (2 * h) ^ 4 + 4 * A ^ 2 / g₀ + 2 * A * (2 * h) ^ 2 + A
 
@@ -76,6 +78,7 @@ lemma wbd {y : E3} (hy : y ∈ cb x) {f : 𝔽} (hf : F.p x f ≤ 1) {z : ℂ} (
   rw [mul_one] at h1
   exact mul_le_mul hz h1 (abs_nonneg _) (by norm_num)
 
+/-- **稳定性。** -/
 theorem stab {g μ c g₀ A : ℝ} (hg₀ : 0 < g₀) (hg : g₀ ≤ g) (hgA : g ≤ A)
     (h2 : |μ - 6 * g * c| ≤ A) (h0 : |3 * g * c ^ 2 - μ * c| ≤ A) {φ f : 𝔽} (hf : F.p x f ≤ 1) {z : ℂ}
     (hz : ‖z‖ ≤ 2) :
@@ -102,10 +105,11 @@ theorem stab {g μ c g₀ A : ℝ} (hg₀ : 0 < g₀) (hg : g₀ ≤ g) (hgA : g
   simp only [cV, Matrix.cons_val]
   push_cast; ring
 
--- Upper bound on the differentiated local potential.
+/-- 上界中的常数。 -/
 noncomputable def Cup (A4 A2 A1 A0 η h : ℝ) : ℝ :=
   8 * A4 * (2 * h) ^ 4 + (A2 + 3 * A1) * (1 / (2 * η) + 2 * (2 * h) ^ 2) + 3 * A1 * (8 * h ^ 2) + A0
 
+/-- **相对上界。** -/
 theorem upper {A4 A2 A1 A0 η : ℝ} (ha : Coef x a B) (hB : 0 ≤ B) (h4 : ∀ y ∈ cb x, |a y 0| ≤ A4)
     (h2 : ∀ y ∈ cb x, |a y 1| ≤ A2)
     (h1 : ∀ y ∈ cb x, |a y 2| ≤ A1 ∧ |a y 3| ≤ A1 ∧ |a y 4| ≤ A1) (h0 : ∀ y ∈ cb x, |a y 5| ≤ A0)
@@ -149,16 +153,18 @@ theorem upper {A4 A2 A1 A0 η : ℝ} (ha : Coef x a B) (hB : 0 ≤ B) (h4 : ∀ 
   generalize 1 / (4 * η) = t
   linarith
 
+/-- 对系数线性。 -/
 lemma locC_sub (ha : Coef x a B) (ha' : Coef x a' B) (hB : 0 ≤ B) (φ f : 𝔽) (z : ℂ) :
     E.locC x a φ f z - E.locC x a' φ f z = E.locC x (fun y i => a y i - a' y i) φ f z := by
   rw [locC_eq, locC_eq, locC_eq, ← integral_sub (locC_int ha hB φ f z) (locC_int ha' hB φ f z)]
   refine integral_congr_ae (Eventually.of_forall fun y => ?_)
   push_cast; ring
 
--- Integrated control on the polymer.
+/-! ### 多个块 -/
+
+/-- 块集上的量。 -/
 noncomputable def QX (F : Fld 𝔽 L) (X : Finset Blk) (φ : 𝔽) : ℝ := ∑ x ∈ X, F.Q x φ
 
--- Normalized local control on the polymer.
 noncomputable def qX (E : FSp F) (X : Finset Blk) (φ : 𝔽) : ℝ := ∑ x ∈ X, E.q x φ
 
 lemma QX_nonneg (X : Finset Blk) (φ : 𝔽) : 0 ≤ QX F X φ := sum_nonneg fun x _ => F.Q_nonneg x φ
@@ -197,6 +203,7 @@ lemma absorbX (hB : E.B2) (d : ℕ) {η : ℝ} (hη : 0 < η) (N : ℕ) : ∃ C,
 
 end FSp
 
+/-- **多项式乘指数之差**（数的不等式）。`P, P'` 是两个场的大小，`s` 控制它们之差，`D` 是数据之差。 -/
 theorem master {A A' M M' : ℂ} {P P' s D C₁ C₂ C₀ ρ ρ' W W' : ℝ} {d : ℕ} (hP : 0 ≤ P) (hP' : 0 ≤ P') (hs : 0 ≤ s)
     (hD : 0 ≤ D) (hC₁ : 0 ≤ C₁) (hPP : P ≤ P' + s) (hPP' : P' ≤ P + s)
     (hM' : ‖M'‖ ≤ C₁ * (1 + P + P') ^ d) (hMM : ‖M - M'‖ ≤ C₁ * (1 + P + P') ^ d * D)

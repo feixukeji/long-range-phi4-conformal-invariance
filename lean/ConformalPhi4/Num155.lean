@@ -1,4 +1,10 @@
-/- Scalar inequalities for the induction. See `weight_gain`. -/
+/-
+命题 15.5 证明中的 (I2)：可变尺度的归纳估计，数值部分。
+
+权 `𝖠_i(Y) = M₁^{2 |Y_a| + |Y_f|}`（文稿的 `𝖬 = M₁²`）。不含于 `Ω_{i+1}` 的活动度由 `Gain.gain` 得因子
+`θ = B^217 / M₁`，`B = e⁴ C`；`M₁` 可依赖 `L`，所以取 `θ` 小到能抵消 `L`-块内的求和。
+含于 `Ω_{i+1}` 的活动度是体的，用引理 15.6。
+-/
 import ConformalPhi4.Tiling
 
 open Finset
@@ -16,7 +22,7 @@ section
 
 variable {L : ℕ} {Om : ℕ → Finset (Fin 3 → ℤ)}
 
--- Weight of a block according to whether it remains active.
+/-- `𝖠_i` 的块权。 -/
 noncomputable def γl (Om : ℕ → Finset (Fin 3 → ℤ)) (M₁ : ℝ) (i : ℕ) (x : Blk) : ℝ :=
   if x ∈ act Om i then M₁ ^ 2 else M₁
 
@@ -47,6 +53,7 @@ lemma gw_const {γ : Blk → ℝ} {c : ℝ} {X : Finset Blk} (h : ∀ x ∈ X, �
     gw γ X = c ^ X.card := by
   rw [gw, prod_congr rfl h, prod_const]
 
+/-- 同一层的连通集取闭包。 -/
 lemma clos_up (hodd : Odd L) (hL : 180 ≤ L) {i : ℕ} {C : Finset Blk} (hlev : ∀ x ∈ C, x.lev = i)
     (hc : Conn (Tch L) C) (h9 : 9 ≤ C.card) :
     9 * (C.image (up (L := L))).card ≤ 8 * C.card := by
@@ -86,6 +93,7 @@ lemma clos_up (hodd : Odd L) (hL : 180 ≤ L) {i : ℕ} {C : Finset Blk} (hlev :
     (fun a b => Fintype.decidablePiFintype a b) Blk.pos C) := by congr!
   omega
 
+/-- 含于 `mg` 的连通集取闭包。 -/
 lemma clos_mg (h : Levels L Om) (i : ℕ) {C : Finset Blk} (hC : C ⊆ mg L Om i) (hc : Conn (Tch L) C)
     (h9 : 9 ≤ C.card) : 9 * (C.image (cls L Om i)).card ≤ 8 * C.card := by
   have h1 : C.image (cls L Om i) = C.image (up (L := L)) :=
@@ -93,6 +101,7 @@ lemma clos_mg (h : Levels L Om) (i : ℕ) {C : Finset Blk} (hC : C ⊆ mg L Om i
   rw [h1]
   exact clos_up h.odd h.large (fun x hx => (mem_mg.1 (hC hx)).1) hc h9
 
+/-- `x` 在层 `i` 接触的 `mg` 块至多 27 个。 -/
 lemma deg_mg (h : Levels L Om) (i : ℕ) {e : Blk} (he : e.lev = i) :
     ((mg L Om i).filter (Tch L e)).card ≤ 27 := by
   have h1 : (mg L Om i).filter (Tch L e) ⊆ (box e.pos 1).image (Blk.mk i) := by
@@ -109,6 +118,7 @@ lemma deg_mg (h : Levels L Om) (i : ℕ) {e : Blk} (he : e.lev = i) :
   refine (card_le_card h1).trans (card_image_le.trans ?_)
   rw [card_box]; norm_num
 
+/-- **(15.12)**，单个活动度的权。 -/
 theorem weight_gain (h : Levels L Om) (i : ℕ) {X : Finset Blk} (hX : X ⊆ tl L Om i)
     (hc : Conn (Tch L) X) (hXU : ¬ X ⊆ mg L Om i) {M₁ C : ℝ} (hC : 1 ≤ C)
     (hM : (Real.exp 4 * C) ^ 217 ≤ M₁) (hne : (X \ fz L Om i).Nonempty) :
@@ -125,7 +135,7 @@ theorem weight_gain (h : Levels L Om) (i : ℕ) {X : Finset Blk} (hX : X ⊆ tl 
   have hM0 : 0 < M₁ := by linarith
   have h1 := one_le_γl (Om := Om) hM1
   have h1' := one_le_γe (Fz := F) (h1 (i + 1)) (by norm_num : (0:ℝ) ≤ 4)
-
+  -- 各部分
   have hpart : ∀ x ∈ X, x ∈ U ∨ x ∈ E ∨ x ∈ F := by
     intro x hx
     rcases mem_tl.1 (hX hx) with h2 | h2
@@ -136,7 +146,7 @@ theorem weight_gain (h : Levels L Om) (i : ℕ) {X : Finset Blk} (hX : X ⊆ tl 
   have hEact : ∀ x ∈ E, x ∈ act Om i := fun x hx => (mem_sdiff.1 hx).1
   have hEF : ∀ x ∈ E, x ∉ F := fun x hx hxF => fz_act hxF (hEact x hx)
   have hUF : ∀ x ∈ U, x ∉ F := fun x hx hxF => fz_act hxF (mg_act hx)
-
+  -- 增益
   have hg := gain (T := Tch L) (q := q) (fun _ _ => tch_symm) (U := U) (E := E) hc hXU
     (fun x hx hxU hxE y hy hyU ht => by
       have hxF := ((hpart x hx).resolve_left hxU).resolve_left hxE
@@ -168,7 +178,7 @@ theorem weight_gain (h : Levels L Om) (i : ℕ) {X : Finset Blk} (hX : X ⊆ tl 
     · exact disjoint_left.2 fun x hx hx' =>
         (mem_sdiff.1 (mem_inter.1 hx').2).2 (mem_inter.1 hx).2
   have hn1 : 1 ≤ u + e := by rw [← hn]; exact card_pos.2 hne
-
+  -- 新权
   have hnew : gw (γe F (γl Om M₁ (i + 1)) 4) (X.image q) ≤
       (M₁ ^ 2 * Real.exp 4) ^ u' * ((M₁ * Real.exp 4) ^ e * M₁ ^ f) := by
     have h2 : X.image q ⊆ (X ∩ U).image q ∪ ((X ∩ E) ∪ (X ∩ F)) := by
@@ -201,7 +211,7 @@ theorem weight_gain (h : Levels L Om) (i : ℕ) {X : Finset Blk} (hX : X ⊆ tl 
       · refine gw_const fun y hy => ?_
         have hyF := (mem_inter.1 hy).2
         rw [γe, if_pos hyF, γl, if_neg (fz_act_succ hyF)]
-
+  -- 旧权
   have hold : gw (γl Om M₁ i) X = (M₁ ^ 2) ^ (u + e) * M₁ ^ f := by
     have h2 : gw (γl Om M₁ i) X = gw (γl Om M₁ i) (X \ F) * gw (γl Om M₁ i) (X ∩ F) := by
       rw [gw, gw, gw, ← prod_union (disjoint_sdiff_inter X F), sdiff_union_inter]
@@ -218,7 +228,7 @@ theorem weight_gain (h : Levels L Om) (i : ℕ) {X : Finset Blk} (hX : X ⊆ tl 
     · refine gw_const fun y hy => ?_
       rw [γl, if_neg (fz_act (mem_inter.1 hy).2)]
   rw [hold, hn]
-
+  -- 指数比较
   obtain ⟨d, hd⟩ : ∃ d, e + 2 * u = 2 * u' + (d + 1) := ⟨e + 2 * u - 2 * u' - 1, by omega⟩
   have hexp : u + e ≤ 217 * (d + 1) := by omega
   calc M₁ * (gw (γe F (γl Om M₁ (i + 1)) 4) (X.image q) * C ^ (u + e))

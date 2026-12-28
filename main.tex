@@ -61,7 +61,7 @@
 \newcommand{\et}{{\eta_0}}
 \title{Conformal invariance of the critical\\ three-dimensional long-range \(\vp^4\) field}
 \author{Xulei Sun\\[2pt]\small Yale University\\[-1pt]\small\href{mailto:xulei.sun@yale.edu}{\texttt{xulei.sun@yale.edu}}}
-\date{December 2026}
+\date{Version 2, December 2026}
 \begin{document}
 \maketitle
 \begin{abstract}
@@ -72,6 +72,8 @@ We first remove a spatial cutoff on the interaction and then let the smoothing l
 The resulting non-Gaussian law is independent of both cutoff functions and of the quartic coupling in an open interval.
 The proof uses the dilation identity to bound two slowly decaying components of a local insertion in the special conformal Ward identity.
 To remove the spatial cutoff we integrate the field to a depth that varies with position and control this depth by conditional relative entropy.
+We also show that the field has no finite-order Wiener chaos representation.
+In Lean we derive the main limit and symmetry statements from the one-step estimates of Appendix~\ref{append} at orders nine and ten.
 \end{abstract}
 
 \section{The critical field}
@@ -162,8 +164,27 @@ For any M\"obius transformation $F$ of $\R^3\cup\{\infty\}$ and $x\in\Conf_n$ wi
 \end{theorem}
 
 With $a=L^r,B=L^s$ the limit gives Conjecture 1 of \cite{prob} with the stated dependence of $\eps_0$ on $\rho$.
-For Conjecture 2 it gives determination by locally integrable point correlations with continuity in place of smoothness off the diagonals.
+For Conjecture 2 it gives determination by locally integrable point correlations, continuous off the diagonals. Their smoothness there, and the reflection positivity of $\nu_\eps$ (Conjecture 3), are proved in the companion paper \cite{qft} for sufficiently small $\eps$.
 Equation \eqref{global} is Conjecture 4 in the same range.
+
+\begin{corollary}[Abdesselam's Conjecture 10 {\cite{prob}}]\label{chaos}
+The critical field admits no representation by a finite sum of Wiener chaoses of a Gaussian field.
+In fact, for some $f\in\cS$, even the law of $\vp(f)$ admits no such representation.
+\end{corollary}
+\begin{proof}
+Choose $f$ with non-Gaussian marginal, as in Proposition~\ref{nong}.
+If $X$ has this law, Theorem~\ref{main} applied to $tf$ gives $\E e^{tX}<\infty$ for every real $t$.
+Suppose $X$ belongs to a finite sum of Wiener chaoses, with highest nonzero order $d$.
+Then $d\ge2$, since a constant plus a first chaos variable is Gaussian, possibly degenerate.
+Write the top component as a multiple Wiener integral with symmetric kernel $u$ on the Gaussian Hilbert space.
+Polarization gives a unit vector $h$ with $\langle u,h^{\otimes d}\rangle\ne0$.
+For the standard normal coordinate $Z$ along $h$, the conditional expectation $\E[X\mid Z]$ is a polynomial $p(Z)$ of degree exactly $d$:
+in a Hermite expansion in an orthonormal basis starting with $h$, conditioning keeps precisely the terms in that coordinate alone.
+This projection holds in $L^2$, also for an infinite-dimensional Gaussian space.
+By Jensen's inequality $\E e^{tp(Z)}\le\E e^{tX}$.
+Choose $t$ so that the leading coefficient of $tp$ exceeds $1/2$.
+Then $tp(z)-z^2/2$ tends to $+\infty$ as $z\to+\infty$, contradicting integrability.
+\end{proof}
 
 \subsection{How the dilation identity controls the first moment}
 A convenient decomposition of $C_\infty$ is
@@ -368,16 +389,24 @@ Bounded orbits therefore differ in the contracting sector at every step.
 This proves uniqueness and contraction. Comparing with every future translate gives $\norm{z_{k+j}-z_k}\le(1-\eps)^k$ uniformly in $j$. Completeness and continuity give the fixed point.
 \end{proof}
 
-We first work on cubic tori of side $qL^{N+m}$ in bare units, with integer $q$ large enough for the local constructions, Gaussian covariance $P_{L^{-N-m},1}$ periodized, and weight $e^{-V_0}$, Wick ordered with $C$.
+We first work on cubic tori of side $qL^{N+m}$ in bare units, with integer $q\ge29$, Gaussian covariance $P_{L^{-N-m},1}$ periodized, and weight $e^{-V_0}$, Wick ordered with $C$.
 Here $N,m\ge0$ are integers, $\Lambda=L^N$, and $V_0$ has the bare couplings from Lemma~\ref{tune}.
 The periodization is positive definite by the nonnegative Fourier transform of each band. Its Gaussian field has a smooth version by the bounds on all spectral moments.
 The expectation for the periodically extended field $\vp_\Lambda(x)=\Lambda^\Delta\vp(\Lambda x)$ is denoted by $E_{N,m,q}$.
 Its free covariance in physical units is $P^{N,m}=P_{L^{-m},L^N}$.
 After $N+m$ integrations the remaining field is set to zero.
-For a polymer of diameter less than a quarter of the period the activity equals its infinite volume value. Lift its constituent blocks consistently along paths of touching blocks. The contributing fine blocks lie in its lift and the covariance on each connected integration uses range $L$ only.
-For this comparison keep the side in each new scale larger than twice the extraction diameter plus twice the range in that scale.
-An alternative is to compare only polymers contained in an embedded cube of side less than one third of the period. For one backward step all the contributing supports are in the dilated cube, with only the fixed local extension needed for the vacuum coefficient. Iterating the buffer in the original units costs a convergent geometric series relative to the side.
-In particular small-set extraction is unchanged. A winding path needs at least the side length in blocks in some coordinate. The weights below suppress all such contributions.
+At a layer of side $a$ in blocks, a connected set with fewer than $a$ blocks misses a residue in each coordinate.
+Cutting at those residues gives a lift of span at most $a-2$ in each coordinate, preserving all contacts.
+Fixing one lifted block fixes the lift along every path of contacts.
+In particular a set with no consistent lift, called a winding set below, has at least $a$ blocks.
+Each small set through a given block lies within seven steps of it. With $a\ge29$, reduction modulo $a$ is injective on the integer offsets in $[-14,14]^3$ used to compare two such lifts.
+The lower bound matters: at side three the diagonal triples with coordinates $0,1,2$ and $0,1,-1$ project to the same set. The three projected blocks touch pairwise and have no such lift.
+
+On a lifted output the activity agrees with its infinite-volume value. Indeed its contributing fine blocks lie in the full fibers of the lifted blocks.
+A nonzero covariance image forces the parent blocks to touch, and that image is the one in the lift by the range bound.
+For the new potential and the vacuum term, lift \emph{all} small sets through each uncovered block, including those extending beyond the output.
+This proves the assertion by induction, with the same argument for marks whose anchors and sources are lifted together.
+The estimates for winding sets use the periodic sums themselves; see Appendix~\ref{append}, after Estimate~\ref{extract}.
 
 
 \section{One marked region}\label{marked}
@@ -508,9 +537,15 @@ First,
 \begin{equation}\label{unitmerge}
  \cF[U_B,k]=\cF[k]-\cF[k\,\one_{X\cap B\ne\varnothing}].
 \end{equation}
-For fixed $X$ disjoint from $B$ this follows by collecting all polymers meeting $B$ in $\T\setminus X$.
-The subtracted term has the distance gain in $N_{h,-1}$ since $X$ reaches $B$. Extend its support to cover $B$ by the same collection, at cost $C_L^{|B|}$.
-One step restores the lost weight by Estimate~\ref{trees}.
+Here $X\cap B\ne\varnothing$ includes contact at a face, edge or vertex.
+For fixed $X$ disjoint from $B$ collect the ordinary polymers meeting $B$ in $\T\setminus X$.
+In the subtracted term extend the support to cover $B$ by collecting on the blocks of $B$ outside $X$, excluding every ordinary polymer touching $X$. Only the uncovered blocks there receive potential factors.
+The cost is at most $C_L^{|B|}$. In particular the restriction is needed even for disjoint anchors if the polymer of the second mark touches the first anchor.
+For a distance $d$ spanned by $X$, in block units, $d\le2|X|$ and
+\[
+ A_{p-t}(X)=2^{-t|X|}A_p(X)\le 2^{-td/2}A_p(X),\qquad 0<t\le1 .
+\]
+Taking $p=0,t=1$ gives the distance gain in $N_{h,-1}$. Estimate~\ref{trees} restores the weight at the next blocking. For several collections before that blocking we divide the available exponent among them, as in Proposition~\ref{point}.
 Second, if $b\subset D$ is a block and $p$ depends only on $b$, then
 \begin{equation}\label{collapse}
  p e^{-V(D)}\one_D\equiv p e^{-V(b)}\one_b-
@@ -636,7 +671,7 @@ At the terminal scale \eqref{gasratio} gives
  E_{N,m,q}e^{\vp_\Lambda(f)}
  =e^{(f,P^{N,m} f)/2}\big(c_m+O(b_m)\big).
 \]
-The bracket is at least $e^{-(f,C_\infty f)/2}$ by symmetry and Jensen's inequality. Here $qL^m$ is taken larger than twice the diameter of the enlarged support and $q$ larger than four, so the periodized covariance on the test has no extra images.
+The bracket is at least $e^{-(f,C_\infty f)/2}$ by symmetry and Jensen's inequality. Here $qL^m$ is taken larger than twice the diameter of the enlarged support and $q\ge29$, so the periodized covariance on the test has no extra images.
 All upper bounds apply also to bounded multiples of $f$ and to sums with any fixed finite collection of tests.
 
 For a fixed initial number $i$ of steps the finite-volume formulas converge to their infinite-lattice versions.
@@ -799,7 +834,8 @@ Before the source block meets the insertion block the numerator, with common fac
  A_iD_i+c_i\cF[v_i]+\cF[w_i,v_i]+\cF[k_i].
 \]
 At and after contact omit the third term. The last term includes all contributions already joined.
-At $i=0$ a difference caused by the shift requires the inserted polymer to reach $\supp H_N$, or an ordinary polymer to connect the two marks.
+At $i=0$ collect on $B_0$ before separating the marks. For an insertion polymer $X$ touching $B_0$ the whole term is already joined: use its shifted weight, collect on $B_0$ outside $X$ and exclude ordinary polymers touching $X$.
+For $X$ disjoint from $B_0$, the separated term uses only collections avoiding $X$. Thus an initial correction requires contact of $X$ with $B_0$ or a collection connecting them.
 The bound is $C(f)2^{-|x|/4}b_0$ by the same spare weight as in Lemma~\ref{merge}.
 
 Before contact put $d_i=c_{i+1}-c_i$.
@@ -874,8 +910,9 @@ For $\xi=x$ or $\xi_b$ one has
 The term $I_\xi$ tends to zero as $m\to\infty$ uniformly in $N$.
 \end{proposition}
 \begin{proof}
-In bare units first take a compactly supported vector field $v$ equal to $\Lambda\xi(\cdot/\Lambda)$ on the ball of radius one eighth of the side and zero outside the ball of radius one quarter.
-For $P=P_{L^{-N-m},1}$, put $D=(\delta_v\otimes1+1\otimes\delta_v)P$ and $\partial_D^2=\iint D(x,y)\delta_{\vp(x)}\delta_{\vp(y)}\dd x\dd y$.
+Fix $N,m$. In bare units take $v_R(y)=\omega(y/R)\Lambda\xi(y/\Lambda)$, with $\omega$ smooth, one on the unit ball and zero outside the ball of radius two.
+First fix $R\ge1$ large enough to contain the source and send the side of the torus to infinity. We write $v=v_R$ and use $\sigma_v=\on{div}v/3$.
+For $P$ the periodization of $P_{L^{-N-m},1}$, put $D=(\delta_v\otimes1+1\otimes\delta_v)P$ and $\partial_D^2=\iint D(x,y)\delta_{\vp(x)}\delta_{\vp(y)}\dd x\dd y$.
 Differentiating the Gaussian image under $1+t\delta_v$ gives
 $\E_P(\delta_v-\partial_D^2/2)\Psi=0$.
 Equivalently apply Gaussian integration by parts to the first variation. Smooth finite sums approximating the spatial integrals justify the identity by Gaussian moment bounds and the lower bound on the action.
@@ -885,13 +922,22 @@ For $\Psi=e^{\vp(j)-V_0}$ it reads
  \tfrac12(V'_0,DV'_0)+\tfrac12(j,Dj)-(j,DV'_0)\right).
 \end{equation}
 Subtract the identity at $j=0$.
+At least one argument of each kernel lies in the fixed ball of radius $2R$, and the other lies within the fixed range $L^{N+m}$ of it in periodic distance.
+Once the central cell contains this enlarged ball in its interior, no image across its boundary contributes.
+On this fixed region the marked formulas converge term by term after truncation in polymer size, as in Proposition~\ref{lap}.
+The required local moments through degree six are uniformly bounded here: apply the marked bound to powers through degree twelve at zero source and Cauchy--Schwarz with the doubled source. At fixed $N,m$ the initial polynomial on a block is controlled by the potential and regulator, uniformly in its position by translation.
+This gives dominated convergence for the spatial integrals. In particular we have taken no limit of a point insertion moving along a face of the growing torus.
+
+Now let $R\to\infty$ on the infinite lattice.
 In the inner ball the radial derivative identity
 $(\xi(x)-\xi(y))\cdot(x-y)=\bar\sigma(x,y)|x-y|^2$
 turns the scale integral into endpoints. In bare variables they are
 $\bar\sigma(x/\Lambda,y/\Lambda)(u(x-y)-s^{2\Delta}u(s(x-y)))$, $s=L^{-N-m}$.
-Terms outside that ball have polynomially growing coefficients and fixed range for fixed $N,m$.
-The subtracted expectations decay exponentially in the side divided by $L^{N+m}$ by Lemma~\ref{merge} and \eqref{gasratio}, applied to a finite block cover of each local term.
-This justifies passing to infinite volume including for the derivatives of the auxiliary cutoff.
+The terms involving $v_R$ and its first derivatives have coefficients bounded by $C_{N,m}(1+|x|+|y|)^2$ uniformly in $R$.
+For $|x-y|\le L^{N+m}$ cover the pair by a translate of one fixed region and collect both insertions there.
+Until it joins the source, a connection must occur either in an initial contact, at one of the $N+m$ steps of Lemma~\ref{merge}, or in the connected terminal ratio \eqref{gasratio}.
+Consequently the subtracted expectations are bounded by $C_{N,m,f}\exp(-c_{N,m}\dist(x,\supp j))$, with $c_{N,m}>0$.
+This integrable bound with the quadratic weight removes the outer terms, including those where a derivative falls on $\omega$.
 
 At the upper endpoint the second derivative of $V_0$ cancels the variation of the Wick subtractions since $2\Delta C(0)=u(0)$.
 Integrating the transport term by parts gives $(j_0\Delta-3)\sigma_\xi\wk{\vp^{j_0}}_C$ for a power $j_0$.
@@ -901,11 +947,11 @@ $tH_j'=jH_j+cH_j''$.
 At a point the diagonal covariance variation contributes $-\Delta\sigma_\xi cH_j''$ for the upper endpoint $c=C(0)$. The lower endpoint contributes the complementary term accounted for in $I_\xi$.
 If one works directly at a finite smooth covariance $P$ with Wick constant $c$, the net diagonal correction before separating the endpoints is
 $\Delta(c-P(0))\int\sigma_\xi V_0''$.
-This is the version in the finite Gaussian identity of Section~\ref{formal}.
+This is the form of the finite Gaussian identity in \texttt{ConformalPhi4.Ward1.ward\_cut}.
 The remaining upper terms give $U_\xi$ after changing units.
 The lower terms recombine into the second derivative of the entire exponential.
-In each finite volume set $\Psi_f=\cR^{N+m}\Psi$ and $D_m(x,y)=\bar\sigma(L^mx,L^my)u(x-y)$ on the expanding central chart.
-In the following difference the two ratios are subtracted before taking the volume limit. This convention avoids assigning a value to an infinite vacuum term. The lower endpoint gives
+Set $\Psi_f=\cR^{N+m}\Psi$ in finite volume and $D_m(x,y)=\bar\sigma(L^mx,L^my)u(x-y)$ in last-scale coordinates.
+In the next display first localize $D_m$ to a fixed window, subtract the two ratios, take the volume limit and then exhaust space. The preceding bound permits this localization of the lower endpoint separately. It gives
 \[
  I_\xi=-\tfrac12\left\{
  \frac{\partial^2_{D_m}\Psi_f(0)}{\Psi_f(0)}
@@ -970,8 +1016,37 @@ Its activity at $X\supset b$ is
  \sum_{\{Y_i\}}\prod_iK(Y_i)+|X|^{-1}\dot K(X).
 \]
 Here the disjoint $Y_i$ touch $b$ without containing its block and together with $b$ cover exactly $X$. This follows by differentiating the uncovered block weights and then the activities. The cost in $\mN$ is at most $C_L(|\dot g|+|\dot\mu|+\tn{\dot R})$ for $\dot{\ww}=0$, by Estimate~\ref{quadratic}. The scalar vacuum derivative cancels in ratios.
-Thus $J_{N,m}(f)$ equals the sum of the responses of these marks to $\dot z_N$, by differentiating the finite volume identity and using the exponential summability in Lemma~\ref{response}.
-The same bound holds for the resulting linear functional on the three physical coordinates.
+We justify this differentiation and the sum over $b$ together. For fixed $N,m$ compare two successive layers $k,k+1$, $0\le k<N$.
+Start on the torus at layer $k$ with its actual activity. By linearity we can rescale the direction to box norm at most $1/10$. On sets of size less than one third of the current side, add the change of the infinite-volume activity along this complex line, using the lift through a chosen block. Leave the other input activities fixed.
+Vary the potential and all local extraction coefficients on the same line.
+For each fixed lifted set this prescription agrees eventually with the full variation, both before and after the step, since its fibers and the small sets needed for extraction form a fixed finite region.
+
+For $|z|\le2$ the perturbed input has a small periodic rooted sum by the triangle inequality and the box estimates.
+The periodic bounds following Estimate~\ref{extract} therefore bound the outgoing sum on this disk, including every winding output.
+For example, writing $K'_a(z)$ for the normalized output at side $a$, they give
+\[
+ \sup_b\sum_{X\ni b} A(X)\norm{\partial_z K'_a(0,X)}_h
+ \le \sup_{|z|=1}\sup_b\sum_{X\ni b} A(X)\norm{K'_a(z,X)}_h\le C_L .
+\]
+Indeed apply Cauchy's formula to each directional derivative at fixed periodic field. For a finite sum choose the fields and directions separately for each support within an arbitrary error of its supremum, and then integrate the sum of absolute values. The regulator bounds justify the field derivatives under the fluctuation integral.
+Thus even where the derivative has no lift it has a period-independent bound. Restriction to winding supports in the weight $A_{-1}$ gains $2^{-a}$.
+
+Differentiate the exact one-step identity with the remaining integrations and the source in place. Subtract the logarithmic derivative at zero source on this same torus, so that the vacuum derivative cancels before taking any limit.
+Let $R_{a,b}$ be a resulting connected block response at either layer, with $a$ the side there. If $s$ integrations remain, then for some fixed $C,c>0$,
+\[
+ |R_{a,b}|\le C\,2^{-c\,\dist_a(b,B)/(2L)^s},
+\]
+where $B$ covers the source in these units and $\dist_a$ is periodic distance.
+Here constants may depend on the fixed depths and the test.
+Indeed the derivative bound gives a uniform norm for the rooted mark, including the terms touching its block.
+At initial contact or first merger the polymers span the separation of the two covers; after $i$ steps this separation is at least $(2L)^{-i}\dist_a(b,B)-O(1)$.
+Reserve a fraction of the size weight in the periodic sums for that distance. If the marks stay separate, apply \eqref{gasratio} to their connected terminal evaluation, counting touching pairs in the product of the two evaluations as in Lemma~\ref{response}. The normalized denominator is bounded below by Jensen's inequality.
+
+Represent the roots by the centered cell, extending the responses by zero outside it. Since $B$ is fixed, $\dist_a(b,B)\ge |b|_\infty-C_B$ in this cell, also for roots near its faces.
+The displayed majorant is summable uniformly in $a$. For a fixed root truncate in size, lift the remaining terms, and then remove the truncation by the rooted bounds.
+Dominated convergence now equates the two infinite sums. This comparison can be repeated with a fresh perturbation at each layer.
+At the bare layer the sum is $J_{N,m}(f)$ by partitioning the spatial integral into blocks. At layer $N$ it is the sum of the responses of the displayed marks to $\dot z_N$.
+Here Lemma~\ref{response} with $m$ fixed bounds the resulting linear functional by $C_{m,f,L,\eps}(|\dot g|+|\dot\mu|+\tn{\dot R})$, uniformly in $N$.
 
 Here is the linear dichotomy explicitly. Let $P_k$ be the product of the first $k$ derivatives and $e_\mu$ the pure mass vector.
 For each $n$ subtract $c_n e_\mu$ from $\dot z_0$ so the mass coordinate at $n$ vanishes.
@@ -985,10 +1060,14 @@ In fact each step adds at most $C_L\eps^{d_R}\eps^{\delta-2}$ to these coordinat
 
 Use \eqref{wardid} with $\xi=x,m=1,f=f_0$.
 It bounds $J_{N,1}(f_0)$ uniformly in $N$.
-The response of $e_N^u$ is
-$-\int(P^{N,1}*f_0)^2+O_L(\eps^{1/4})$.
-To see this, integrate the quadratic insertion over its block, use \eqref{collapse} and the first part of Lemma~\ref{response}, and sum its exponential error. The derivative of $Q$ in the mass direction enters only through the potential factor and costs $O_L(\eps^2)$ at zero.
-This response stays away from zero. Hence $c=0$, since otherwise the term $cD_N$ times this response is unbounded. The contraction estimate proves the proposition.
+Write $H_N^0=P^{N,1}*f_0$ and fix $a_0>0$ below $\inf_N\int(H_N^0)^2$, using the common positive shell.
+We only need the response of $e_N^u$ to be at most $-a_0/2$.
+To check this, take the mass increment $b=\eps^{2-1/64}$ first. The principal mark is $-b$ times the integral of the Wick square over the block.
+By \eqref{collapse}, the terms with at least one ordinary activity and the mass derivative of the potential factor in $e^{-V}Q$ leave a remainder of mixed norm at most $C_L\eps^2$ per root. Indeed the zero-field costs use $|K|_{*,A}=O_L(\eps^2)$ and the large-field costs carry $\eps^2 b h^2$.
+Summing the mixed response and dividing by $b$ costs $O_{L,f_0}(\eps^{1/64})$.
+For the principal mark first choose a fixed window containing the common support of the $H_N^0$ so that the exponential tail in Lemma~\ref{response} contributes less than $a_0/8$. On this window the quadratic response differs from $-\int(H_N^0)^2$ by an error tending to zero uniformly in $N$ as $\eps\downarrow0$.
+The nonmass coordinates contribute $o(1)$ by their preceding bound and the mixed estimate for the quartic and remainder marks. Decrease $\eps$ to obtain the claimed separation.
+Hence $c=0$, since otherwise the term $cD_N$ times this response is unbounded. The contraction estimate proves the proposition.
 \end{proof}
 
 Taking $N$ and then $m$ to infinity in the dilation identity gives
@@ -1095,7 +1174,18 @@ Disjoint components multiply. More precisely the expansion after normalization b
 \]
 Here $\pi$ ranges over partitions of all subsets including the empty one, whose functional is $\cZ_k$, and $a_\emptyset(k)=1$.
 Nilpotence suppresses all repeated labels, so the coefficient of a given label set uses only disjoint subfamilies of labels. When the marked region is small take out its constant projection as a scalar, using \eqref{unitmerge} for each other component.
-A scalar $a$ from the labels $I$ multiplies the first factor by $1+a t^I$. To remove the unit in the second factor, expand the restrictions that no other polymer reaches its region by inclusion and exclusion. Each nonempty collection of failures joins $I$ to precisely the labels in that collection. The resulting coefficient is assigned to the corresponding larger mark. Processing marks in order of increasing cardinality terminates since any correction increases cardinality. Distinct labels that start in touching blocks are first collected with the product of the fields on those blocks. This has bounded norm for fixed $n,\eps$ by quartic stability.
+A scalar $a$ from the labels $I$ multiplies the first factor by $1+a t^I$. To remove the unit in the second factor, expand the restrictions that no other polymer reaches its region by inclusion and exclusion. Each nonempty collection of failures joins $I$ to precisely the labels in that collection. The resulting coefficient is assigned to the corresponding larger mark.
+At the initial layer choose one containing block for each point, breaking boundary ties in a fixed order. Take the connected components of the contact graph of these closed blocks, including contacts at edges and vertices and repeated use of one block. Insert the product of the fields for each component with the potential of its union counted once. Its norm is bounded for fixed $n,L,\eps$ by quartic stability and Estimate~\ref{reg}.
+
+For clarity, keep one extra power of $2^{|X|}$ in every marked sum immediately after blocking, using Lemmas~\ref{markedbounds} and~\ref{merge} at $p=1$. The initial sums have the same extra weight since the initial supports have at most $n$ blocks.
+With at most $n$ labels put $\tau=1/(n+1)$. After $j$ successive contact corrections at this layer use $A_{1-j\tau}$ for every remaining mark.
+Indeed a correction joining several roots has output size at most the sum of the sizes collected, including the blocks of the unit region. The latter region is small when its scalar is removed.
+The ordinary polymers touching it are summed at weight $A_1$ by the rooted bound, at a cost depending only on its size and $L$.
+If the collected supports span $d$, their total size is at least $d/2$. Lowering the exponent by $\tau$ in their product therefore supplies $2^{-\tau d/2}$, up to a fixed factor for the unit region.
+Uninvolved marks can be estimated at the lower weight by monotonicity.
+Each nonempty correction strictly reduces the number of separate roots; taking a scalar without a correction simply removes a root and needs no distance estimate.
+There are at most $n$ such operations along any term before the next blocking. Thus the exponent stays positive. The next step takes inputs at $A_0$ and again gives $A_1$; at the final evaluation $A_0$ already suffices for \eqref{gasratio}.
+This uses a fixed range of weights for all $n$. Only the constants and distance exponents in the correlation bound depend on $n$.
 
 For singletons use Lemma~\ref{amplitude}.
 For $|I|\ge2$ induction gives, with decreasing $c_j>0$,
@@ -1107,7 +1197,7 @@ For $|I|\ge2$ induction gives, with decreasing $c_j>0$,
  \end{cases}
 \end{equation}
 Here is the induction in detail.
-A merger of subfamilies is bounded by the product of their norms times the spanning distance factor of Lemma~\ref{merge}.
+A merger of subfamilies is bounded by the product of their norms times the spanning distance factor of Lemma~\ref{merge} or the preceding contact estimate.
 The diameter of the union is at most the sum of their diameters and the lengths of a connecting tree between them.
 Thus one of at most $2n$ lengths is at least the union diameter divided by $2n$.
 Use the corresponding inductive exponential or the distance gain, allowing a bounded error for block diameters.
@@ -1116,7 +1206,7 @@ After $r_I$ all $e_i$ are constant. Within a bounded number of further steps the
 A new merger has at least two decaying factors, since a singleton has the bound $C L^{-k\Delta}$ and every proper subfamily has $r_J\le r_I$.
 The convolution of their product with the contraction is bounded by the second line of \eqref{clusterpoint}. The same argument includes the correction from extracting a unit even after the supports meet.
 For example, adjoining a scalar from $I$ to a remaining component $J$ first produces its scalar multiple and then the negative of the restricted sum in \eqref{unitmerge}. In that sum a polymer from $J$ must reach the mark of $I$. If they are already adjacent, use the bound with distance zero. This is again a product of two pre-extraction norms.
-A lost weight $A_{-1}$ is recovered at the next step.
+For several simultaneous contacts keep all nonempty subsets in the expansion above. Their number is bounded in terms of $n$ and the distance exponent can be decreased to the smallest of the finitely many positive exponents just obtained.
 This proves the induction, with integer parts absorbed in the constants.
 
 The sum of the scalar coefficients removed from each $I$ is bounded absolutely by $C\prod_{i\in I}L^{-\Delta k_i}$ since any earlier loss is dominated by the first line of \eqref{clusterpoint}.
@@ -1149,7 +1239,6 @@ Polarization and approximation extend the moment formulas to $\cS$, and the fini
 
 \subsection{Finite conformal transformations}
 The last step is independent of the statistics of the field. We give the argument of \cite[Theorem 7.5]{fermion} in dimension three.
-We use orthogonal invariance, proved below directly from \eqref{cut}.
 Differentiate \eqref{weak} on finite sums of tests.
 Density of product tests, using a finite cover by products of disjoint balls on each compact subset of $\Conf_n$, gives
 \[
@@ -1157,8 +1246,22 @@ Density of product tests, using a finite cover by products of disjoint balls on 
  +2(\Delta-3)b\cdot x_i\,h(x)\right]\dd x=0
 \]
 for $h\in C_c^\infty(\Conf_n)$.
+Here is how to obtain the full orthogonal group already for the reference field.
+Translation invariance and homogeneity follow for $S_n$ from the corresponding laws, the moment formula and continuity on $\Conf_n$.
+In distribution notation the last display says $K_b S_n=0$ for
+\[
+ K_b=\sum_i\big(\xi_b(x_i)\cdot\nabla_i+2\Delta b\cdot x_i\big).
+\]
+Translations give $P_a S_n=0$, $P_a=\sum_i a\cdot\nabla_i$. For $a\perp b$ the commutator is
+\[
+ [P_a,K_b]=2\sum_i\big((b\cdot x_i)a-(a\cdot x_i)b\big)\cdot\nabla_i .
+\]
+It annihilates $S_n$ because both operators act on distributions on the same open set.
+For coordinate pairs these are the generators of plane rotations. Testing against a smooth function transported by such a rotation gives a constant pairing, since its derivative vanishes. Continuity gives pointwise invariance, and the plane rotations generate $SO(3)$.
+Interchanging two coordinate axes preserves the cubic torus, its periodized radial covariance and the interaction. This reflection passes to the limit and supplies the other component of $O(3)$.
+The moment formula and moment determinacy now give the full orthogonal symmetry of the law.
 \begin{proposition}\label{mobius}
-A continuous function on $\Conf_n$ satisfying this identity, translation and orthogonal invariance and homogeneity of degree $-n\Delta$ satisfies \eqref{global}.
+A continuous function on $\Conf_n$ satisfying the weak identity $K_b S_n=0$ for every $b$, translation and orthogonal invariance and homogeneity of degree $-n\Delta$ satisfies \eqref{global}.
 \end{proposition}
 \begin{proof}
 Set $\iota x=x/|x|^2$ and $T(y)=\prod_i|y_i|^{-2\Delta}S_n(\iota y)$ away from the origin in every variable.
@@ -1224,7 +1327,7 @@ All quadratic terms cancel. By \eqref{epsilontail} and the lower bound on the br
 by at most $C_{f,L,m}\eps^2+C_{f,L}\eps(1+m)L^{-(\Delta-\et)m}$.
 By \eqref{gbar} the leading term has magnitude at least $c_{f,L}\eps$ with $c_{f,L}>0$ independent of $m$, using just $P_{1/L,1}$.
 First choose $m$ so the second error is less than one quarter of this bound uniformly for $\Delta\ge7/10$. Then decrease $\eps$ for the first error.
-The combination is strictly negative. It vanishes for a centered Gaussian.
+The combination is strictly negative. The marginal at $f$ is symmetric by the field sign symmetry of every cutoff. If it were Gaussian it would therefore be centered, and the combination would vanish, including at variance zero.
 \end{proof}
 
 
@@ -1264,7 +1367,9 @@ in the nine-derivative norm.
 \end{lemma}
 \begin{proof}
 The hypotheses of Estimate~\ref{stepbounds} require positivity of the fluctuation quadratic form. For a signed mollifier the kernel can be negative at some points. In particular the reference center \eqref{gbar} is retained throughout, so no sign condition on the integral of a difference of covariance powers at the first few layers is needed.
-In the coefficient of $g^2$ the change is $O_L(L^{-2k})$ by Lemma~\ref{shell}, since the kernel differences vanish outside the unit ball.
+Put $v_{p,k}(x)=(L^{2\Delta}C_k(Lx))^p-C_{k+1}(x)^p$.
+The splitting identity and the range of $\Gamma_k$ give $\supp(v_{p,k}-v_p)\subseteq\{|x|\le1\}$. No such support restriction on $C_k-C$ is needed.
+On this ball Lemma~\ref{shell} bounds the change by $O_{L,\rho}(L^{-2k})$, so the coefficient of $g^2$ changes by the same order.
 The same holds for the quadratic and constant subtractions.
 For the field-dependent terms we detail how to sum the differentiated expansion.
 Couple the two fluctuations as $\zeta$ and $\rho^{[k]}*\zeta$.
@@ -1352,7 +1457,7 @@ Separating the two powers of $t$ gives
 contradicting the lower bound on $|\mu_N|$.
 Thus the tuned bare laws agree and their real-scale limits agree.
 Fix one normalized reference bump, one mollifier $\rho_*$ and a block size $L_*$ sufficiently large for both, including the requirements for spatial cutoff removal below.
-Choose $\eps_*>0$ small enough for all estimates with these fixed data. In particular every $\eps$ in the reference range has at least one spatial-cutoff realization, as will be used for orthogonal invariance.
+Choose $\eps_*>0$ small enough for all estimates with these fixed data. This gives a spatial-cutoff realization throughout the reference range.
 For each $\rho$ select its block size $L$ and take the minimum of $\eps_*$, the thresholds for that mollifier and the threshold in the comparison of $L$ with $L_*$.
 This defines a single family on the entire asserted range. For two mollifiers the comparison applies at the minimum of their two thresholds.
 \end{proof}
@@ -1966,9 +2071,7 @@ Changing units back and using the last assertion of Lemma~\ref{local} proves bot
 \begin{proof}[Conclusion of the proof of Theorem~\ref{main}]
 Theorem~\ref{IRlimit} identifies the first limit with the inner limit of Theorem~\ref{UV}.
 That theorem gives the second limit.
-For every finite $a,B$ the covariance, the convolution and the cutoff action in \eqref{cut} are invariant under $O(3)$. Its continuous action on $\cS'$ preserves this invariance in both weak limits.
-Translation invariance comes from the reference tori.
-Proposition~\ref{mobius} therefore applies.
+The symmetries, moment representation and conformal covariance of this common law were proved in Section~7.
 In particular $S_2(x,y)=c_\nu|x-y|^{-2\Delta}$ for a constant $c_\nu>0$. If it vanished, the moment representation would give zero variance for every test and hence the zero field, contrary to Proposition~\ref{nong}.
 \end{proof}
 
@@ -1984,7 +2087,8 @@ Equivalently its squared amplitude is the reciprocal of the spectral coefficient
 Positivity of $\wh G$ near zero and rapid decrease give uniform upper and positive lower bounds on this coefficient.
 Use $\sigma=N=6$. Lemma~\ref{shell} supplies $K_1$ in Appendix~\ref{append}. Equation \eqref{gbar} supplies $b_-\eps\le\bg\le b_+\eps$ for $\eps\log L\le\log2$.
 Use $\delta=\eta=1/64$ in the flow. Obtain $K_v$ from Estimate~\ref{quadratic}, take $c_w=8K_v$, and take $A_*$ large enough to include the complex unit box for both derivative orders.
-\item Choose $\kappa$, then $\kappa'\le\kappa$, then $c$ as in Estimates~\ref{reg} and \ref{potential}, allowing $10\kappa$ in integration and $\kappa/2$ in the pointwise estimates.
+\item Choose $\kappa$, then $\kappa'\le\kappa$, then $c$ as in Estimates~\ref{reg} and \ref{potential}, allowing $\kappa/2$ in the pointwise estimates and the increased parameters in integration.
+In particular take the common range for both jet orders and for the factors $10,27,81$ on the regulator parameters. The last two factors allow for periodic integration with and without a source.
 The constants $K_0$ are now available.
 For the constant projection one may use $K_T=2^8(1+c^{-1}K_0(1/8))$ after enlarging the pointwise constant.
 Here the uncovered volume on a small cover is at least $1-8/L^3$ and $h^{-1}\bg^{-1/4}=c^{-1}$.
@@ -2038,24 +2142,48 @@ Only the size from which the infrared estimates apply depends on the spatial pro
 \end{enumerate}
 
 \section{Formalized results and further questions}\label{formal}
-The accompanying Lean development uses Lean 4.33.0 and Mathlib v4.33.0.
-The theorem \texttt{mobius\_covariance} proves Proposition~\ref{mobius} for dimension at least two from continuity, the three similarity symmetries and the weak special conformal identity. It has no renormalization group assumption.
-The implication
+The development uses Lean 4.33.0 and Mathlib v4.33.0. In the namespace
+\texttt{ConformalPhi4}, the theorem in \texttt{MainTheorem.lean} has type
 \[
- \texttt{theoremFLimitFamily\_of\_BMS}\colon
- \texttt{BMSEstimates}\ \to\ \texttt{TheoremFLimitFamily}
+ \texttt{main} : \texttt{BMS.BMSEstimatesOrder 9}
+ \to \texttt{BMS.BMSEstimatesOrder 10} \to \texttt{MainStatement}.
 \]
-uses the analytic one-step assumptions of Appendix~\ref{append}.
-Its conclusion includes the quantifiers over mollifiers, small $\eps$, the open interval, the critical mass and all positive ultraviolet lengths. It gives existence of the cutoff measures and weak convergence to a common law for every admissible spatial cutoff and divergent positive sequence of radii.
-The development also contains the shell estimates of Lemma~\ref{shell}, the comparison estimate of Lemma~\ref{compare} for coupled data, and Proposition~\ref{nonauto} given the two flow bounds and the comparison hypothesis.
-For compatible levels, a bulk flow and the stated local and numerical estimates, it proves Lemma~\ref{heavy}, Proposition~\ref{variable} and the bound \eqref{shield}.
-It includes the even central Taylor estimate of Lemma~\ref{proj} in the large-field norm and the finite Gaussian identity \eqref{finiteward} with a compactly supported vector field. The table in the repository gives the declarations and their hypotheses.
-The ultraviolet limit and the derivation of the limiting Ward identity use the written arguments here.
-For the infrared implication, the formal conclusion is the common weak limit in Theorem~\ref{IRlimit}. Its identification with the separately constructed covariance cutoff limit is the last assertion of Lemma~\ref{local}.
-In the source, \texttt{LocalEstimates} collects the analytic content of Estimates~\ref{reg}--\ref{taylor} and \texttt{StepEstimates} collects the fluctuation, extraction and step bounds of Estimates~\ref{fluct}--\ref{stepbounds}.
-The proof of these assumptions is given in Appendix~\ref{append}. For the smooth-field estimates used in the formal iteration, restrict the full jets to smooth directions of the same normalized size and retain derivatives through order six along a single direction. Each term is bounded by the corresponding full multilinear term.
+These two premises are the one-step estimates of Appendix~\ref{append} at the indicated jet orders.
+In \texttt{BMS.Order}, \texttt{LocalEstimates} specifies the local bounds of Estimates~\ref{reg}--\ref{taylor} and \texttt{StepEstimates} the fluctuation, extraction and step bounds of Estimates~\ref{fluct}--\ref{stepbounds}.
+Appendix~\ref{append} gives the proofs of these analytic estimates. Those proofs lie outside the formalization.
+The equivalence \texttt{BMS.bmsEstimatesOrder\_nine\_iff} identifies the order-nine premise with \texttt{BMS.BMSEstimates} used for the reference and spatial limits.
 
-It remains to establish smoothness of $S_n$ away from collisions and reflection positivity of the limiting law, and to find a threshold uniform in the mollifier.
+The table separates the clauses of \texttt{MainStatement} in \texttt{Statement.lean} from results used in their proof. Names are relative to \texttt{ConformalPhi4}.
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.13}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{.47\linewidth}>{\raggedright\arraybackslash}p{.49\linewidth}@{}}
+\toprule
+Lean declaration & Content of Theorem~\ref{main}\\
+\midrule
+\texttt{MainStatement} & Common $\nu_\eps,S_n$ chosen before $\rho$; threshold depending on $\rho$.\\
+\texttt{Conjecture1At}, \texttt{IsIteratedLimit} & Open interval, critical mass and successive weak limits for $a=L^r$, $B=L^s$, $r,s\in\Z$, all real $L>1$ and all $\chi$.\\
+\texttt{IsScaleInvariantField}, \texttt{NonGaussian} & Translations, $O(3)$, all positive dilations and a marginal distinct from every Gaussian law.\\
+\texttt{HasPointwiseCorrelations} & Continuity on $\Conf_n$, integrability against products of Schwartz tests and the moment formula.\\
+\texttt{MomentDetermined}, \texttt{GloballyConformal} & Uniqueness from moments and \eqref{global} at all configurations with finite images.\\
+\midrule
+Separate Lean results & Conclusions beyond the clauses above\\
+\midrule
+\texttt{Flow.FC.theoremUVFamily\_of\_BMS} & Both successive limits along arbitrary positive real sequences, via \texttt{Flow.FC.UV.Window}.\\
+\texttt{Flow.FC.theoremDWardFamily\_of\_BMS} & Dilation invariance and the special conformal Ward identity for the reference limit.\\
+\texttt{Flow.FC.theoremDPointFamily\_of\_BMS} & Reference correlations including the nearest-neighbor bound.\\
+\texttt{Limit.WardCase.schwartz} & Exponential integrability for every real Schwartz test on the reference law.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The proof uses \texttt{Flow.FC.pointCases} in \texttt{Flow.FC.main\_of\_parts} to apply the point estimates to the very reference law selected by the ultraviolet comparison.
+If the normalization multiplies the field by $t>0$, its $n$-point density is multiplied by $t^n$ and its Laplace transform at $f$ is the original one at $tf$. Thus the last two bounds transfer to the normalized field.
+The theorem \texttt{mobius\_covariance} proves Proposition~\ref{mobius} in dimension at least two.
+The comparison used for the formal limit is qualitative; it requires convergence of the one-step errors along the chosen orbits. The rate in Lemma~\ref{compare} and Corollary~\ref{chaos} are proved in the text.
+
+The companion paper \cite{qft} proves reflection positivity of the limiting law, real analyticity of $S_n$ away from collisions, and convergence of critical lattice models to the same field.
+It remains to find a threshold uniform in the mollifier.
 Other questions include the short-range critical model and the construction of composite fields with a convergent operator product expansion.
 
 \appendix
@@ -2066,7 +2194,7 @@ Numbers referring to \cite{BMS} below are those of hep-th/0206040v2.
 The polymer estimates are in the tradition of \cite{BDH}. We give the extraction bound with stability constant four to cover the contours used here.
 
 \subsection{Data and regulator estimates}
-Take integer $\sigma\ge4$ and jet order $n=9$ or $10$, replacing nine by $n$ in the norm.
+Take integer $\sigma\ge4$ and jet order $n=9$ or $10$, replacing nine by $n$ in both field norms and in the joint and fluctuation norms. We need the estimates at both orders, with the same choices of parameters in their common range.
 Suppose $\Gamma$ is smooth, positive definite, invariant under the coordinate reflections, supported in $|x|\le L$ and zero on its boundary.
 Assume, with $K_1$ independent of $L$,
 \begin{align*}
@@ -2301,7 +2429,7 @@ The sum of neighboring weights times their tree exponentials is at most $C_p 27L
 Pinning a coarse root costs at most $L^3$ choices of a fine block. The rooted bound gives the result.
 At zero background use $\wt G$ and the corresponding jet at zero in exactly this product.
 Differentiation under a fixed finite integral follows from the finite joint norm bounds on a neighborhood, with margin in the fluctuation regulator.
-The proof works on tori whose period in final units exceeds the fixed interaction and extraction ranges.
+The periodic version of the regulator bound used in this proof is detailed below.
 \end{proof}
 
 Let $F(W)=\sum_{b\subset W}F(W,b)$ be supported on small sets with each summand depending only on the indicated block.
@@ -2353,6 +2481,39 @@ Use the tree estimate again with the $\wt K$ weights and the small-set weights j
 For fixed $p$ the remaining crossing-set constants enter $C_L/R_e$.
 The argument with jets at zero is identical.
 \end{proof}
+
+\paragraph{Periodic sums and winding sets.}
+Here we give the uniform estimates needed when a connected component has no lift.
+Write $a\ge29$ for the side after a step, so the input side is $La$.
+Use the same jet bounds on restrictions of smooth periodic fields. For the regulator, properly color each coordinate cycle of the parent lattice with three colors. The resulting $27$ classes consist of mutually noncontacting parent blocks.
+Within each class the noises on the corresponding fibers are independent. The distribution on each fiber is the ordinary one, since its diameter in each coordinate is at most $L$ and no extra image can contribute.
+For any one of the three integrands in Estimate~\ref{reg}, factor over the occupied parts of the fibers. H\"older's inequality with exponent $27$ bounds the integral by the product of the $27$th roots of the class integrals with both parameters multiplied by $27$.
+Apply Estimate~\ref{reg} separately on each occupied part. Taking roots restores the background exponent and costs at most $2^{|U|}$ on the occupied set $U$. With a source, separate its exponential by H\"older's inequality, allowing a third power of the regulator and hence a factor $81$ in the parameters. Its Gaussian exponential moment is bounded in terms of the source norm. Rescaling absorbs the resulting background regulator by the same derivative estimate, increasing $L$ once.
+
+The tree argument uses only the contact count, the number of children and the size of a cover. These are uniform on the periodic graph: the count including the block itself is $27$, every parent has $L^3$ children, and the disjoint neighborhoods in Estimate~\ref{trees} fit in the torus with its periodic metric.
+Small extraction sets lift uniquely through an assigned block. Thus the contour estimates, including the inverse exponentials on uncovered blocks, apply without lifting the connected component.
+We spell out why the smallness needed to iterate is uniform.
+Put $d=\bg$, $T=d^{-1/14}$ and use the auxiliary rooted sum with weight $T^{|X|}$ in the large-field norm.
+For $|X|\le8$ the lift and $K=e^{-V}Q+R$ bound the small-set part by
+\[
+ C_L\big[T^2 d^{1/2}+(T^2+T^8)d^{3/4-\eta}\big],
+\]
+since $Q$ is supported on at most two blocks. This tends to zero for the chosen $\eta=1/64$.
+For $|X|>8$ one has $|[X]|\le8|X|/9$. In the rooted tree sum any fixed cost $D_L^{|X|}$ from integration, grouping and tree exponentials therefore leaves the ratio
+\[
+ D_L^{|X|}T^{|[X]|-|X|}\le (D_LT^{-1/9})^{|X|}.
+\]
+The single-block differences cost $C_L T d^{1/4}$ and the small extraction factors cost $C_L T^8d$, using the contour of radius $c_L/d$.
+All four bounds tend to zero. More explicitly, if the input rooted sum is at most $1/54$, charge the large inputs the last ratio times their input weights. At a given parent the sum over possible pins increases this by at most $L^3$, and a neighboring parent by a further factor at most $27$. For small inputs the fixed costs are absorbed in $C_L$.
+Thus the sum per block for the first tree bound is $o(1)$, even with a fixed additional exponential on the output size. This supplies the tree exponential and vacuum factor for the second bound, whose only new costs are the small extraction factors. Both tree sums with a required first vertex are $o(1)$ by Estimate~\ref{trees}. Taking $d$ small closes the induction at $1/54$, starting with $K=0$.
+
+For any fixed $p$, take $T\ge 2^{p+1}L^5$. The contribution of $|X|\ge a$ at weight $A_p$ is bounded per root by $(2^pL^5/T)^a/54$, which for $a\ge29$ is also $O_L(d^2)$ at fixed $p$.
+This bounds the winding part even in the star norm since $\HS\le h$. The shorter sets use their lifted norms.
+For the marked step use the same two rooted trees with a distinguished input as in Lemma~\ref{markedbounds}; the pin is now fixed by the anchor.
+Charge the regulator only on occupied blocks and bound the uncovered tilde potential once per parent. In the absence of other vertices the large marked input gains $L^{-4}$ by Estimate~\ref{trees}, while a small one lifts and admits the projections of Lemma~\ref{proj}.
+With at least one attachment the neighbor sum supplies the factor $C_L\eps^{1/4}$ of Lemma~\ref{markedbounds}. In particular the contraction after constant projection in \eqref{sourceiter} holds with constants independent of the period.
+The argument works also with a bounded number of distinguished inputs by extracting their separate coefficients as in Lemma~\ref{merge}.
+In particular a spare factor $2^{|X|}$ in a rooted bound gives a winding tail at most $C2^{-a}$ per root, or $Ca^3 2^{-a}$ after summing over the torus. These estimates require no geometric identification of a winding polymer with an ordinary one.
 
 \subsection{Coefficients of the step}
 The pair term in the fluctuation integral can be computed before any estimates.
@@ -2539,9 +2700,12 @@ The zero-field derivative of order $p$ before (5.64) costs $\HS^{-p}$, and the i
 For the backwards mass sum of Lemma 6.3 the geometric factor is $1/(L^\dt-1)$ and the unscaled mass error uses the $O(L^{3/2})$ bound on $a_3$.
 Our argument for the stable orbit uses the forward-invariant set of points staying in the quarter box.
 
+\clearpage
 \section{Notation}
+The jet order $n$ in Appendix~\ref{append} takes both values $9$ and $10$.
+Order nine is used for the reference flow and the marked estimates. The ultraviolet comparison starts with order ten so that a change of the field argument leaves nine derivatives. Elsewhere $n$ in $S_n$ is an arbitrary moment order.
 \begin{center}
-\renewcommand{\arraystretch}{1.18}
+\renewcommand{\arraystretch}{1.32}
 \begin{tabular}{@{}p{.27\linewidth}p{.65\linewidth}@{}}
 \toprule
 Symbol & Meaning\\\midrule
@@ -2626,5 +2790,9 @@ Critical exponents for long-range $O(n)$ models below the upper critical dimensi
 Conformal invariance of a non-Gaussian fixed point of long-range symplectic fermions.
 Zenodo (2026).
 \href{https://doi.org/10.5281/zenodo.25642373}{doi:10.5281/zenodo.25642373}.
+\bibitem{qft} X. Sun.
+An interacting conformal quantum field theory from a critical three-dimensional lattice model.
+Zenodo (2026).
+\href{https://doi.org/10.5281/zenodo.25673974}{doi:10.5281/zenodo.25673974}.
 \end{thebibliography}
 \end{document}

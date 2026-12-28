@@ -1,4 +1,6 @@
-/- The comparison measure in the entropy bound. See `strat_comp`. -/
+/-
+引理 15.9(a)：竞争者的数据确实给出揭示的规则（适应、可测），即 `Reveal.Strat` 的一个元素。
+-/
 import ConformalPhi4.Compet2
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -84,7 +86,7 @@ lemma gv_meas (E : Finset A.C) (d : A.C) (w : CD.HW) : Measurable fun σ : A.C �
   rw [h1]
   exact ((Finset.measurable_sum _ fun c _ => (X.g1_meas d c w).comp (measurable_pi_apply c)).add_const _).neg
 
--- Replacement rule using the observed history.
+/-- **竞争者的揭示规则。** -/
 noncomputable def strat : Strat A.C where
   nxt := A.nxt
   a c := X.ac c.1

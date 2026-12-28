@@ -1,4 +1,7 @@
-/- Uniqueness from moments. See `momentDetermined`. -/
+/-
+定理 D 第 3 条的一部分：指数矩有限 ⟹ 由矩决定。
+另证：猜想 1 的极限存在 ⟹ `ν` 是概率测度。所以 `Phi4Inputs` 的 `determined`、`prob` 两个字段是多余的。
+-/
 import ConformalPhi4.FieldBorel
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
@@ -15,6 +18,7 @@ open SchwartzSep
 
 namespace Determined
 
+/-- `|e^{ix} - ∑_{n<N} (ix)^n/n!| ≤ |x|^N/N!`。 -/
 lemma exp_rem (N : ℕ) (x : ℝ) :
     ‖Complex.exp (x * Complex.I) - ∑ n ∈ Finset.range N, (x * Complex.I) ^ n / n.factorial‖ ≤ |x| ^ N / N.factorial := by
   induction N generalizing x with
@@ -73,6 +77,7 @@ lemma exp_rem (N : ℕ) (x : ℝ) :
         simpa using this
       rw [h6, h5 (-x) (by linarith), abs_of_nonpos hx]
 
+/-- 与 Taylor 和之差由偶数阶矩控制。 -/
 lemma taylor_dist {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {Y : Ω → ℝ}
     (hY : Measurable Y) (hYm : ∀ n : ℕ, Integrable (fun ω => Y ω ^ n) P) (N : ℕ) :
     ‖∫ ω, Complex.exp (Y ω * Complex.I) ∂P -
@@ -96,13 +101,14 @@ lemma taylor_dist {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabil
   refine (exp_rem (2 * N) (Y ω)).trans (le_of_eq ?_)
   rw [pow_mul |Y ω|, sq_abs, ← pow_mul]
 
+/-- 一维：`X` 的指数矩有限，`X'` 的各阶矩与 `X` 相同，则特征函数在 `1` 处相同。 -/
 theorem char_eq {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'] {P : Measure Ω} {P' : Measure Ω'}
     [IsProbabilityMeasure P] [IsProbabilityMeasure P'] {X : Ω → ℝ} {X' : Ω' → ℝ} (hX : Measurable X)
     (hX' : Measurable X') (h1 : Integrable (fun ω => Real.exp (X ω)) P) (h2 : Integrable (fun ω => Real.exp (-X ω)) P)
     (hm : ∀ n : ℕ, Integrable (fun ω => X' ω ^ n) P') (hmX : ∀ n : ℕ, Integrable (fun ω => X ω ^ n) P)
     (he : ∀ n : ℕ, ∫ ω, X' ω ^ n ∂P' = ∫ ω, X ω ^ n ∂P) :
     ∫ ω, Complex.exp (X' ω * Complex.I) ∂P' = ∫ ω, Complex.exp (X ω * Complex.I) ∂P := by
-
+  -- 偶数阶矩的界
   have hE : Integrable (fun ω => Real.exp (X ω) + Real.exp (-X ω)) P := h1.add h2
   have hs : Tendsto (fun N : ℕ => ∫ ω, X ω ^ (2 * N) / (2 * N).factorial ∂P) atTop (𝓝 0) := by
     have hp : ∀ (N : ℕ) (t : ℝ), 0 ≤ t ^ (2 * N) / (2 * N).factorial := fun N t => by
@@ -144,6 +150,7 @@ theorem char_eq {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'] {P :
   rw [mul_zero] at h6
   exact sub_eq_zero.1 (norm_le_zero_iff.1 h6)
 
+/-- 指数矩有限则各阶矩有限。 -/
 lemma moments_of_exp {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ} (hX : Measurable X)
     (h1 : Integrable (fun ω => Real.exp (X ω)) P) (h2 : Integrable (fun ω => Real.exp (-X ω)) P) (n : ℕ) :
     Integrable (fun ω => X ω ^ n) P := by
@@ -165,13 +172,14 @@ section dense
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
+/-- 紧支的 Schwartz 函数稠密。 -/
 theorem exists_cs (f : 𝓢(E, ℝ)) (m : ℕ) {ε : ℝ} (hε : 0 < ε) :
     ∃ g : 𝓢(E, ℝ), HasCompactSupport g ∧ P E m (f - g) ≤ ε := by
   let χ : ContDiffBump (0 : E) := ⟨1, 2, one_pos, one_lt_two⟩
   have hχ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) χ := χ.contDiff
   set ψ : E → ℝ := fun x => 1 - χ x with hψ
   have hψc : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ψ := contDiff_const.sub hχ
-
+  -- `ψ` 的各阶导数有界
   have hb : ∀ i : ℕ, ∃ M, ∀ x, ‖iteratedFDeriv ℝ i ψ x‖ ≤ M := by
     intro i
     obtain ⟨M, hM⟩ := (hχ.continuous_iteratedFDeriv (m := i) (by exact_mod_cast le_top)).bounded_above_of_compact_support
@@ -248,6 +256,7 @@ theorem exists_cs (f : 𝓢(E, ℝ)) (m : ℕ) {ε : ℝ} (hε : 0 < ε) :
     have h5 : B ≤ R * ε := by rw [hR, add_mul, div_mul_cancel₀ _ hε.ne']; linarith
     exact le_of_mul_le_mul_left (h4.trans h5) hR0
 
+/-- 每个 `f ∈ 𝒮` 是紧支的 `g_j` 的极限，对每个 `φ` 有 `φ(g_j) → φ(f)`。 -/
 theorem exists_cs_seq (f : 𝓢(E, ℝ)) : ∃ g : ℕ → 𝓢(E, ℝ), (∀ j, HasCompactSupport (g j)) ∧
     ∀ φ : Field E, Tendsto (fun j => φ (g j)) atTop (𝓝 (φ f)) := by
   choose g hg hgε using fun j : ℕ => exists_cs f j (ε := 1 / ((j : ℝ) + 1)) (by positivity)
@@ -261,6 +270,7 @@ theorem exists_cs_seq (f : 𝓢(E, ℝ)) : ∃ g : ℕ → 𝓢(E, ℝ), (∀ j,
   rw [norm_sub_rev, ← map_sub, Real.norm_eq_abs]
   exact (hφ _).trans (mul_le_mul_of_nonneg_left ((P_mono hj _).trans (hgε j)) (Nat.cast_nonneg N))
 
+/-- 只需对紧支的试验函数比较特征泛函。 -/
 theorem ext_charFun_cs {ν ν' : Measure (Field E)} [IsProbabilityMeasure ν] [IsProbabilityMeasure ν']
     (h : ∀ f : 𝓢(E, ℝ), HasCompactSupport f → ∫ φ : Field E, Complex.exp (φ f * Complex.I) ∂ν =
       ∫ φ : Field E, Complex.exp (φ f * Complex.I) ∂ν') : ν = ν' := by
@@ -277,6 +287,7 @@ theorem ext_charFun_cs {ν ν' : Measure (Field E)} [IsProbabilityMeasure ν] [I
     · exact ((Complex.continuous_exp.comp (Complex.continuous_ofReal.mul continuous_const)).tendsto _).comp (hgφ φ)
   exact tendsto_nhds_unique (key ν) (by simpa only [h _ (hg _)] using key ν')
 
+/-- **由矩决定**：对紧支的 `f` 指数矩有限就够。 -/
 theorem momentDetermined {ν : Measure (Field E)} [IsProbabilityMeasure ν]
     (h : ∀ f : 𝓢(E, ℝ), HasCompactSupport f → Integrable (fun φ : Field E => Real.exp (φ f)) ν) :
     MomentDetermined ν := by

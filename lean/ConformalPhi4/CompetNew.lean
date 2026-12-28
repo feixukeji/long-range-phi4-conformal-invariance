@@ -1,4 +1,6 @@
-/- The comparison measure in the entropy bound. See `Ok.new_sup`. -/
+/-
+引理 15.9(b)，第三部分：新的场 `Φ' = aΦ + bΦ^G + Er` 在层 `≥ 1` 的终块上仍然正则。
+-/
 import ConformalPhi4.CompetBd2
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -21,7 +23,7 @@ variable {A : Alg} {T : A.Sta} {X : Cpt A T}
 open Classical in
 section
 
--- Resulting field after the Gaussian replacement and corrections.
+/-- 竞争者的场。 -/
 noncomputable def Phi' (X : Cpt A T) (S : Strat A.C) (σ : A.C → Yc) : Sm := ml X.a (X.Phi S σ) + ml X.b (X.PhiG S σ) + X.Er S σ
 
 variable {N : ℕ} {w ϱ Ce : ℝ} {bQ : Blk → ℝ} (O : X.Ok N w ϱ Ce bQ)
@@ -35,9 +37,10 @@ include O in
 lemma Ok.b_le (x : E3) : |(X.b : E3 → ℝ) x| ≤ 1 := by
   have := O.b_bd [] (by simp) x (mem_univ _); simpa using this
 
--- Regularity constant for the replacement field.
+/-- 新场的常数。 -/
 noncomputable def CNw (n1 Ce : ℝ) (L N : ℕ) : ℝ := CΦ L N + 3 * 2 ^ N + CG L N * 2 ^ N + CR n1 Ce L N
 
+/-- 终块上的几何型的界。 -/
 lemma bdd_of {f : Sm} {P : Blk} {M u : ℝ} (hu : 0 < u) (h : ∀ l : List (Fin 3), l.length ≤ N → ∀ x ∈ Cq A.L P, |(pw l f : E3 → ℝ) x| ≤ M * u ^ (-(X.D.Δ + l.length))) :
     Bdd (Cq A.L P) N (M * u ^ (-X.D.Δ)) u⁻¹ f := fun l hl x hx => by
   refine (h l hl x hx).trans (le_of_eq ?_)
@@ -48,7 +51,7 @@ lemma CG_le_CR (h1 : 1 ≤ n1 X.D.ρ) (h2 : 1 ≤ Ce) : 0 ≤ CR (n1 X.D.ρ) Ce 
   unfold CR; positivity
 
 include hS hQ hk O in
-
+/-- **新的场在终块上正则。** `A₀` 是原来的场的大小（以 `u^{-Δ}` 计）。 -/
 theorem Ok.new_big (hN : 1 ≤ N) {A₀ : ℝ} (hA0 : CΦ A.L N * ϱ ≤ A₀)
     (hA : ∀ x ∈ Cq A.L Q, |(X.Phi S σ : E3 → ℝ) x| ≤ A₀ * ((A.L : ℝ) ^ Q.lev) ^ (-X.D.Δ)) (hw : A₀ * (A.L : ℝ) ^ A.J ≤ w)
     {l : List (Fin 3)} (hl : l.length ≤ N) (hl1 : 1 ≤ l.length) {x : E3} (hx : x ∈ Cq A.L Q) :
@@ -66,7 +69,7 @@ theorem Ok.new_big (hN : 1 ≤ N) {A₀ : ℝ} (hA0 : CΦ A.L N * ϱ ≤ A₀)
   have hwu : w⁻¹ ≤ u⁻¹ := inv_anti₀ hu huw
   have hAw : A₀ * u ≤ w := (mul_le_mul_of_nonneg_left (pow_up hJ) hA00.le).trans hw
   set z : E3 := ct A.L Q with hz
-
+  -- `aΦ = a_z Φ - (a_z - a) Φ`
   have e1 : ml X.a (X.Phi S σ) = (X.a : E3 → ℝ) z • X.Phi S σ - ml ((X.a : E3 → ℝ) z • one1 - X.a) (X.Phi S σ) := by
     ext y
     show (X.a : E3 → ℝ) y * _ = (X.a : E3 → ℝ) z * _ - ((X.a : E3 → ℝ) z * 1 - (X.a : E3 → ℝ) y) * _
@@ -115,7 +118,7 @@ theorem Ok.new_big (hN : 1 ≤ N) {A₀ : ℝ} (hA0 : CΦ A.L N * ϱ ≤ A₀)
     _ = _ := by ring
 
 include hS hQ hk O in
-
+/-- 新的场的大小。 -/
 theorem Ok.new_sup {x : E3} (hx : x ∈ Cq A.L Q) :
     |(X.Phi' S σ : E3 → ℝ) x| ≤ |(X.a : E3 → ℝ) x| * |(X.Phi S σ : E3 → ℝ) x| + (CG A.L N + CR (n1 X.D.ρ) Ce A.L N) * ϱ * ((A.L : ℝ) ^ Q.lev) ^ (-X.D.Δ) := by
   have h1 := O.PhiG_big hS hQ hk (l := []) (by simp) hx

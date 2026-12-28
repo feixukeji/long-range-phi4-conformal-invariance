@@ -1,25 +1,19 @@
-/- Thresholds in the renormalization group. See `geom_small`. -/
 import ConformalPhi4.BMSUniformEnergy
 
+/-! 在 ε 以前选定 ϱ、a₀。高门限项与幅度项分别分配 1/16。 -/
 open MeasureTheory Filter Topology
 namespace ConformalPhi4.BMS
 open Flow Flow.FC Tiling ConformalPhi4.Lattice Reveal Reveal.Alg CD Cpt
 noncomputable section
 
--- Geometric factor in counting causes.
 abbrev Hcost : ℝ := 5 * 247^3
 
--- Gaussian probability bound above the threshold.
 def qTail (n l r : ℝ) := 2*n * Real.exp (-(l/2*r^2))
--- Sixth moment bound on the exceptional set.
 def pTail (n l r : ℝ) := 48/l^3 * qTail n l r
--- Combined large-cell contribution.
 def uTail (n l r : ℝ) := 2*qTail n l r/l + pTail n l r
--- Total cost from exceptional noise.
 def highTail (L n l g r : ℝ) :=
   g * uTail n l r * L^6 +
     Hcost * (18 * L^3 / (r^2*l) + 9 * (L^3/r^2) * uTail n l r * L^6)
--- Cost of an amplitude failure.
 def ampTail (L c a : ℝ) := Hcost * (32 * L^6 / (a^4*c^4/2))
 
 theorem highTail_zero (L n g : ℝ) {l : ℝ} (hl : 0 < l) :
@@ -44,7 +38,6 @@ theorem ampTail_zero (L : ℝ) {c : ℝ} (hc : 0 < c) :
 
 variable {ρ : Mollifier R3} {N : NoiseBasis ρ} {P : Plan N} {e : ℝ}
 
--- Thresholds satisfying the energy and insertion inequalities.
 structure Thresholds (P : Plan N) where
   r : ℝ
   a : ℝ
@@ -66,7 +59,6 @@ theorem Plan.thresholds (P : Plan N) : Nonempty (Thresholds P) := by
 namespace Thresholds
 variable (B : Thresholds P) (S : Stage P e)
 
--- Parameters obtained from these thresholds.
 abbrev data := S.sd B.r B.a B.r1
 
 theorem hAm : 2 * (CB (B.data S).L (B.data S).N * (B.data S).ϱ) ≤ (B.data S).Am :=

@@ -1,4 +1,8 @@
-/- Smoothing and differentiation. See `it_cpt`. -/
+/-
+光滑场的几何型的界：`Bdd U n A λ f`：`|∂^l f(x)| ≤ A λ^{|l|}`，`|l| ≤ n`，`x ∈ U`。
+
+对加法、数乘、乘积、卷积都稳定。另有补偿的迭代 `it`：`f_{q+1} = f_q - α_{i-q-1} * f_q`（引理 15.8）。
+-/
 import ConformalPhi4.CompKer
 
 open MeasureTheory Filter Topology Set
@@ -14,7 +18,7 @@ namespace FC
 
 open Tiling ConformalPhi4.Lattice
 
--- Geometric bounds on successive derivatives.
+/-- 几何型的界。 -/
 def Bdd (U : Set E3) (n : ℕ) (A lam : ℝ) (f : Sm) : Prop := ∀ l : List (Fin 3), l.length ≤ n → ∀ x ∈ U, |(pw l f : E3 → ℝ) x| ≤ A * lam ^ l.length
 
 namespace Bdd
@@ -63,7 +67,7 @@ lemma pdv (h : Bdd U (n + 1) A lam f) (ν : Fin 3) : Bdd U n (A * lam) lam (pd �
 
 end Bdd
 
--- Product of smooth functions.
+/-- 乘积。 -/
 noncomputable def ml (a : Sm) : Sm →ₗ[ℝ] Sm where
   toFun f := ⟨fun x => (a : E3 → ℝ) x * (f : E3 → ℝ) x, (sm a).mul (sm f)⟩
   map_add' f g := by ext x; exact mul_add ((a : E3 → ℝ) x) ((f : E3 → ℝ) x) ((g : E3 → ℝ) x)
@@ -101,33 +105,37 @@ lemma Bdd.mul {U : Set E3} : ∀ {n : ℕ} {A A' lam mu : ℝ} {a f : Sm}, 0 ≤
       refine (abs_add_le _ _).trans ((add_le_add h1 h2).trans (le_of_eq ?_))
       rw [pow_succ]; ring
 
+/-- 在开集上为零的场，各阶导数为零。 -/
 lemma pw_loc {U : Set E3} (hU : IsOpen U) {f : Sm} (h : ∀ x ∈ U, (f : E3 → ℝ) x = 0) (l : List (Fin 3)) :
     ∀ x ∈ U, (pw l f : E3 → ℝ) x = 0 := by
   induction l with
   | nil => exact h
   | cons ν l ih => exact pd_loc hU ν ih
 
+/-- 支在闭集 `R` 中的场只需在 `R` 上估计。 -/
 lemma Bdd.of_supp {R : Set E3} (hR : IsClosed R) {n : ℕ} {A lam : ℝ} {f : Sm} (hA : 0 ≤ A) (hl : 0 ≤ lam) (hf : ∀ x ∉ R, (f : E3 → ℝ) x = 0)
     (h : Bdd R n A lam f) : Bdd univ n A lam f := fun l hn x _ => by
   by_cases hx : x ∈ R
   · exact h l hn x hx
   · rw [pw_loc hR.isOpen_compl (fun y hy => hf y hy) l x hx, abs_zero]; positivity
 
+/-- 卷积。 -/
 lemma Bdd.cvl {ρ f : Sm} (hρ : Cs ρ) {n : ℕ} {A lam : ℝ} (h : Bdd univ n A lam f) : Bdd univ n (CD.n1 ρ * A) lam (FC.cvl ρ f) :=
   fun l hl x _ => by
     rw [pw_cvl_right hρ, mul_assoc]
     exact cvl_bd hρ fun z _ => h l hl _ (mem_univ _)
+
+/-! ### 补偿的迭代 -/
 
 namespace CD
 
 variable (D : CD) {L : ℕ}
 
 open Classical in
-
--- Approximate identity kernel at a retained layer.
+/-- `α_j`，`j = 0` 时取零。 -/
 noncomputable def alf (L j : ℕ) : Sm := if h : 2 ≤ L ∧ 1 ≤ j then D.al h.1 h.2 else 0
 
--- Residual after successive corrections on finer layers.
+/-- `f_q`，源的尺度是 `L^i`。 -/
 noncomputable def it (L i : ℕ) : ℕ → Sm → Sm
   | 0, f => f
   | q + 1, f => it L i q f - cvl (D.alf L (i - (q + 1))) (it L i q f)
@@ -139,7 +147,7 @@ lemma alf_cpt (j : ℕ) : Cs (D.alf L j) := by
   · exact D.al_cpt h.1 h.2
   · exact HasCompactSupport.zero
 
--- One plus the absolute integral of the smoothing kernel.
+/-- `K = 1 + ∫|ρ|`。 -/
 noncomputable def Kρ : ℝ := 1 + n1 D.ρ
 
 lemma n1ρ_ge : 1 ≤ n1 D.ρ := by
@@ -169,6 +177,7 @@ lemma it_bd (i : ℕ) {n : ℕ} {A lam : ℝ} {f : Sm} (hA : 0 ≤ A) (hl : 0 �
       rw [pow_succ]; unfold Kρ at *; nlinarith
     · have := mul_nonneg (n1_nonneg (D.alf L (i - (q + 1)))) h0; linarith
 
+/-- **引理 15.8 的估计**：最后一步损失两阶导数，换来 `L^{2(i-q-1)}`。 -/
 theorem it_res (hL : 2 ≤ L) (i : ℕ) {n : ℕ} {A lam : ℝ} {f : Sm} (hA : 0 ≤ A) (hl : 0 ≤ lam) (h : Bdd univ (n + 2) A lam f)
     {q : ℕ} (hq : q + 1 < i) :
     Bdd univ n (9 * n1 D.ρ * ((L : ℝ) ^ (i - (q + 1)) * lam) ^ 2 * (D.Kρ ^ q * A)) lam (D.it L i (q + 1) f) := fun l hn x _ => by
@@ -186,11 +195,13 @@ theorem it_res (hL : 2 ≤ L) (i : ℕ) {n : ℕ} {A lam : ℝ} {f : Sm} (hA : 0
   refine h2.trans (le_of_eq ?_)
   rw [pow_add, mul_pow]; ring
 
+/-- 望远镜求和。 -/
 lemma it_tel (i m : ℕ) (f : Sm) : ∑ q ∈ Finset.range m, cvl (D.alf L (i - (q + 1))) (D.it L i q f) = f - D.it L i m f := by
   induction m with
   | zero => simp [it]
   | succ m ih => rw [Finset.sum_range_succ, ih, it]; abel
 
+/-- 支集：`f` 在 `y` 的 `L^i` 邻域中为零时 `f_q(y) = 0`。 -/
 lemma it_supp (hL : 2 ≤ L) (i : ℕ) (f : Sm) : ∀ q, q < i → ∀ y : E3,
     (∀ z, ‖z - y‖ ≤ (L : ℝ) ^ i - (L : ℝ) ^ (i - q) → (f : E3 → ℝ) z = 0) → (D.it L i q f : E3 → ℝ) y = 0
   | 0, _, y, h => h y (by simp)

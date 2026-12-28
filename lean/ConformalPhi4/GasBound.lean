@@ -1,4 +1,10 @@
-/- The polymer partition function. See `good`. -/
+/-
+硬核聚合物气体的对数（命题 15.5 的“末端”），不用团展开。
+
+活动度 `z_Y(s)` 沿直线取射流范数。`∑_{Y ∋ b} (2^D)^{|Y|} ‖z_Y‖ ≤ θ < 1/4` 时，逐块去掉的比值
+`Ξ_X / Ξ_{X ∖ b}` 与 1 之差的射流 `≤ θ`；给每个块一个复权 `λ_x`，对数对 `λ` 逐变量解析，于是
+Möbius 反演的每一项由逐变量 Schwarz 引理得到因子 `(2/ρ)^{|Y|}`。
+-/
 import ConformalPhi4.GasRec
 import ConformalPhi4.AltExp
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
@@ -14,6 +20,7 @@ namespace Jet
 
 variable {g : ℝ → ℂ} {t : ℝ}
 
+/-- 对数的射流。 -/
 lemma J_log_le (hg : D2at g t) {θ : ℝ} (hθ : θ ≤ 1 / 4) (h : J (fun s => g s - 1) t ≤ θ) :
     D2at (fun s => Complex.log (g s)) t ∧ J (fun s => Complex.log (g s)) t ≤ 2 * θ := by
   set u : ℝ → ℂ := fun s => g s - 1 with hu
@@ -80,7 +87,7 @@ section
 
 variable {ι : Type*} {T : ι → ι → Prop}
 
--- Partition polynomial at a scalar parameter.
+/-- `s` 处的 `Ξ_X`。 -/
 noncomputable def Xs (T : ι → ι → Prop) (z : Finset ι → ℝ → ℂ) (X : Finset ι) (s : ℝ) : ℂ :=
   Xi T (fun Y => z Y s) X
 
@@ -88,7 +95,7 @@ lemma Xs_d2 {z : Finset ι → ℝ → ℂ} (hz : ∀ Y, D2at (z Y) 0) (X : Fins
   unfold Xs Xi
   exact D2at.sum _ fun 𝒴 _ => D2at.prod _ fun Y _ => hz Y
 
--- Smallness criterion for the gas.
+/-- 收敛条件。 -/
 structure Hyp (T : ι → ι → Prop) (Λ : Finset ι) (D : ℕ) (z : Finset ι → ℝ → ℂ) (ζ : Finset ι → ℝ)
     (θ : ℝ) : Prop where
   refl : ∀ x, T x x
@@ -101,10 +108,11 @@ structure Hyp (T : ι → ι → Prop) (Λ : Finset ι) (D : ℕ) (z : Finset ι
 
 variable {Λ : Finset ι} {D : ℕ} {z : Finset ι → ℝ → ℂ} {ζ : Finset ι → ℝ} {θ : ℝ}
 
--- Ratio bound for removing one block.
+/-- 去掉一个块的比值。 -/
 def Good (T : ι → ι → Prop) (z : Finset ι → ℝ → ℂ) (θ : ℝ) (X : Finset ι) : Prop :=
   Xs T z X 0 ≠ 0 ∧ ∀ b ∈ X, J (fun s => Xs T z X s * (Xs T z (X.erase b) s)⁻¹ - 1) 0 ≤ θ
 
+/-- 去掉若干块的比值。 -/
 lemma good_ratio (h : Hyp T Λ D z ζ θ) (A : Finset ι) : ∀ X, A ⊆ X → (∀ X' ⊆ X, Good T z θ X') →
     J (fun s => Xs T z (X \ A) s * (Xs T z X s)⁻¹) 0 ≤ 2 ^ A.card := by
   induction A using Finset.induction_on with
@@ -140,6 +148,7 @@ lemma good_ratio (h : Hyp T Λ D z ζ θ) (A : Finset ι) : ∀ X, A ⊆ X → (
     refine (J_mul_le ((Xs_d2 h.d2 _).mul ((Xs_d2 h.d2 X').inv g3)) (hr.inv h2)).trans ?_
     exact mul_le_mul h1 h4 (J_nonneg _ _) (by positivity)
 
+/-- **比值的界。** -/
 theorem good (h : Hyp T Λ D z ζ θ) (X : Finset ι) : X ⊆ Λ → Good T z θ X := by
   induction X using Finset.strongInduction with
   | H X ih =>

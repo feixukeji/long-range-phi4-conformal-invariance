@@ -1,4 +1,3 @@
-/- Verification of the covariance and flow hypotheses. See `bare_wick_of_normalized_cd`. -/
 import ConformalPhi4.LinkLaw
 import ConformalPhi4.PremiseMollifier
 import ConformalPhi4.PremiseFourier
@@ -16,7 +15,6 @@ open CD FourCov
 private lemma norm_le_euclidean (x : E3) : ‖x‖ ≤ ‖(WithLp.toLp 2 x : R3)‖ :=
   (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 (fun i => PiLp.norm_apply_le (WithLp.toLp 2 x : R3) i)
 
--- Coordinate conversion from Euclidean space to the product space.
 private noncomputable def fromEuclidean (f : R3 → ℝ)
     (hf : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) f) : Sm :=
   ⟨fun x => f (WithLp.toLp 2 x), hf.comp (EuclideanSpace.equiv (Fin 3) ℝ).symm.contDiff⟩
@@ -44,6 +42,7 @@ private theorem normalized_bump (D : CD) (e : R3) (t : ℝ) (ht : 0 < t) :
     rfl
   exact ⟨D', rfl, rfl, rfl, by rw [hsch, noiseWeight_smul]⟩
 
+/-- 归一化胞腔数据及随场维数一致的核上界。 -/
 theorem exists_normalized_cd_uniform (ρ : Mollifier R3) :
     ∃ ℓ > 0, ∃ (r G : Sm) (Gmin Gmax : ℝ), Cs r ∧ Cs G ∧ 0 < Gmin ∧
       ∀ Δ ∈ Icc (7 / 10 : ℝ) (3 / 4), ∃ (D : CD) (t : ℝ),
@@ -115,6 +114,7 @@ theorem exists_normalized_cd_uniform (ρ : Mollifier R3) :
   · exact inv_anti₀ (Real.sqrt_pos.2 hM0) (Real.sqrt_le_sqrt hMhi)
   · exact inv_anti₀ (Real.sqrt_pos.2 hlo) (Real.sqrt_le_sqrt hloM)
 
+/-- 归一化胞腔数据，其中磨光后的 ρ 在整个 Δ 区间上固定。 -/
 theorem exists_normalized_cd (ρ : Mollifier R3) :
     ∃ ℓ > 0, ∃ (G : Sm) (Gmin Gmax : ℝ), Cs G ∧ 0 < Gmin ∧
       ∀ Δ ∈ Icc (7 / 10 : ℝ) (3 / 4), ∃ (D : CD) (t : ℝ),
@@ -189,6 +189,7 @@ theorem Ck_uniform {D : CD} {L : ℕ} (hL : 1 ≤ L) (l : List (Fin 3))
   exact mul_le_mul (pow_le_pow_left₀ (mul_nonneg (D.sρ_nonneg l) (CD.n1_nonneg _)) hab 2) h₁
     (by positivity) (sq_nonneg _)
 
+/-- 核 S 的平滑化表示，使用规范化的空间变量。 -/
 theorem shellKernel_eq (D : CD) (τ : ℝ) (z : E3) :
     (D.S τ : E3 → ℝ) z =
       τ ^ (-D.Δ - 2) * Cov141.sm volume D.ρ τ⁻¹ D.g (τ⁻¹ • z) := by
@@ -200,6 +201,7 @@ theorem shellKernel_eq (D : CD) (τ : ℝ) (z : E3) :
   filter_upwards with y
   rw [CD.gt, scl_apply, one_mul, smul_sub]
 
+/-- 白噪声内积的空间切片。τ 项留下 τ^(-2Δ-1)，空间项正是 Gk_eq 的自卷积。 -/
 theorem shellCovariance_slice (D : CD) {τ : ℝ} (hτ : 0 < τ) (x y : E3) :
     (∫ z : E3, (D.S τ : E3 → ℝ) (x - z) * (D.S τ : E3 → ℝ) (y - z)) =
       τ ^ (-(2 * D.Δ) - 1) *
@@ -226,6 +228,7 @@ theorem shellCovariance_slice (D : CD) {τ : ℝ} (hτ : 0 < τ) (x y : E3) :
   push_cast
   ring
 
+/-- 正尺度壳的规范坐标协方差，识别为 Cov141 的 Gk。 -/
 theorem normalized_shell_covariance (D : CD) {r L : ℝ} (hr : 0 < r) (hL : 1 ≤ L)
     (x y : E3) :
     r ^ (2 * D.Δ) *
@@ -311,6 +314,7 @@ theorem normalized_shell_covariance (D : CD) {r L : ℝ} (hr : 0 < r) (hL : 1 �
   rw [← he₁, ← he₂]
   ring
 
+/-- 第零层的规范坐标 Wick 方差，由归一化白噪声核在原点的平方积分给出。 -/
 theorem bare_wick_of_normalized_cd {D : CD} {ρ : Mollifier R3} {a ℓ : ℝ}
     (ha : 0 < a) (hℓ : 0 < ℓ) (hρ : RhoOf D ρ ℓ) (hR : Rad (D.g : E3 → ℝ))
     (hN : D.Nrm) :

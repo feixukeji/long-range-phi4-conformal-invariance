@@ -1,4 +1,6 @@
-/- Uniform estimates for the family of cutoffs. See `q4_exp`. -/
+/-
+归一化常数的下界（Jensen 不等式）：`ln (2/Z₀) ≤ C ρ₀³`。
+-/
 import ConformalPhi4.FamA
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -31,6 +33,7 @@ section
 
 variable {m : Md}
 
+/-- 线性泛函的四阶矩。 -/
 lemma X_four (w : CD.HW) : ∫⁻ u, ENNReal.ofReal (m.X w u ^ 4) ∂m.P ≤ ENNReal.ofReal (48 * Real.exp (‖w‖ ^ 2 / 2)) := by
   have hN := m.N_le w
   have h1 : ∀ᵐ u ∂m.P, ENNReal.ofReal (m.X w u ^ 4) ≤ ENNReal.ofReal 24 * ENNReal.ofReal (Real.exp (m.X w u)) + ENNReal.ofReal 24 * ENNReal.ofReal (Real.exp (m.X (-w) u)) := by
@@ -51,7 +54,7 @@ lemma X_four (w : CD.HW) : ∫⁻ u, ENNReal.ofReal (m.X w u ^ 4) ∂m.P ≤ ENN
   have h4 : Real.exp (m.N (-w) / 2) ≤ Real.exp (‖w‖ ^ 2 / 2) := Real.exp_le_exp.2 (by linarith)
   linarith
 
--- Fourth moment at one point.
+/-- 一点处的四阶矩。 -/
 noncomputable def c4g (s : SD) : ℝ := 48 * Real.exp (s.D.cK [] / 2)
 
 lemma c4g_pos (s : SD) : 0 < c4g s := by unfold c4g; positivity
@@ -67,7 +70,7 @@ lemma φ_four {x : E3} (hx : ‖x‖ < m.Rg) : ∫⁻ u, ENNReal.ofReal ((m.φ u
   have : Real.exp (‖m.s.D.kv [] x‖ ^ 2 / 2) ≤ Real.exp (m.s.D.cK [] / 2) := Real.exp_le_exp.2 (by linarith)
   linarith
 
--- Integral of the fourth power over a unit block.
+/-- 单位块上的四次积分。 -/
 noncomputable def q4 (x : Blk) (φ : Sm) : ℝ := ∫ y in FC.Cq 1 x, (φ : E3 → ℝ) y ^ 4
 
 lemma Cq1_eq (x : Blk) : FC.Cq 1 x = Set.pi univ fun k => Icc ((ctr 1 x k : ℝ) - 1 / 2) ((ctr 1 x k : ℝ) + 1 / 2) := by
@@ -75,6 +78,7 @@ lemma Cq1_eq (x : Blk) : FC.Cq 1 x = Set.pi univ fun k => Icc ((ctr 1 x k : ℝ)
   simp only [FC.Cq, Set.mem_ofPred_eq, Set.mem_pi, mem_univ, true_implies, mem_Icc, Nat.cast_one, one_pow]
   exact forall_congr' fun k => by rw [abs_le]; constructor <;> rintro ⟨h1, h2⟩ <;> constructor <;> linarith
 
+/-- 对空间积分。 -/
 lemma q4_exp {x : Blk} (hx : ∀ y ∈ FC.Cq 1 x, ‖y‖ < m.Rg) : ∫⁻ u, ENNReal.ofReal (q4 x (m.φ u)) ∂m.P ≤ ENNReal.ofReal (c4g m.s) := by
   have hS : MeasurableSet (FC.Cq 1 x) := by rw [Cq1_eq]; exact MeasurableSet.univ_pi fun _ => measurableSet_Icc
   have hcp : IsCompact (FC.Cq 1 x) := by rw [Cq1_eq]; exact isCompact_univ_pi fun _ => isCompact_Icc

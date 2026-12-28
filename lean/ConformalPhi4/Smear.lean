@@ -1,4 +1,6 @@
-/- Smoothing and differentiation. See `ofFun_apply`. -/
+/-
+磨光后的场 `x ↦ φ(τ_x f)`：对 `φ ∈ 𝒮'` 连续、多项式增长，对 `(φ, x)` 联合可测；[1] 的截断测度存在。
+-/
 import ConformalPhi4.FracGauss2
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -15,7 +17,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 namespace Smear
 
--- Translate a test function.
+/-- 平移 `(τ_a f)(y) = f(y - a)`。 -/
 noncomputable def tr (a : E) (f : 𝓢(E, ℝ)) : 𝓢(E, ℝ) := f.compSubConstCLM ℝ a
 
 lemma tr_apply (a : E) (f : 𝓢(E, ℝ)) (y : E) : tr a f y = f (y - a) := rfl
@@ -37,6 +39,7 @@ lemma pow_tri {y z : E} {a : ℝ} (ha : 0 ≤ a) (h : ‖y‖ ≤ ‖z‖ + a) {
     _ = (1 + a) ^ k * (1 + ‖z‖) ^ k := mul_pow _ _ _
     _ ≤ _ := mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (by linarith) hk) (by positivity)
 
+/-- 平移的半范数。 -/
 lemma tr_bd (m : ℕ) (a : E) (f : 𝓢(E, ℝ)) : P E m (tr a f) ≤ (1 + ‖a‖) ^ m * (2 ^ m * P E m f) := by
   refine P_le (by have := apply_nonneg (P E m) f; positivity) fun k hk n hn y => ?_
   rw [tr_coe, iteratedFDeriv_comp_sub]
@@ -45,6 +48,7 @@ lemma tr_bd (m : ℕ) (a : E) (f : 𝓢(E, ℝ)) : P E m (tr a f) ≤ (1 + ‖a�
     _ = (1 + ‖a‖) ^ m * ((1 + ‖y - a‖) ^ k * ‖iteratedFDeriv ℝ n f (y - a)‖) := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_left (P_one_add m f hk hn _) (by positivity)
 
+/-- 平移的连续性。 -/
 lemma tr_lip (m : ℕ) (a : E) (f : 𝓢(E, ℝ)) : P E m (tr a f - f) ≤ (1 + ‖a‖) ^ m * (2 ^ (m + 1) * P E (m + 1) f) * ‖a‖ := by
   have hP := apply_nonneg (P E (m + 1)) f
   refine P_le (by positivity) fun k hk n hn y => ?_
@@ -75,7 +79,7 @@ lemma tr_lip (m : ℕ) (a : E) (f : 𝓢(E, ℝ)) : P E m (tr a f - f) ≤ (1 + 
   refine h4.trans (le_of_eq ?_)
   rw [sub_sub_cancel_left, norm_neg]
 
--- Evaluation of the smoothed distribution.
+/-- 磨光后的场。 -/
 noncomputable def fv (f : 𝓢(E, ℝ)) (φ : Field E) (x : E) : ℝ := φ (tr x f)
 
 lemma tr_tr (a b : E) (f : 𝓢(E, ℝ)) : tr a (tr b f) = tr (b + a) f := by
@@ -97,23 +101,26 @@ lemma fv_cont (f : 𝓢(E, ℝ)) (φ : Field E) : Continuous (fv f φ) := by
   rw [sub_self, norm_zero, mul_zero, mul_zero] at h3
   exact squeeze_zero (fun _ => norm_nonneg _) h1 h3
 
+/-- 多项式增长。 -/
 lemma fv_bd (f : 𝓢(E, ℝ)) (φ : Field E) : ∃ (m : ℕ) (C : ℝ), 0 ≤ C ∧ ∀ x, |fv f φ x| ≤ C * (1 + ‖x‖) ^ m := by
   obtain ⟨m, N, hφ⟩ := exists_bd φ
   refine ⟨m, N * (2 ^ m * P E m f), by have := apply_nonneg (P E m) f; positivity, fun x => ?_⟩
   refine (hφ _).trans ((mul_le_mul_of_nonneg_left (tr_bd m x f) (Nat.cast_nonneg N)).trans (le_of_eq (by ring)))
 
+/-- 联合可测。 -/
 lemma fv_meas (f : 𝓢(E, ℝ)) : Measurable (Function.uncurry (fv f : Field E → E → ℝ)) := by
   have h1 : Measurable (Function.uncurry fun (x : E) (φ : Field E) => fv f φ x) :=
     measurable_uncurry_of_continuous_of_measurable (fun φ => fv_cont f φ) (fun x => (cont_ev (tr x f)).measurable)
   exact h1.comp measurable_swap
 
+/-- 到 `𝒮'` 的映射可测的判据。 -/
 lemma meas_Field {Ω : Type*} [MeasurableSpace Ω] {T : Ω → Field E} (h : ∀ f, Measurable fun ω => T ω f) : Measurable T := by
   have h1 : @Measurable Ω (Field E) _ (cyl E) T := measurable_comap_iff.2 (measurable_pi_lambda _ h)
   intro s hs
   have h2 : MeasurableSet[cyl E] s := borel_eq (E := E) ▸ hs
   exact h1 h2
 
--- Tempered distribution associated with a continuous function of polynomial growth.
+/-- 多项式增长的连续函数给出缓增分布。 -/
 noncomputable def ofFun (h : E → ℝ) (hc : Continuous h) (hb : ∃ (m : ℕ) (C : ℝ), 0 ≤ C ∧ ∀ x, |h x| ≤ C * (1 + ‖x‖) ^ m) : Field E :=
   have hd : ∃ (M : ℕ) (K : ℝ), 0 ≤ K ∧ ∀ (f : 𝓢(E, ℝ)), Integrable (fun x => h x * f x) ∧ |∫ x, h x * f x| ≤ K * P E M f := by
     obtain ⟨m, C, hC, hb⟩ := hb

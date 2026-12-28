@@ -1,4 +1,11 @@
-/- Local polynomial extraction. See `extraction`. -/
+/-
+抽取公式 [2, (3.14)–(3.21)]（文稿引理 9.2 的组合部分），有限环面，纯代数。
+
+  `𝒵[w, K] = 𝒵[w', ℰ(K, F)]`，`w = e^{-V}`，`w' = e^{-V'}`，`V' = V - V_F`。
+
+`F(X, Δ)` 以它的指数 `f X i = e^{F(X, Δ_i)}` 与逆 `fi X i = e^{-F(X, Δ_i)}` 的形式出现，所以结果对
+任意交换环成立。
+-/
 import ConformalPhi4.Polymer
 import ConformalPhi4.Cluster
 import Mathlib.Data.Finset.Sum
@@ -19,10 +26,10 @@ section
 
 variable {ι α R : Type*} [DecidableEq α] [CommRing R] {T : ι → ι → Prop}
 
--- Nonempty subsets allowed as activity supports.
+/-- 区域 `Λ` 中的聚合物（这里不要求连通）。 -/
 noncomputable def polys (Λ : Finset ι) : Finset (Finset ι) := Λ.powerset.filter Finset.Nonempty
 
--- Families of mutually separated supports.
+/-- 区域 `Λ` 中互不接触的聚合物族。 -/
 noncomputable def fams (T : ι → ι → Prop) (Λ : Finset ι) : Finset (Finset (Finset ι)) :=
   Λ.powerset.powerset.filter (Fam T)
 
@@ -35,14 +42,14 @@ lemma mem_fams {T : ι → ι → Prop} {Λ : Finset ι} {𝒴 : Finset (Finset 
   exact and_congr_left fun _ => ⟨fun h Y hY => mem_powerset.1 (h hY), fun h Y hY =>
     mem_powerset.2 (h Y hY)⟩
 
--- Polymer sum on the specified region.
+/-- 区域 `Λ` 的配分函数 `∑ e^{-V(Λ ∖ ⋃Y)} ∏ K(Y)`。 -/
 noncomputable def gasOn (T : ι → ι → Prop) (Λ : Finset ι) (v : ι → R) (A : Finset ι → R) : R :=
   ∑ 𝒴 ∈ fams T Λ, (∏ i ∈ Λ \ U 𝒴, v i) * ∏ Y ∈ 𝒴, A Y
 
--- Union of the supports in a family.
+/-- 对象族的支集之并。 -/
 noncomputable def supp (s : α → Finset ι) (𝒞 : Finset α) : Finset ι := 𝒞.biUnion s
 
--- Contact or equality of objects.
+/-- 对象之间的接触：相同，或支集接触。 -/
 def tch (T : ι → ι → Prop) (s : α → Finset ι) (a b : α) : Prop := a = b ∨ ¬ Apart T (s a) (s b)
 
 lemma apart_symm (hsymm : ∀ x y, T x y → T y x) {X Y : Finset ι} (h : Apart T X Y) :
@@ -70,11 +77,12 @@ lemma far_iff {s : α → Finset ι} {𝒜 ℬ : Finset α} :
     · exact disjoint_left.1 h1 ha hb
     · exact h (h2 a ha b hb)
 
--- Activity obtained by regrouping connected families.
+/-- 连通对象族按支集归并得到的聚合物活动度。 -/
 noncomputable def act (T : ι → ι → Prop) (s : α → Finset ι) (S : Finset α) (Φ : Finset α → R)
     (Y : Finset ι) : R :=
   ∑ 𝒜 ∈ (S.powerset.filter (Conn (tch T s))).filter (fun 𝒜 => supp s 𝒜 = Y), Φ 𝒜
 
+/-- **一般的重组公式。** -/
 theorem sum_eq_gas (hrefl : ∀ x, T x x) (hsymm : ∀ x y, T x y → T y x) (s : α → Finset ι)
     (S : Finset α) (hS : ∀ a ∈ S, (s a).Nonempty) {Λ : Finset ι} (hSΛ : ∀ a ∈ S, s a ⊆ Λ)
     {Φ : Finset α → R} (h0 : Φ ∅ = 1)
@@ -95,7 +103,7 @@ theorem sum_eq_gas (hrefl : ∀ x, T x x) (hsymm : ∀ x y, T x y → T y x) (s 
     obtain ⟨a, ha⟩ := h2.1
     obtain ⟨x, hx⟩ := hS a (mem_powerset.1 h1 ha)
     exact ⟨x, mem_biUnion.2 ⟨a, ha, hx⟩⟩
-
+  -- 族的条件用支集表达
   have hset : clusters (tch T s) S = B.powerset.filter (PW ok (supp s)) := by
     ext 𝒦
     simp only [mem_clusters, mem_filter, mem_powerset]
@@ -127,7 +135,7 @@ theorem sum_eq_gas (hrefl : ∀ x, T x x) (hsymm : ∀ x y, T x y → T y x) (s 
   rw [hset]
   simp only [hU]
   rw [sum_regroup B (supp s) ok hok' Φ (fun 𝒴 => h (U 𝒴))]
-
+  -- 与 `Fam` 比较
   refine sum_subset (fun 𝒴 h𝒴 => ?_) (fun 𝒴 h𝒴 hn => ?_)
   · obtain ⟨h1, h2⟩ := mem_filter.1 h𝒴
     refine mem_fams.2 ⟨fun Y hY => ?_, fun Y hY => ?_, fun Y hY Y' hY' hne' =>
@@ -145,6 +153,7 @@ theorem sum_eq_gas (hrefl : ∀ x, T x x) (hsymm : ∀ x y, T x y → T y x) (s 
     obtain ⟨h3, h4⟩ := mem_filter.1 h𝒜
     exact h4 ▸ mem_image_of_mem _ h3
 
+/-- 团展开的特例：`∏_{W ∈ S} (1 + J W)`。 -/
 theorem prod_one_add_eq (hrefl : ∀ x, T x x) (hsymm : ∀ x y, T x y → T y x)
     (S : Finset (Finset ι)) (hS : ∀ W ∈ S, W.Nonempty) {Λ : Finset ι} (hSΛ : ∀ W ∈ S, W ⊆ Λ)
     (J : Finset ι → R) :
@@ -155,7 +164,9 @@ theorem prod_one_add_eq (hrefl : ∀ x, T x x) (hsymm : ∀ x y, T x y → T y x
   simp only [one_mul] at h
   rw [← h, prod_one_add]
 
--- Product of block weights on a set.
+/-! ### 抽取公式 -/
+
+/-- `∏_{i ∈ X} v i`。 -/
 def wt (v : ι → R) (X : Finset ι) : R := ∏ i ∈ X, v i
 
 lemma wt_union (v : ι → R) {X Y : Finset ι} (h : Disjoint X Y) :
@@ -173,6 +184,7 @@ lemma apart_U {𝒱 : Finset (Finset ι)} {X : Finset ι} :
 lemma apart_mono {X X' Y Y' : Finset ι} (hX : X' ⊆ X) (hY : Y' ⊆ Y) (h : Apart T X Y) :
     Apart T X' Y' := fun x hx y hy => h x (hX hx) y (hY hy)
 
+/-- 把活动度 `A + w C` 展开。 -/
 lemma sum_fam_add (hrefl : ∀ x, T x x) (hsymm : ∀ x y, T x y → T y x) (w : ι → R)
     (Λ : Finset ι) (A C : Finset ι → R) :
     ∑ 𝒴 ∈ fams T Λ, wt w (Λ \ U 𝒴) * ∏ Y ∈ 𝒴, (A Y + wt w Y * C Y) =
@@ -245,23 +257,23 @@ lemma sum_fam_add (hrefl : ∀ x, T x x) (hsymm : ∀ x y, T x y → T y x) (w :
 
 variable (T)
 
--- Connected product of extraction differences.
+/-- `J(W) = e^{F(W)} - 1`，`e^{F(W)} = ∏_{Δ ⊂ W} f(W, Δ)`。 -/
 noncomputable def Jp (f : Finset ι → ι → R) (S : Finset (Finset ι)) (Y : Finset ι) : R :=
   act T id S (fun 𝒜 => ∏ W ∈ 𝒜, (wt (f W) W - 1)) Y
 
--- New weight of an uncovered block.
+/-- `w' = e^{-V'}`，`V'(Δ) = V(Δ) - ∑_{W ⊃ Δ} F(W, Δ)`。 -/
 noncomputable def newW (w : ι → R) (f : Finset ι → ι → R) (S : Finset (Finset ι)) (i : ι) : R :=
   w i * ∏ W ∈ S.filter (fun W => i ∈ W), f W i
 
--- Activity after subtracting the connected exponential.
+/-- `K̃ = K - e^{-V} (e^F - 1)^+`，[2] (3.21)。 -/
 noncomputable def Kt (w : ι → R) (K : Finset ι → R) (f : Finset ι → ι → R) (S : Finset (Finset ι))
     (Y : Finset ι) : R := K Y - wt w Y * Jp T f S Y
 
--- Compatibility of the retained polymers and crossing sets.
+/-- 一组 `({Y_k}, {Z_j})` 的条件：`Y_k` 互不接触，每个 `Z_j` 与 `⋃ Y_k` 接触。 -/
 def Valid (𝒞 : Finset (Finset ι ⊕ Finset ι)) : Prop :=
   PW (Apart T) id 𝒞.toLeft ∧ ∀ W ∈ 𝒞.toRight, ¬ Apart T (U 𝒞.toLeft) W
 
--- Contribution of one compatible extraction family.
+/-- [2] (3.19) 的求和项：`e^{-V'(W ∖ Y)} ∏ (e^{-F(Z_j, Z_j ∖ Y)} - 1) ∏ K̃(Y_k)`。 -/
 noncomputable def term (w : ι → R) (K : Finset ι → R) (f fi : Finset ι → ι → R)
     (S : Finset (Finset ι)) (𝒞 : Finset (Finset ι ⊕ Finset ι)) : R :=
   if Valid T 𝒞 then
@@ -269,13 +281,14 @@ noncomputable def term (w : ι → R) (K : Finset ι → R) (f fi : Finset ι �
       ∏ W ∈ 𝒞.toRight, (wt (fi W) (W \ U 𝒞.toLeft) - 1)
   else 0
 
--- Extracted polymer activity.
+/-- **`ℰ(K, F)`**，[2] (3.19)：对连通且并为 `Y` 的 `({Y_k}, {Z_j})` 求和。 -/
 noncomputable def extr (Λ : Finset ι) (w : ι → R) (K : Finset ι → R) (f fi : Finset ι → ι → R)
     (S : Finset (Finset ι)) (Y : Finset ι) : R :=
   act T (Sum.elim id id) ((polys Λ).disjSum S) (term T w K f fi S) Y
 
 variable {T}
 
+/-- 与 `X` 不接触的 `(e^F - 1)^+` 团之和。 -/
 lemma sum_Jp (hrefl : ∀ x, T x x) (hsymm : ∀ x y, T x y → T y x) (f : Finset ι → ι → R)
     {S : Finset (Finset ι)} (hS : ∀ W ∈ S, W.Nonempty) {Λ : Finset ι} (hSΛ : ∀ W ∈ S, W ⊆ Λ)
     (X : Finset ι) :
@@ -313,6 +326,7 @@ lemma sum_Jp (hrefl : ∀ x, T x x) (hsymm : ∀ x y, T x y → T y x) (f : Fins
     symm
     exact prod_eq_zero hV (by rw [key, if_neg hnV])
 
+/-- 权的代数：`e^{-V((Λ \ X))} ∏_{W 不接触 X} e^{F(W)} = e^{-V'((Λ \ X))} ∏_{W 接触 X} e^{-F(W, W ∖ X)}`。 -/
 lemma wt_newW (hrefl : ∀ x, T x x) (w : ι → R) {f fi : Finset ι → ι → R}
     (hf : ∀ W i, f W i * fi W i = 1) {S : Finset (Finset ι)} {Λ : Finset ι} (hSΛ : ∀ W ∈ S, W ⊆ Λ) (X : Finset ι) :
     wt w (Λ \ X) * ∏ W ∈ S.filter (Apart T X), wt (f W) W =
@@ -340,6 +354,7 @@ lemma wt_newW (hrefl : ∀ x, T x x) (w : ι → R) {f fi : Finset ι → ι →
   calc _ = wt w (Λ \ X) * (∏ W ∈ S.filter (Apart T X), wt (f W) W) * 1 := by ring
     _ = _ := by rw [← h3]; ring
 
+/-- `term` 在互不接触的并上可乘。 -/
 lemma term_union (hrefl : ∀ x, T x x) (hsymm : ∀ x y, T x y → T y x) (w : ι → R)
     (K : Finset ι → R) (f fi : Finset ι → ι → R) (S : Finset (Finset ι))
     (𝒜 ℬ : Finset (Finset ι ⊕ Finset ι)) (h : Far (tch T (Sum.elim id id)) 𝒜 ℬ) :
@@ -449,6 +464,7 @@ lemma term_union (hrefl : ∀ x, T x x) (hsymm : ∀ x y, T x y → T y x) (w : 
   rw [hR1, hR2]
   ring
 
+/-- 整个有限环面的配分函数是 `Λ = univ` 的情形。 -/
 lemma gas_empty [Fintype ι] (v : ι → R) (A : Finset ι → R) : gas T v A ∅ = gasOn T univ v A := by
   have h1 : ∀ 𝒴 : Finset (Finset ι), (Fam T 𝒴 ∧ ∀ Y ∈ 𝒴, Apart T ∅ Y) ↔ Fam T 𝒴 := fun 𝒴 =>
     ⟨fun h => h.1, fun h => ⟨h, fun Y _ x hx => absurd hx (notMem_empty x)⟩⟩
@@ -456,6 +472,8 @@ lemma gas_empty [Fintype ι] (v : ι → R) (A : Finset ι → R) : gas T v A �
     ext 𝒴; simp [mem_fams]
   simp only [gas, gasOn, h1, h2, empty_union, compl_eq_univ_sdiff]
 
+/-- **抽取公式** [2, (3.14)–(3.21)]：`𝒵[e^{-V}, K] = 𝒵[e^{-V'}, ℰ(K, F)]`。
+`S` 是 `F` 的支集（小集的有限集合），`f = e^F`，`fi = e^{-F}`。 -/
 theorem extraction (hrefl : ∀ x, T x x) (hsymm : ∀ x y, T x y → T y x) (w : ι → R)
     (K : Finset ι → R) {f fi : Finset ι → ι → R} (hf : ∀ W i, f W i * fi W i = 1)
     {S : Finset (Finset ι)} (hS : ∀ W ∈ S, W.Nonempty) {Λ : Finset ι} (hSΛ : ∀ W ∈ S, W ⊆ Λ) :
@@ -469,7 +487,7 @@ theorem extraction (hrefl : ∀ x, T x x) (hsymm : ∀ x y, T x y → T y x) (w 
     sum_congr rfl fun 𝒴 _ => by rw [prod_congr rfl fun Y _ => hK Y]
   rw [e1, sum_fam_add hrefl hsymm]
   simp only [sum_Jp hrefl hsymm f hS hSΛ]
-
+  -- 对象 `Y_k ⊕ Z_j` 上的求和
   set s : Finset ι ⊕ Finset ι → Finset ι := Sum.elim id id with hs
   have hne : ∀ a ∈ (polys Λ).disjSum S, (s a).Nonempty := by
     intro a ha
@@ -550,3 +568,4 @@ end
 end Extraction
 
 end ConformalPhi4
+

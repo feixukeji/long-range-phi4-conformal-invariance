@@ -1,6 +1,6 @@
-/- Insertion region in the renormalization group. See `scaled_integral`. -/
 import ConformalPhi4.BMSOrbitStability
 
+/-! 删去至多八个细块后的粗坐标区域及其体积。 -/
 open MeasureTheory Finset
 open scoped Pointwise ENNReal
 namespace ConformalPhi4.BMS

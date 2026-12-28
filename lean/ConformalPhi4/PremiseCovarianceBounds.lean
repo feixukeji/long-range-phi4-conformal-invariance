@@ -1,5 +1,6 @@
-/- Verification of the covariance and flow hypotheses. See `noiseGamma_origin_bound`. -/
 import ConformalPhi4.PremiseCovarianceModel
+
+/-! Positivity and range of the concrete fluctuation kernels. -/
 
 open Finset MeasureTheory ProbabilityTheory
 open scoped InnerProductSpace ContDiff
@@ -8,6 +9,7 @@ namespace ConformalPhi4.Flow.FC
 
 open Reveal
 
+/-- Each concrete shell is positive definite on finite collections of points. -/
 theorem noiseGamma_positive (D : CD) (P : CPar) {L : ℕ} (hL : Odd L) (h180 : 180 ≤ L) (i : ℕ)
     (S : Finset E3) (r : E3 → ℝ) : 0 ≤ ∑ x ∈ S, ∑ y ∈ S, r x * r y * noiseGamma D L i (x - y) := by
   let μ := (Nz D P hL h180 i).P
@@ -43,6 +45,7 @@ theorem euclideanLength_le_sup (x : E3) : BMS.euclideanLength x ≤ (7 / 4 : ℝ
   rw [EuclideanSpace.norm_eq, Real.sq_sqrt h0]
   nlinarith [sq_nonneg ‖x‖]
 
+/-- C1 range bound in the Euclidean coordinates of the BMS interface. -/
 theorem noiseGamma_euclidean_support (D : CD) {L : ℕ} (hL : 3 ≤ L) (i : ℕ) {z : E3}
     (hz : (L : ℝ) ≤ BMS.euclideanLength z) : noiseGamma D L i z = 0 := by
   let r := (L : ℝ) ^ i
@@ -74,6 +77,7 @@ theorem noiseGamma_euclidean_support (D : CD) {L : ℕ} (hL : 3 ≤ L) (i : ℕ)
       linarith
     _ = _ := integral_zero ℝ ℝ
 
+/-- The covariance with the origin only uses the origin's finite family of cells. -/
 theorem noiseGamma_eq_kernelSum (D : CD) (P : CPar) {L : ℕ} (hL : Odd L) (h180 : 180 ≤ L) (i : ℕ) (z : E3) :
     let A := (Nz D P hL h180 i).nr (pointBlock i 0)
     let r := (L : ℝ) ^ i
@@ -95,16 +99,18 @@ theorem noiseGamma_eq_kernelSum (D : CD) (P : CPar) {L : ℕ} (hL : Odd L) (h180
       exact Filter.Eventually.of_forall fun y => mul_comm _ _
     _ = _ := congrArg (r ^ (2 * D.Δ) * ·) h.symm
 
+/-- Pairing with the cells at the origin gives a smooth representative of the whole shell. -/
 theorem noiseGamma_contDiff (D : CD) (P : CPar) {L : ℕ} (hL : Odd L) (h180 : 180 ≤ L) (i : ℕ) :
     ContDiff ℝ ∞ (noiseGamma D L i) := by
   rw [funext (noiseGamma_eq_kernelSum D P hL h180 i)]
   refine contDiff_const.mul (ContDiff.sum fun a _ => ?_)
   exact contDiff_const.inner ℝ ((D.ker hL.pos ⟨i, a⟩).smo.comp (contDiff_const_smul _))
 
--- Smoothed shell covariance in the variables of the flow.
+/-- The concrete shell as a smooth function. -/
 noncomputable def noiseGammaSmooth (D : CD) (P : CPar) {L : ℕ} (hL : Odd L) (h180 : 180 ≤ L) (i : ℕ) : Sm :=
   ⟨noiseGamma D L i, noiseGamma_contDiff D P hL h180 i⟩
 
+/-- The derivative of the normalized shell can be taken on its translated kernel. -/
 theorem pw_noiseGammaSmooth (D : CD) (P : CPar) {L : ℕ} (hL : Odd L) (h180 : 180 ≤ L)
     (i : ℕ) (l : List (Fin 3)) (z : E3) :
     let r := (L : ℝ) ^ i
@@ -137,6 +143,7 @@ theorem pw_noiseGammaSmooth (D : CD) (P : CPar) {L : ℕ} (hL : Odd L) (h180 : 1
   simp only [smul_zero, zero_sub] at h
   simpa only [K, r] using congrArg ((r ^ (2 * D.Δ) * r ^ l.length) * ·) h
 
+/-- C3 at the origin, with a constant independent of the layer and scale ratio. -/
 theorem noiseGamma_origin_bound (D : CD) {L : ℕ} (hL : 1 ≤ L) (i : ℕ) :
     noiseGamma D L i 0 ≤ D.cK [] + D.cS [] ^ 2 := by
   have hLp : (0 : ℝ) < L := by exact_mod_cast (by omega : 0 < L)

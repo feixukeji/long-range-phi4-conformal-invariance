@@ -1,4 +1,11 @@
-/- The comparison measure in the entropy bound. See `Ok.sum_lev`. -/
+/-
+引理 15.9(b) 的估计，第一部分：各个源与余项的逐点界。
+
+* `Fc_bdd`、`Gc_bdd`：`|∂^l F_c| ≤ 3 (L^{i+1}/w) ω_c u^{-Δ} (2/u)^{|l|}`；
+* `Rc_bdd`：余项 `it (F_c)` 再乘 `K^m L^{-2m}`；
+* `FQ_bdd`、`RQ_bdd`：最粗的场的源；
+* `Sq`、`Sq_infl`、`cnt_Sq`：支集，碰到一点的胞腔每层 `≤ L³` 个。
+-/
 import ConformalPhi4.Compet2
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -14,10 +21,10 @@ namespace FC
 
 open Tiling ConformalPhi4.Lattice Reveal Reveal.Alg CD
 
--- Closed spatial cube of a block.
+/-- `Q` 的闭方体。 -/
 def Cq (L : ℕ) (Q : Blk) : Set E3 := {x | ∀ k, |x k - ctr L Q k| ≤ (L : ℝ) ^ Q.lev / 2}
 
--- Support bound for a localized error and its corrections.
+/-- 层 `i` 的源与它的余项的支集。 -/
 def Sq (L : ℕ) (c : Blk) : Set E3 := {x | ∀ k, |x k - ctr L c k| ≤ Rc L c.lev + (L : ℝ) ^ c.lev}
 
 lemma closed_box (z : Fin 3 → ℝ) (d : ℝ) : IsClosed {x : E3 | ∀ k, |x k - z k| ≤ d} := by
@@ -37,11 +44,13 @@ lemma pw_one1 : ∀ (l : List (Fin 3)) (ν : Fin 3), pw (ν :: l) one1 = 0 := by
     intro ν
     rw [← List.cons_append, pw_append, show pw [ν'] one1 = pd ν' one1 from rfl, hpd, map_zero]
 
+/-- 截断函数在距离 `d` 内的变化。 -/
 lemma osc {a : Sm} {lam : ℝ} (h : Bdd univ 1 1 lam a) (x y : E3) : |(a : E3 → ℝ) y - (a : E3 → ℝ) x| ≤ 3 * lam * ‖y - x‖ := by
   refine lip_pd a (fun ν z => ?_) x y
   have := h [ν] (by simp) z (mem_univ _)
   simpa using this
 
+/-- 差 `a(z) - a` 在 `z` 的 `d` 邻域中的几何型的界。 -/
 lemma osc_bdd {a : Sm} {w u d : ℝ} {n : ℕ} (hw : 0 < w) (hu : 0 < u) (huw : u ≤ w) (hud : u ≤ d) (hn : 1 ≤ n) (h : Bdd univ n 1 w⁻¹ a) (z : E3) {U : Set E3}
     (hU : ∀ x ∈ U, ‖x - z‖ ≤ d) : Bdd U n (3 * (d / w)) u⁻¹ ((a : E3 → ℝ) z • one1 - a) := fun l hl x hx => by
   rcases l with _ | ⟨ν, l⟩
@@ -75,7 +84,7 @@ variable {A : Alg} {T : A.Sta} (X : Cpt A T)
 open Classical in
 section
 
--- Hypotheses for the field comparison estimates.
+/-- 估计用到的条件。 -/
 structure Ok (N : ℕ) (w ϱ Ce : ℝ) (bQ : Blk → ℝ) : Prop where
   Δ1 : 7 / 10 ≤ X.D.Δ
   LK : (2 * X.D.Kρ) ^ 5 ≤ A.L
@@ -99,6 +108,7 @@ include O
 
 lemma Ok.w0 : 0 < w := lt_of_lt_of_le (by have := Lpos (A := A); positivity) O.w1
 
+/-- `K ≤ L^{1/5}/2`。 -/
 lemma Ok.K_le : X.D.Kρ ≤ (A.L : ℝ) ^ (1 / 5 : ℝ) / 2 := by
   have hK := X.D.Kρ_ge
   have h1 := Real.rpow_le_rpow (by positivity) O.LK (by norm_num : (0 : ℝ) ≤ 1 / 5)
@@ -108,7 +118,7 @@ lemma Ok.K_le : X.D.Kρ ≤ (A.L : ℝ) ^ (1 / 5 : ℝ) / 2 := by
   linarith
 
 omit O in
-
+/-- 块的中心到 `Bc` 中的点的距离。 -/
 lemma Bc_ct {c : Blk} {x : E3} (hx : x ∈ Bc A.L c) : ‖x - ct A.L c‖ ≤ (A.L : ℝ) ^ (c.lev + 1) := by
   have h1 := Bc_iff.1 hx
   have h2 := Rc2 (A := A) c.lev
@@ -117,6 +127,7 @@ lemma Bc_ct {c : Blk} {x : E3} (hx : x ∈ Bc A.L c) : ‖x - ct A.L c‖ ≤ (A
   rw [Pi.sub_apply, Real.norm_eq_abs]
   exact (h1 k).trans (by linarith)
 
+/-- `(a_c - a) I_c ξ` 的界。 -/
 lemma Ok.src {a : Sm} (ha : Bdd univ (N + 2) 1 w⁻¹ a) {c : Blk} (hc : c ∈ A.Cl) (ξ : Xc) :
     Bdd univ (N + 2) (3 * ((A.L : ℝ) ^ (c.lev + 1) / w) * (uu A.L c ^ (-X.D.Δ) * X.D.om A.L (N + 2) c ξ)) (2 * (uu A.L c)⁻¹)
       (ml ((a : E3 → ℝ) (ct A.L c) • one1 - a) (X.D.Ic A.L c ξ)) := by
@@ -134,6 +145,7 @@ lemma Ok.src {a : Sm} (ha : Bdd univ (N + 2) 1 w⁻¹ a) {c : Blk} (hc : c ∈ A
   show _ * (X.D.Ic A.L c ξ : E3 → ℝ) x = 0
   rw [X.D.Ic_supp A.odd.pos c ξ hx, mul_zero]
 
+/-- 余项的几何因子，`m ≤ i - 1`。 -/
 lemma Ok.res {i m : ℕ} (hm : m ≤ i - 1) {B u s : ℝ} (hu : u = (A.L : ℝ) ^ i) (hs : 1 ≤ s) (hB : 0 ≤ B) {f : Sm} (hf : Bdd univ (N + 2) B (2 * u⁻¹ * s) f) :
     Bdd univ N (36 * n1 X.D.ρ * s ^ 2 * (X.D.Kρ ^ m * ((A.L : ℝ) ^ m)⁻¹ ^ 2) * B) (2 * u⁻¹ * s) (X.D.it A.L i m f) := by
   have hL := Lpos (A := A)
@@ -156,6 +168,7 @@ lemma Ok.res {i m : ℕ} (hm : m ≤ i - 1) {B u s : ℝ} (hu : u = (A.L : ℝ) 
     calc _ = 36 * n1 X.D.ρ * s ^ 2 * (X.D.Kρ ^ q * ((A.L : ℝ) ^ (q + 1))⁻¹ ^ 2) * B := by ring
       _ ≤ _ := by gcongr
 
+/-- 胞腔的余项。 -/
 lemma Ok.Rc_bdd {c : A.C} (y : Yc) : Bdd univ N (36 * n1 X.D.ρ * (X.D.Kρ ^ mc c y * ((A.L : ℝ) ^ mc c y)⁻¹ ^ 2) *
     (3 * ((A.L : ℝ) ^ (c.1.lev + 1) / w) * (uu A.L c.1 ^ (-X.D.Δ) * X.D.om A.L (N + 2) c.1 y.1))) (2 * (uu A.L c.1)⁻¹)
       (X.D.it A.L c.1.lev (mc c y) (X.Fc c.1 y.1)) := by
@@ -167,6 +180,7 @@ lemma Ok.Rc_bdd {c : A.C} (y : Yc) : Bdd univ N (36 * n1 X.D.ρ * (X.D.Kρ ^ mc 
   have := O.res (m := mc c y) (min_le_right _ _) rfl (le_refl (1 : ℝ)) (by positivity) h1
   simpa only [mul_one, one_pow] using this
 
+/-- 最粗的场的源。 -/
 lemma Ok.FQ_bdd {Q : Blk} (hQ : Q ∈ T.Cs) : Bdd univ (N + 2) (2 * Ce * (((A.L : ℝ) ^ A.J) ^ (-X.D.Δ) * bQ Q)) (2 * ((A.L : ℝ) ^ (A.J + 1))⁻¹ * (2 * A.L)) (X.FQ Q) := by
   have hL := Lpos (A := A)
   have hL1 := L180 (A := A)
@@ -196,12 +210,15 @@ lemma Ok.FQ_bdd {Q : Blk} (hQ : Q ∈ T.Cs) : Bdd univ (N + 2) (2 * Ce * (((A.L 
     have : 0 ≤ ((A.L : ℝ) ^ A.J)⁻¹ := by positivity
     linarith
 
+/-- 最粗的场的余项。 -/
 lemma Ok.RQ_bdd {Q : Blk} (hQ : Q ∈ T.Cs) : Bdd univ N (36 * n1 X.D.ρ * (2 * A.L) ^ 2 * (X.D.Kρ ^ mQ T Q * ((A.L : ℝ) ^ mQ T Q)⁻¹ ^ 2) *
     (2 * Ce * (((A.L : ℝ) ^ A.J) ^ (-X.D.Δ) * bQ Q))) (2 * ((A.L : ℝ) ^ (A.J + 1))⁻¹ * (2 * A.L)) (X.D.it A.L (A.J + 1) (mQ T Q) (X.FQ Q)) := by
   have hL := L180 (A := A)
   have hb := O.bQ0 Q
   have hC := O.Ce1
   exact O.res (min_le_right _ _) rfl (by linarith) (by positivity) (O.FQ_bdd hQ)
+
+/-! ### 支集与计数 -/
 
 omit O in
 lemma Bc_Sq (c : Blk) : Bc A.L c ⊆ Sq A.L c := fun x hx k => by
@@ -239,11 +256,13 @@ lemma RQ_supp {Q : Blk} {x : E3} (hx : ¬ ∀ k, |x k - ctr A.L Q k| ≤ (A.L : 
   rw [Pi.sub_apply, Real.norm_eq_abs, abs_sub_comm] at h4
   exact (abs_sub_le _ (z k) _).trans (by linarith)
 
+/-- `Sq c ⊆` 边长 `(2r+1) L^i` 的方体。 -/
 lemma Ok.Sq_r (c : Blk) : Rc A.L c.lev + (A.L : ℝ) ^ c.lev ≤ (A.r + 1 / 2) * (A.L : ℝ) ^ c.lev := by
   have h1 : (A.L : ℝ) + 8 ≤ 4 * A.r := by exact_mod_cast O.r1
   have h2 : (1 : ℝ) ≤ (A.L : ℝ) ^ c.lev := one_le_pow₀ (by have := L180 (A := A); linarith)
   unfold Rc; rw [pow_succ]; nlinarith
 
+/-- 碰到 `Q` 的胞腔影响 `Q`。 -/
 lemma Ok.Sq_infl {c Q : Blk} {x : E3} (h : x ∈ Sq A.L c) (hx : x ∈ Cq A.L Q) : A.Infl c Q := fun k => by
   have h1 := (h k).trans (O.Sq_r c)
   have h2 := hx k
@@ -255,6 +274,7 @@ lemma Ok.Sq_infl {c Q : Blk} {x : E3} (h : x ∈ Sq A.L c) (hx : x ∈ Cq A.L Q)
     rw [e1, e2]; linarith
   exact_mod_cast h4
 
+/-- 每层碰到一点的胞腔 `≤ L³` 个。 -/
 lemma Ok.cnt_Sq (E : Finset A.C) (i : ℕ) (x : E3) : (((E.filter fun c => c.1.lev = i ∧ x ∈ Sq A.L c.1).card : ℕ) : ℝ) ≤ (A.L : ℝ) ^ 3 := by
   have hL := Lpos (A := A)
   have hq : (0 : ℝ) < (A.L : ℝ) ^ i := by positivity
@@ -275,6 +295,7 @@ lemma Ok.cnt_Sq (E : Finset A.C) (i : ℕ) (x : E3) : (((E.filter fun c => c.1.l
   have e : 2 * ((A.r + 1 / 2) * (A.L : ℝ) ^ i) / (A.L : ℝ) ^ i = 2 * A.r + 1 := by field_simp
   rw [e]; linarith
 
+/-- 逐层求和。 -/
 lemma Ok.sum_lev (E : Finset A.C) (x : E3) (f : A.C → ℝ) (M : ℕ → ℝ) (h0 : ∀ i, 0 ≤ M i) (h1 : ∀ c ∈ E, x ∉ Sq A.L c.1 → f c = 0)
     (h2 : ∀ c ∈ E, x ∈ Sq A.L c.1 → |f c| ≤ M c.1.lev) : |∑ c ∈ E, f c| ≤ (A.L : ℝ) ^ 3 * ∑ i ∈ Finset.range (A.J + 1), M i := by
   have h3 : ∑ c ∈ E, f c = ∑ i ∈ Finset.range (A.J + 1), ∑ c ∈ E.filter fun c => c.1.lev = i ∧ x ∈ Sq A.L c.1, f c := by

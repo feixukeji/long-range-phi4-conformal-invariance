@@ -1,5 +1,6 @@
-/- Regulator scale in the renormalization group. See `regulator_shrink_b0`. -/
 import ConformalPhi4.BMSEstimates
+
+/-! B1 的粗块重标度，包含由细块占据的子区域。 -/
 
 open Set Finset MeasureTheory Filter Classical
 open scoped Pointwise InnerProductSpace
@@ -25,7 +26,7 @@ private theorem shrink_norm_sq {L : ℕ} (hL : Odd L) (x : Blk) (u : BlockL2 (up
       rw [Measure.setIntegral_comp_smul_of_pos (volume : Measure E3) (fun y => u y ^ 2) _ (inv_pos.2 hpos)]
       simp [Module.finrank_fintype_fun_eq_card]
 
--- Image of the occupied fine region in coarse units.
+/-- 细块占据的子区域在粗坐标中的像。 -/
 def scaledRegion (L : ℕ) (X : Finset Blk) : Set E3 := ⋃ x ∈ X, (L : ℝ)⁻¹ • cb x
 
 private theorem scaled_fiber {L : ℕ} (hL : Odd L) {X Z : Finset Blk} {i : ℕ}
@@ -94,6 +95,7 @@ private theorem order_pos_of_ne_zero {a : MultiIndex} (ha : a ≠ 0) : 0 < order
   · exact h1
   · exact h2
 
+/-- B1 重标度的能量界。目标积分只取细块在粗坐标中覆盖的区域。 -/
 theorem gradientEnergy_shrink {L : ℕ} (hL : Odd L) {X Z : Finset Blk} {i j σ : ℕ}
     (hσ : 2 ≤ σ) (hXZ : ∀ x ∈ X, up (L := L) x ∈ Z) (hX : ∀ x ∈ X, x.lev = j)
     (hZ : ∀ z ∈ Z, z.lev = i) (d : ℝ) (φ : Field σ hσ Z) :
@@ -136,6 +138,7 @@ theorem gradientEnergy_shrink {L : ℕ} (hL : Odd L) {X Z : Finset Blk} {i j σ 
       · simp [ha]
       simpa only [if_neg ha] using scaled_integrals hL hXZ hX hZ φ a
 
+/-- B1 的确定性粗块重标度。标量条件可由 L 充分大取得。 -/
 theorem regulator_shrink {L : ℕ} (hL : Odd L) {X Z : Finset Blk} {i j σ : ℕ}
     (hσ : 2 ≤ σ) (hXZ : ∀ x ∈ X, up (L := L) x ∈ Z) (hX : ∀ x ∈ X, x.lev = j)
     (hZ : ∀ z ∈ Z, z.lev = i) (d κ : ℝ) (hκ : 0 ≤ κ)
@@ -155,6 +158,7 @@ theorem regulator_shrink {L : ℕ} (hL : Odd L) {X Z : Finset Blk} {i j σ : ℕ
   rw [← mul_assoc]
   exact mul_le_mul_of_nonneg_right hk h
 
+/-- B1 的物理场维数使重标度系数至多为一。 -/
 theorem regulator_shrink_b0 {L : ℕ} (hL : Odd L) (hlarge : 32 ≤ L)
     {ε : ℝ} (hε : ε ≤ 1 / 5) {X Z : Finset Blk} {i j σ : ℕ}
     (hσ : 2 ≤ σ) (hXZ : ∀ x ∈ X, up (L := L) x ∈ Z) (hX : ∀ x ∈ X, x.lev = j)

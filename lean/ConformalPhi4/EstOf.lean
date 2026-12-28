@@ -1,4 +1,6 @@
-/- Bounds for the block expansion. See `bdry`. -/
+/-
+一步中全部单项估计 `Step.Est`，由 `Bulk.Est`（附录 B）推出。体的一步与可变尺度的一步都用它。
+-/
 import ConformalPhi4.BulkFlow
 
 open Finset MeasureTheory ProbabilityTheory Filter Topology
@@ -45,6 +47,7 @@ lemma XD.nice_vL (h : XD (L := L) Λ Um q) {l : Blk} (hl : l ∈ Um.image q) :
   have h1 := nice_up (B.nice_Vt x)
   rwa [(h.up_of hl hx).2] at h1
 
+/-- 含 `l` 的、实际用到的小集。 -/
 lemma XD.filter_eq (h : XD (L := L) Λ Um q) (l : Blk) :
     (sm L l).filter (fun W => W ∈ SmA L (Um.image q)) =
       (SmA L (Um.image q)).filter fun W => l ∈ W := by
@@ -66,6 +69,7 @@ lemma XD.newW_eq (h : XD (L := L) Λ Um q) {l : Blk} (hl : l ∈ Um.image q) (φ
   refine sum_congr rfl fun W _ => ?_
   split_ifs <;> simp
 
+/-- 对一个小集的求和。 -/
 lemma XD.sel (h : XD (L := L) Λ Um q) {W : Finset Blk} (hW : W ∈ SmA L (Um.image q)) (A : Finset Blk)
     (σ : ℂ) (g : Finset Blk → Blk → ℂ) :
     ∑ l ∈ A, ∑ W' ∈ sm L l, (if W' = W then σ else 0) * g W' l = σ * ∑ l ∈ W ∩ A, g W l := by
@@ -96,7 +100,7 @@ lemma par_one {α : Type*} [DecidableEq α] (𝒜 : Finset α) {R' : ℝ} (hR' :
   · push Not at h
     rw [sum_eq_zero fun a ha => by rw [h a ha, mul_zero], norm_zero]; exact hR'
 
--- Size bound for a crossing factor obtained by Cauchy integration.
+/-- 抽取因子的大小。 -/
 noncomputable def ρR (R : ℝ) : ℝ := 7 * 4 ^ 8 * (2 / (R - 1))
 
 lemma pow_bound {R : ℝ} (hR : 2 < R) {n m : ℕ} (hn : 1 ≤ n) (hm : m ≤ 8 * n) :
@@ -199,6 +203,7 @@ theorem extrNeg (hE : B.Est κ₀ cP R) (h : XD (L := L) Λ Um q) (hR : 2 < R)
         rw [← h1, ← h2]) z hz k
     linarith
 
+/-- 真空能与耦合的递推。 -/
 lemma cst_vn {l : Blk} (hl : 1 ≤ l.lev) {Nw : Finset Blk} (hN : l ∈ Nw) (φ : 𝔽) :
     B.cst Nw l * B.vn Nw Vo φ l =
       Real.exp (-∑ x ∈ kids L {l}, B.Vt x φ + ∑ W ∈ sm L l, B.Fn W l φ) := by

@@ -1,4 +1,10 @@
-/- Block tilings and their parent maps. See `geom`. -/
+/-
+可变尺度的铺砌（§15.3 的水平族，§15.4 的 `𝒯_i`）。
+
+块是 `(j, a)`：以 `L^j a` 为中心、边长 `L^j` 的闭方体，`L` 为奇数。`Ω_j` 是有限个 `L^j`-块的集合
+（记它们的位置）。分离条件 (15.4) 写成：`Ω_{j+1}` 的块周围 `10 L` 个 `L^j`-块以内都属于 `Ω_j`。
+（`Ω_0` 是包含一切有关的块的有限箱子，在文稿中是 `ℝ³`。）
+-/
 import ConformalPhi4.NumStep
 import ConformalPhi4.Gain
 import ConformalPhi4.Lattice
@@ -13,10 +19,11 @@ namespace Tiling
 
 open Step ConformalPhi4.Lattice Cluster
 
+/-- 块 `(j, a)`。 -/
 @[ext] structure Blk where
-
+  /-- 层 -/
   lev : ℕ
-
+  /-- 位置 -/
   pos : Fin 3 → ℤ
 
 open Classical in
@@ -24,16 +31,16 @@ section
 
 variable (L : ℕ)
 
--- Physical side length of a block.
+/-- 边长。 -/
 def side (x : Blk) : ℤ := (L : ℤ) ^ x.lev
 
--- Center in physical coordinates.
+/-- 中心。 -/
 def ctr (x : Blk) (i : Fin 3) : ℤ := (L : ℤ) ^ x.lev * x.pos i
 
--- Contact of the two closed cubes.
+/-- 两个闭方体相交。 -/
 def Tch (x y : Blk) : Prop := ∀ i, 2 * |ctr L x i - ctr L y i| ≤ side L x + side L y
 
--- Containment of one block in another.
+/-- `x ⊆ y`（作为方体）。 -/
 def Sub (x y : Blk) : Prop := ∀ i, 2 * |ctr L x i - ctr L y i| ≤ side L y - side L x
 
 variable {L}
@@ -56,6 +63,7 @@ lemma tch_mono {x y x' y' : Blk} (hx : Sub L x x') (hy : Sub L y y') (h : Tch L 
   rw [abs_sub_comm (ctr L x' i) (ctr L x i)] at h4
   linarith
 
+/-- 同一层的块：接触就是位置相差不超过 1。 -/
 lemma tch_same (hL : 0 < L) (j : ℕ) (a b : Fin 3 → ℤ) : Tch L ⟨j, a⟩ ⟨j, b⟩ ↔ Touch a b := by
   have hp : (0 : ℤ) < (L : ℤ) ^ j := by positivity
   refine forall_congr' fun i => ?_
@@ -65,7 +73,7 @@ lemma tch_same (hL : 0 < L) (j : ℕ) (a b : Fin 3 → ℤ) : Tch L ⟨j, a⟩ �
   · intro h; by_contra hc; push Not at hc; nlinarith
   · intro h; nlinarith
 
--- Ancestor in the next layer.
+/-- 上一层的块。 -/
 def up (x : Blk) : Blk := ⟨x.lev + 1, par L x.pos⟩
 
 lemma par_bound (hL : Odd L) (n : ℤ) : 2 * |n - L * ((n + (L : ℤ) / 2) / L)| ≤ L - 1 := by
@@ -88,7 +96,7 @@ lemma sub_up (hL : Odd L) (x : Blk) : Sub L x (up (L := L) x) := fun i => by
   rw [h1, abs_mul, abs_of_pos hp, pow_succ]
   nlinarith
 
--- Buffered nested active regions.
+/-- 水平族：`Ω_{j+1}` 的块周围 `10 L` 以内的 `L^j`-块都在 `Ω_j` 中（即 (15.4)）。 -/
 structure Levels (L : ℕ) (Om : ℕ → Finset (Fin 3 → ℤ)) : Prop where
   odd : Odd L
   large : 180 ≤ L
@@ -96,21 +104,21 @@ structure Levels (L : ℕ) (Om : ℕ → Finset (Fin 3 → ℤ)) : Prop where
 
 variable {Om : ℕ → Finset (Fin 3 → ℤ)}
 
--- Earlier blocks excluded from the next merge.
+/-- 冻结块：第 `j < i` 层，不含于 `Ω_{j+1}`。 -/
 noncomputable def fz (L : ℕ) (Om : ℕ → Finset (Fin 3 → ℤ)) (i : ℕ) : Finset Blk :=
   (range i).biUnion fun j => ((Om j).filter fun a => par L a ∉ Om (j + 1)).image (Blk.mk j)
 
--- Blocks active at the current layer.
+/-- 活跃块。 -/
 noncomputable def act (Om : ℕ → Finset (Fin 3 → ℤ)) (i : ℕ) : Finset Blk := (Om i).image (Blk.mk i)
 
--- Tiling by the active and previously frozen blocks.
+/-- 铺砌 `𝒯_i`。 -/
 noncomputable def tl (L : ℕ) (Om : ℕ → Finset (Fin 3 → ℤ)) (i : ℕ) : Finset Blk := fz L Om i ∪ act Om i
 
--- Current blocks selected to merge into parents.
+/-- 要并成 `L`-块的块。 -/
 noncomputable def mg (L : ℕ) (Om : ℕ → Finset (Fin 3 → ℤ)) (i : ℕ) : Finset Blk :=
   ((Om i).filter fun a => par L a ∈ Om (i + 1)).image (Blk.mk i)
 
--- Map taking a block to its new support.
+/-- 第 `i` 步的闭包映射。 -/
 noncomputable def cls (L : ℕ) (Om : ℕ → Finset (Fin 3 → ℤ)) (i : ℕ) (x : Blk) : Blk :=
   if x.lev = i ∧ par L x.pos ∈ Om (i + 1) then up (L := L) x else x
 
@@ -149,6 +157,7 @@ lemma cls_not_mg {i : ℕ} {x : Blk} (hx : x ∈ tl L Om i) (hn : x ∉ mg L Om 
   · exact absurd (mem_fz.1 h).1 (by omega)
   · exact hn (mem_mg.2 ⟨h1, (mem_act.1 h).2, h2⟩)
 
+/-- `Ω_{j+1}` 的块的子块都在 `Ω_j` 中。 -/
 lemma Levels.child (h : Levels L Om) {j : ℕ} {b : Fin 3 → ℤ} (hb : par L b ∈ Om (j + 1)) :
     b ∈ Om j := by
   refine h.nest j _ hb b fun i => ?_
@@ -158,6 +167,7 @@ lemma Levels.child (h : Levels L Om) {j : ℕ} {b : Fin 3 → ℤ} (hb : par L b
   have h4 : (180 : ℤ) ≤ L := by exact_mod_cast h3
   rw [h2]; linarith
 
+/-- `L`-块的中心子块。 -/
 lemma par_mul (hL : 0 < L) (a : Fin 3 → ℤ) : par L (fun i => L * a i) = a := by
   funext i
   have hLp : (0 : ℤ) < L := by exact_mod_cast hL
@@ -182,6 +192,7 @@ lemma image_mg (h : Levels L Om) (i : ℕ) : (mg L Om i).image (cls L Om i) = ac
     rw [cls_mg hy]
     exact Blk.ext h1.symm hp
 
+/-- 下一步的铺砌。 -/
 lemma image_tl (h : Levels L Om) (i : ℕ) : (tl L Om i).image (cls L Om i) = tl L Om (i + 1) := by
   ext x
   constructor
@@ -212,6 +223,8 @@ lemma image_tl (h : Levels L Om) (i : ℕ) : (tl L Om i).image (cls L Om i) = tl
       obtain ⟨h2, h3, _⟩ := mem_mg.1 hy
       exact mem_tl.2 (Or.inr (mem_act.2 ⟨h2, h3⟩))
 
+/-! ### 一步的几何条件 -/
+
 lemma sub_cls (h : Levels L Om) (i : ℕ) (x : Blk) : Sub L x (cls L Om i x) := by
   unfold cls; split_ifs
   · exact sub_up h.odd x
@@ -239,6 +252,7 @@ lemma descend (h : Levels L Om) (x : Blk) (d : ℕ)
     rw [Function.iterate_succ_apply'] at hd
     exact h.child hd
 
+/-- 冻结块与新的 `L`-块不接触。 -/
 lemma not_tch_fz (h : Levels L Om) {i : ℕ} {x n : Blk} (hx : x ∈ fz L Om i)
     (hn : n ∈ act Om (i + 1)) : ¬ Tch L x n := by
   intro ht
@@ -262,7 +276,7 @@ lemma not_tch_fz (h : Levels L Om) {i : ℕ} {x n : Blk} (hx : x ∈ fz L Om i)
   by_contra hc; push Not at hc
   nlinarith
 
--- Cube with specified center and radius.
+/-- 以 `c` 为中心、半径 `R` 的箱子。 -/
 noncomputable def box (c : Fin 3 → ℤ) (R : ℕ) : Finset (Fin 3 → ℤ) :=
   Fintype.piFinset fun k => Icc (c k - R) (c k + R)
 
@@ -277,7 +291,7 @@ lemma card_box (c : Fin 3 → ℤ) (R : ℕ) : (box c R).card = (2 * R + 1) ^ 3 
   rw [box, Fintype.card_piFinset]
   simp [h1]
 
--- Block center expressed in units of the current layer.
+/-- 块在第 `i` 层坐标中的中心。 -/
 def crd (L i : ℕ) (x : Blk) (k : Fin 3) : ℤ := if x.lev = i then x.pos k else L * x.pos k
 
 lemma crd_near (h : Levels L Om) {i : ℕ} {x y : Blk} (hx : x.lev = i ∨ x.lev = i + 1)
@@ -300,6 +314,7 @@ lemma crd_near (h : Levels L Om) {i : ℕ} {x y : Blk} (hx : x.lev = i ∨ x.lev
   by_contra hcon; push Not at hcon
   nlinarith
 
+/-- 相邻两层中与 `x` 接触的块数。 -/
 lemma card_tch_le (h : Levels L Om) {i : ℕ} {x : Blk} (hx : x.lev = i ∨ x.lev = i + 1) {S : Finset Blk}
     (hS : ∀ y ∈ S, (y.lev = i ∨ y.lev = i + 1) ∧ Tch L x y) : S.card ≤ 2 * (2 * L + 1) ^ 3 := by
   have h1 : S ⊆ (box (crd L i x) L).biUnion fun a =>
@@ -328,9 +343,10 @@ lemma card_tch_le (h : Levels L Om) {i : ℕ} {x : Blk} (hx : x.lev = i ∨ x.le
         exact mem_singleton.2 (mem_filter.1 hb).2.1
     _ = _ := by rw [sum_const, card_box, Nat.nsmul_eq_mul, mul_comm]
 
--- Geometric bound on nearby blocks and small sets.
+/-- 几何常数：接触的块数、小集的个数。 -/
 def Dg (L : ℕ) : ℕ := 2 * (2 * L + 1) ^ 3 + 2 ^ (2 * 14 + 1) ^ 3
 
+/-- **第 `i` 步的几何。** -/
 theorem geom (h : Levels L Om) (i : ℕ) :
     Geom (Tch L) (cls L Om i) (tl L Om i) (fz L Om i) (mg L Om i) (Dg L) where
   refl := tch_refl h.odd.pos

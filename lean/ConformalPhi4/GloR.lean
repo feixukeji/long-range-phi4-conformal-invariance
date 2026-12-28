@@ -1,4 +1,6 @@
-/- Global energy bounds for the infrared limit. See `om_bd2`. -/
+/-
+推论 15.13 的最终形式：`b_P`、`V`、`ω_c` 的二阶矩都 `≤ C Φ`。
+-/
 import ConformalPhi4.GloQ
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -22,13 +24,11 @@ section
 variable {m : Md} {v : VB m.s} {J : ℕ} {Ds : Finset Pos} {𝒲 : m.Om → ℝ≥0∞} (G : m.GW v 𝒲) {η : ℝ} {mw : ℕ} {r r' : ℤ} {S S₄ T₄ τ : ℝ}
 
 variable (v mw) in
-
--- Final constant in the energy bound.
+/-- `V` 的常数。 -/
 noncomputable def k4' (h : HΔ m.s) : ℝ := k1' v mw + Kv v mw * (2 * k3' v mw h + 1)
 
 variable (v mw) in
-
--- Final constant in the single-cell estimate.
+/-- `ω_c` 的常数。 -/
 noncomputable def k5' (h : HΔ m.s) : ℝ := (m.s.ϱ ^ 2 + 2 / lam m.s * (1 + qϱ m.s * ((m.s.L : ℝ) ^ 6 + (4 * (m.s.L : ℝ) + 1) ^ 3))) * (k4' v mw h + 1)
 
 lemma k4_nonneg (h : HΔ m.s) : 0 ≤ k4' v mw h := by
@@ -46,7 +46,7 @@ lemma Φ_ge1 (T40 : 0 ≤ T₄) (τ0 : 0 ≤ τ) (hρ : 0 ≤ m.s.ρ₀) {d : �
   have hδ2 : 0 ≤ δδ v 𝒲 ^ 2 := sq_nonneg _
   unfold Φb; linarith
 
--- Combined hypotheses for the interior iteration.
+/-- 条件的总和。 -/
 structure Cnd (m : Md) (v : VB m.s) (J : ℕ) (Ds : Finset Pos) (η : ℝ) (mw : ℕ) (h : HΔ m.s) (d : ℝ) (r r' : ℤ) (k q : ℕ) : Prop where
   hJ : J ≤ m.s.J
   sm : SM v
@@ -72,7 +72,7 @@ lemma Cnd.rr (C : Cnd m v J Ds η mw h d r r' k q) : r' ≤ r := by
   linarith
 
 include G in
-
+/-- **最粗的场的二阶矩。** -/
 theorem b_bd (T : m.Tls J Ds 𝒲 (ww m J mw) η r T₄ τ) (C : Cnd m v J Ds η mw h d r r' k q) (hRg : (r : ℝ) + 2 * (m.s.L : ℝ) ^ J < m.Rg) :
     ∀ P ∈ (m.lo J Ds).Cs, (∀ i, |ctr m.s.L P i| ≤ r') → ∫⁻ u, ENNReal.ofReal ((m.lo J Ds).bQ (m.bJ J u) P ^ 2) * 𝒲 u ∂m.P ≤ ENNReal.ofReal (k3' v mw h * Φb v J Ds 𝒲 T₄ τ d k q * ZZ 𝒲) := by
   have hC1 := (Cdec_spec m.s h (m.s.N + 5)).1
@@ -95,7 +95,7 @@ theorem b_bd (T : m.Tls J Ds 𝒲 (ww m J mw) η r T₄ τ) (C : Cnd m v J Ds η
   linarith
 
 include G in
-
+/-- 归纳中的全部量。 -/
 theorem hy_bd (T : m.Tls J Ds 𝒲 (ww m J mw) η r T₄ τ) (C : Cnd m v J Ds η mw h d r r' k q) (hRg : (r : ℝ) + 2 * (m.s.L : ℝ) ^ J < m.Rg) :
     m.Hy J Ds 𝒲 (ww m J mw) η r' (k3' v mw h * Φb v J Ds 𝒲 T₄ τ d k q) (k3' v mw h * Φb v J Ds 𝒲 T₄ τ d k q + τ) T₄ ∧
       VBd v J Ds 𝒲 mw (k3' v mw h * Φb v J Ds 𝒲 T₄ τ d k q) (k3' v mw h * Φb v J Ds 𝒲 T₄ τ d k q + τ) T₄ k ≤ k4' v mw h * Φb v J Ds 𝒲 T₄ τ d k q := by
@@ -115,14 +115,14 @@ theorem hy_bd (T : m.Tls J Ds 𝒲 (ww m J mw) η r T₄ τ) (C : Cnd m v J Ds �
   have h5 : Kv v mw * (k3' v mw h * Φ + (k3' v mw h * Φ + τ)) ≤ Kv v mw * ((2 * k3' v mw h + 1) * Φ) := mul_le_mul_of_nonneg_left (by linarith) hK
   linarith
 
--- Square of the cell norm multiplied by the weight.
+/-- 胞腔的噪声的平方乘权。 -/
 noncomputable def omF (𝒲 : m.Om → ℝ≥0∞) (c : m.C) (u : m.Om) : ℝ≥0∞ := ENNReal.ofReal (m.s.D.om m.s.L (m.s.N + 2) c.1 (u.1 c).1 ^ 2) * 𝒲 u
 
 include G in
 lemma omF_meas (c : m.C) : Measurable (omF 𝒲 c) := (((om_ms1 (s := m.s) c.1).comp ((measurable_pi_apply c).comp measurable_fst)).pow_const 2).ennreal_ofReal.mul G.meas
 
 include G in
-
+/-- 固定外层噪声时 `ω_c²` 的积分。 -/
 lemma omF_one (hJ : J ≤ m.s.J) (u : m.Om) (c : m.Cq J Ds) (hD : cpos (m.lo J Ds) c.1 ∈ Ds) :
     ∫⁻ σ, omF 𝒲 (up1 hJ c) (m.mrg J Ds σ u) ∂(μC (s := m.lo J Ds) (m.bJ J u)) ≤
       ENNReal.ofReal (Cω (m.lo J Ds) * (Vq (v.low J Ds) (m.bJ J u) (Wu J Ds 𝒲 u) (cpos (m.lo J Ds) c.1) (r1 (m.lo J Ds)) + zu J Ds 𝒲 u)) := by
@@ -137,7 +137,7 @@ lemma omF_one (hJ : J ≤ m.s.J) (u : m.Om) (c : m.Cq J Ds) (hD : cpos (m.lo J D
   exact congrArg (fun y : Yc => ENNReal.ofReal (m.s.D.om m.s.L (m.s.N + 2) c.1 y.1 ^ 2) * 𝒲 (m.mrg J Ds σ u)) (mrg_up hJ c σ u).symm
 
 include G in
-
+/-- **`ω_c` 的二阶矩**，`D` 为 `c` 的中心。 -/
 theorem om_bd2 (T : m.Tls J Ds 𝒲 (ww m J mw) η r T₄ τ) (C : Cnd m v J Ds η mw h d r r' k q) (hRg : (r : ℝ) + 2 * (m.s.L : ℝ) ^ J < m.Rg)
     (c : m.C) (hc : c.1.lev ≤ J) (hD : (fun i => ctr m.s.L c.1 i) ∈ Ds) (hcr : ∀ i, |ctr m.s.L c.1 i| + (r1 (m.lo J Ds) + k * Dw (m.lo J Ds) mw : ℕ) ≤ r') :
     ∫⁻ u, omF 𝒲 c u ∂m.P ≤ ENNReal.ofReal (k5' v mw h * Φb v J Ds 𝒲 T₄ τ d k q * ZZ 𝒲) := by

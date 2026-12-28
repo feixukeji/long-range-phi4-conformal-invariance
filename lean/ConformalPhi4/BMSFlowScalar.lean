@@ -1,5 +1,6 @@
-/- Flow scalar in the renormalization group. See `rho_eq`. -/
 import ConformalPhi4.BMSFlowRemainder
+
+/-! 从耦合的一步中扣除显式二次项，仅对剩余的抽取项使用 Cauchy 估计。 -/
 
 open MeasureTheory
 namespace ConformalPhi4.BMS.RG
@@ -7,26 +8,19 @@ noncomputable section
 open Flow Flow.FC
 
 variable (s : RG)
--- Remainder contribution to the scalar recursion.
 abbrev err := (1 + 6 * s.K₁) * (s.K₀ * (s.L : ℝ) ^ (-5 : ℝ) *
   s.gbar ^ (11/4 - 1/64 : ℝ))
--- Upper bound on the first shell coefficient.
 abbrev aMax := s.K₀ * Real.log s.L
--- Upper bound on the mass coefficient.
 abbrev bMax := s.K₀ * (s.L : ℝ) ^ (3/2 : ℝ)
 
 namespace Shell
 variable {s} (J : s.Shell)
 
--- Integrated second covariance difference.
 def av := 36 * ∫ y, covariancePower s.L s.d J.D.cov 2 y
--- Integrated third covariance difference.
 def bv := 48 * ∫ y, covariancePower s.L s.d J.D.cov 3 y
 
--- Nonlinear error in the quartic update.
 def eg (x : s.Input) : ℂ :=
   (J.step x).g - (s.q : ℂ) * x.g + ((s.q ^ 2 * J.av : ℝ) : ℂ) * x.g ^ 2
--- Nonlinear error in the quadratic update.
 def em (x : s.Input) : ℂ :=
   (J.step x).m - (s.lam : ℂ) * x.m + ((s.q ^ 2 * J.bv : ℝ) : ℂ) * x.g ^ 2
 

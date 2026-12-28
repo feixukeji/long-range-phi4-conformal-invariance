@@ -1,4 +1,6 @@
-/- The multiscale Gaussian noise. See `Fv_sq`. -/
+/-
+被函数 `g` 磨光的向量 `F_g = ∫ g(x) k_x dx`：`L²` 界、与 `k_{l,x}` 的内积、`‖F_g‖²` 的界。
+-/
 import ConformalPhi4.NoiseVec
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -18,6 +20,7 @@ section gen
 
 variable {X P : Type*} [MeasurableSpace X] [MeasurableSpace P] {μ : Measure X} {ν : Measure P} [SFinite μ] [SFinite ν]
 
+/-- Cauchy–Schwarz 不等式，带权。 -/
 lemma cs_wt {w f : X → ℝ≥0∞} (hw : Measurable w) (hf : Measurable f) : (∫⁻ x, w x * f x ∂μ) ^ 2 ≤ (∫⁻ x, w x ∂μ) * ∫⁻ x, w x * f x ^ 2 ∂μ := by
   have hpq : (2 : ℝ).HolderConjugate 2 := by rw [Real.holderConjugate_iff]; norm_num
   have h1 := ENNReal.lintegral_mul_le_Lp_mul_Lq μ hpq (f := fun x => w x ^ (1 / 2 : ℝ)) (g := fun x => w x ^ (1 / 2 : ℝ) * f x)
@@ -38,6 +41,7 @@ variable {Φ : X × P → ℝ} (hΦ : Measurable Φ) {K : ℝ} (hK : 0 ≤ K) (h
 
 include hΦ hK h2 hg hgi
 
+/-- 积分的平方。 -/
 theorem sm_sq : ∫⁻ p, ENNReal.ofReal ((∫ x, g x * Φ (x, p) ∂μ) ^ 2) ∂ν ≤ ENNReal.ofReal ((∫ x, |g x| ∂μ) ^ 2 * K) := by
   have hG : ∫⁻ x, ‖g x‖ₑ ∂μ = ENNReal.ofReal (∫ x, |g x| ∂μ) := by
     rw [ofReal_integral_eq_lintegral_ofReal hgi.abs (ae_of_all _ fun x => abs_nonneg _)]
@@ -68,6 +72,7 @@ lemma mem2 {f : P → ℝ} (hf : Measurable f) {C : ℝ} (h : ∫⁻ p, ENNReal.
   exact ⟨(hf.pow_const 2).aestronglyMeasurable, by
     rw [hasFiniteIntegral_iff_ofReal (ae_of_all _ fun p => sq_nonneg _)]; exact h.trans_lt ENNReal.ofReal_lt_top⟩
 
+/-- 与 `L²` 函数的内积。 -/
 theorem sm_inner {u : P → ℝ} (hu : Measurable u) (hu2 : MemLp u 2 ν) :
     Integrable (fun x => g x * ∫ p, u p * Φ (x, p) ∂ν) μ ∧ ∫ p, u p * ∫ x, g x * Φ (x, p) ∂μ ∂ν = ∫ x, g x * ∫ p, u p * Φ (x, p) ∂ν ∂μ := by
   have hΦx : ∀ x, MemLp (fun p => Φ (x, p)) 2 ν := fun x => by
@@ -109,7 +114,7 @@ namespace CD
 
 variable (D : CD)
 
--- White noise vector representing a smeared field.
+/-- `F_g(τ,y) = ∫ g(x) S_τ(x - y) dx`。 -/
 noncomputable def Fv (g : E3 → ℝ) (p : ℝ × E3) : ℝ := ∫ x, g x * D.kS [] x p
 
 lemma Fv_meas {g : E3 → ℝ} (hg : Measurable g) : Measurable (D.Fv g) := by
@@ -123,6 +128,7 @@ lemma cK_nonneg (l : List (Fin 3)) : 0 ≤ D.cK l := by
 lemma Fv_mem {g : E3 → ℝ} (hg : Measurable g) (hgi : Integrable g volume) : MemLp (D.Fv g) 2 (volume : Measure (ℝ × E3)) :=
   mem_of_sq (D.Fv_meas hg) (sm_sq (D.kS_joint []) (D.cK_nonneg _) (D.kS_sq []) hg hgi)
 
+/-- 两个核的内积。 -/
 theorem kk_inner (l : List (Fin 3)) (x x' : E3) {T : ℝ} (hT : 0 ≤ T) :
     ∫ p, D.kT T l x' p * D.kS [] x p = ∫ τ in Ioi T, (pw l (D.Qt τ) : E3 → ℝ) (x' - x) := by
   have hm := gtT_meas T
@@ -160,6 +166,7 @@ lemma Cw_even (v : E3) : D.Cw (-v) = D.Cw v := by
   rw [zero_sub] at h1; rw [sub_zero] at h2
   rw [← h1, ← h2]; exact integral_congr_ae (ae_of_all _ fun p => mul_comm _ _)
 
+/-- `⟨k_x, F_g⟩ = ∫ g(x') C(x' - x) dx'`。 -/
 theorem kF_inner {g : E3 → ℝ} (hg : Measurable g) (hgi : Integrable g volume) (x : E3) :
     Integrable (fun x' => g x' * D.Cw (x' - x)) volume ∧ ∫ p, D.kS [] x p * D.Fv g p = ∫ x', g x' * D.Cw (x' - x) := by
   obtain ⟨h1, h2⟩ := sm_inner (D.kS_joint []) (D.cK_nonneg _) (D.kS_sq []) hg hgi (D.kS_meas [] x) (D.kS_mem [] x)
@@ -168,6 +175,7 @@ theorem kF_inner {g : E3 → ℝ} (hg : Measurable g) (hgi : Integrable g volume
   simp only [e] at h1 h2
   exact ⟨h1, h2⟩
 
+/-- **零平移**：`X₁ = ∂^α B(x₀) - φ(f)` 的向量与一切 `k_x` 正交。 -/
 theorem v1_orth (hrad : Rad (D.g : E3 → ℝ)) (α : List (Fin 3)) {T : ℝ} (hT : 0 < T) (x₀ x : E3) :
     ∫ p, D.kS [] x p * (D.kT T α x₀ p - D.Fv (fun z => (pw α (D.NT T) : E3 → ℝ) (x₀ - z)) p) = 0 := by
   obtain ⟨C, hC, hb⟩ := D.NT_dec' hrad α hT
@@ -192,13 +200,16 @@ theorem v1_orth (hrad : Rad (D.g : E3 → ℝ)) (α : List (Fin 3)) {T : ℝ} (h
     rw [show x₀ - x - (x₀ - x') = x' - x by abel]
   rw [integral_sub i1 i2, e2, h2, e3, sub_self]
 
+/-! ### `‖F_g‖²` 的界 -/
+
 lemma S_int1 {τ : ℝ} (hτ : 0 < τ) : Integrable (D.S τ : E3 → ℝ) volume := (sm_cont _).integrable_of_hasCompactSupport (D.S_cpt hτ)
 
--- Bound on the integrated shell kernel.
+/-- `‖S_τ‖₁` 的常数。 -/
 noncomputable def cN1 : ℝ := n1 D.ρ * D.ig
 
 lemma cN1_nonneg : 0 ≤ D.cN1 := mul_nonneg (n1_nonneg _) (by rw [← n1_g]; exact n1_nonneg _)
 
+/-- 固定 `τ` 时。 -/
 lemma Fv_slice {g : E3 → ℝ} (hg : Measurable g) (hgi : Integrable g volume) {M : ℝ} (hM : ∀ x, |g x| ≤ M) {τ : ℝ} (hτ : 0 < τ) :
     ∫⁻ y, ENNReal.ofReal (D.Fv g (τ, y) ^ 2) ≤ ENNReal.ofReal (M * (∫ x, |g x|) * D.cN1 ^ 2 * τ ^ (2 - 2 * D.Δ)) := by
   have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM 0)
@@ -249,9 +260,10 @@ lemma Fv_high (g : E3 → ℝ) (r : ℝ) (p : ℝ × E3) : ∫ x, g x * D.kT r [
   · rw [indicator_of_mem h]; simp only [kT, indicator_of_mem h]; rfl
   · rw [indicator_of_notMem h]; simp only [kT, indicator_of_notMem h, mul_zero, integral_zero]
 
--- Constant for the smeared variance.
+/-- 常数。 -/
 noncomputable def cV : ℝ := D.cN1 ^ 2 / (3 - 2 * D.Δ) + D.cS [] ^ 2
 
+/-- **方差的一般界**，`r ≥ 1` 任意。 -/
 theorem Fv_sq {g : E3 → ℝ} (hg : Measurable g) (hgi : Integrable g volume) {M : ℝ} (hM : ∀ x, |g x| ≤ M) {r : ℝ} (hr : 1 ≤ r) :
     ∫⁻ p, ENNReal.ofReal (D.Fv g p ^ 2) ≤
       ENNReal.ofReal (D.cV * (r ^ (3 - 2 * D.Δ) * M * (∫ x, |g x|) + r ^ (-(2 * D.Δ)) * (∫ x, |g x|) ^ 2)) := by

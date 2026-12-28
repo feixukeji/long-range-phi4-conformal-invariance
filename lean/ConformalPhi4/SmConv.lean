@@ -1,4 +1,6 @@
-/- Smoothing and differentiation. See `cvl_bd'`. -/
+/-
+光滑场的卷积 `(ρ * h)(x) = ∫ ρ(z) h(x - z) dz`，`ρ`、`h` 光滑且 `ρ` 紧支：仍光滑，导数可以落在任一个因子上。
+-/
 import ConformalPhi4.SmDeriv
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
 
@@ -13,14 +15,14 @@ namespace Flow
 
 namespace FC
 
--- Compact support condition.
+/-- 紧支。 -/
 def Cs (φ : Sm) : Prop := HasCompactSupport (φ : E3 → ℝ)
 
 lemma sm_loc (h : Sm) : LocallyIntegrable (h : E3 → ℝ) (volume : Measure E3) := (sm_cont h).locallyIntegrable
 
 lemma sm1 (h : Sm) : ContDiff ℝ 1 (h : E3 → ℝ) := (sm h).of_le (by simp)
 
--- Convolution of smooth functions.
+/-- 卷积。`ρ` 不紧支时取零。 -/
 noncomputable def cvl (ρ h : Sm) : Sm :=
   open Classical in if hρ : Cs ρ then
     ⟨(ρ : E3 → ℝ) ⋆[ContinuousLinearMap.mul ℝ ℝ, volume] (h : E3 → ℝ),
@@ -57,6 +59,7 @@ lemma pd_cvl_left (hρ : Cs ρ) (ν : Fin 3) : pd ν (cvl ρ h) = cvl (pd ν ρ)
   rw [ContinuousLinearMap.integral_apply h3]
   rfl
 
+/-- 在积分号下求导。 -/
 lemma conv_diff {f g : E3 → ℝ} (hf : Continuous f) (hc : HasCompactSupport f) (hg : ContDiff ℝ 1 g) (x : E3) :
     HasFDerivAt (fun x => ∫ z, f z * g (x - z)) (∫ z, f z • fderiv ℝ g (x - z)) x := by
   have hg' : Continuous (fderiv ℝ g) := hg.continuous_fderiv one_ne_zero
@@ -102,6 +105,7 @@ lemma pw_cvl_right (hρ : Cs ρ) (l : List (Fin 3)) : pw l (cvl ρ h) = cvl ρ (
   | nil => rfl
   | cons ν l ih => rw [pw_cons, ih, pd_cvl_right hρ, pw_cons]
 
+/-- `|ρ * h| ≤ ‖ρ‖₁ sup |h|`，只需要 `h` 在 `x - supp ρ` 上的界。 -/
 lemma cvl_bd (hρ : Cs ρ) {x : E3} {B : ℝ} (hB : ∀ z, (ρ : E3 → ℝ) z ≠ 0 → |(h : E3 → ℝ) (x - z)| ≤ B) :
     |(cvl ρ h : E3 → ℝ) x| ≤ (∫ z, |(ρ : E3 → ℝ) z|) * B := by
   rw [cvl_apply hρ, ← integral_mul_const]
@@ -113,6 +117,7 @@ lemma cvl_bd (hρ : Cs ρ) {x : E3} {B : ℝ} (hB : ∀ z, (ρ : E3 → ℝ) z �
   · rw [hz, abs_zero, zero_mul, zero_mul]
   · exact mul_le_mul_of_nonneg_left (hB z hz) (abs_nonneg _)
 
+/-- `|ρ * h| ≤ sup |ρ| ‖h‖₁`。 -/
 lemma cvl_bd' (hρ : Cs ρ) (hh : Cs h) {x : E3} {B : ℝ} (hB : ∀ z, |(ρ : E3 → ℝ) z| ≤ B) :
     |(cvl ρ h : E3 → ℝ) x| ≤ B * ∫ z, |(h : E3 → ℝ) z| := by
   rw [cvl_apply' hρ, ← integral_const_mul]

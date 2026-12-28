@@ -1,15 +1,16 @@
-/- Verification of the covariance and flow hypotheses. See `noiseCovariance_zero_wick`. -/
 import ConformalPhi4.PremiseNoiseLaw
+
+/-! Covariance split and bare Wick constant for the concrete noise. -/
 
 open MeasureTheory Set
 open scoped ENNReal
 
 namespace ConformalPhi4.Flow.FC
 
--- Lower endpoint of the covariance integral including the bare layer.
+/-- The bare layer includes the entire positive scale axis. -/
 def covarianceLower (L i : ℕ) : ℝ := if i = 0 then 0 else (L : ℝ) ^ i
 
--- Wick covariance normalized in the coordinates of a layer.
+/-- The normalized Wick covariance of all the layers at and above i. -/
 noncomputable def noiseCovariance (D : CD) (L i : ℕ) (z : E3) : ℝ :=
   let r := (L : ℝ) ^ i
   r ^ (2 * D.Δ) * ∫ p in Ioi (covarianceLower L i) ×ˢ (univ : Set E3),
@@ -31,6 +32,7 @@ theorem noiseGamma_integral_pair (D : CD) {L : ℕ} (hL : 0 < L) (i : ℕ) (z : 
   refine setIntegral_congr_fun (CD.Tl_meas i) fun τ hτ => ?_
   simp [f, CD.kS, CD.Tl_pos hL hτ, r]
 
+/-- The concrete covariance is split into this fluctuation shell and the next Wick covariance. -/
 theorem noiseCovariance_split (D : CD) {L : ℕ} (hL : 1 ≤ L) (i : ℕ) (z : E3) :
     noiseCovariance D L i z = noiseGamma D L i z +
       (L : ℝ) ^ (-(2 * D.Δ)) * noiseCovariance D L (i + 1) ((L : ℝ)⁻¹ • z) := by
@@ -66,6 +68,7 @@ theorem noiseCovariance_split (D : CD) {L : ℕ} (hL : 1 ≤ L) (i : ℕ) (z : E
   rw [ht, ← setIntegral_union hdisj (measurableSet_Ioi.prod MeasurableSet.univ) hf.integrableOn hf.integrableOn,
     ← union_prod, Ioc_union_Ioi_eq_Ioi hle]
 
+/-- The zeroth Wick variance is the full positive-scale white noise variance. -/
 theorem noiseCovariance_zero_origin (D : CD) (L : ℕ) :
     noiseCovariance D L 0 0 = ∫ p : ℝ × E3, D.kS [] 0 p ^ 2 := by
   simp only [noiseCovariance, covarianceLower, pow_zero, one_smul, Real.one_rpow, one_mul, pow_two]
@@ -74,6 +77,7 @@ theorem noiseCovariance_zero_origin (D : CD) (L : ℕ) :
   have hτ : ¬ 0 < p.1 := fun ht => hp ⟨ht, mem_univ _⟩
   simp [CD.kS, hτ]
 
+/-- Bare Wick matching for the zeroth covariance of the concrete flow. -/
 theorem noiseCovariance_zero_wick {D : CD} (L : ℕ) {ρ : Mollifier R3} {a ℓ : ℝ}
     (ha : 0 < a) (hℓ : 0 < ℓ) (hρ : RhoOf D ρ ℓ) (hR : Rad (D.g : E3 → ℝ)) (hN : D.Nrm) :
     noiseCovariance D L 0 0 = (a * ℓ) ^ (2 * D.Δ) * ρ.wickConst D.Δ ha :=

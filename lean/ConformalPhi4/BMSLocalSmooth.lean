@@ -1,6 +1,6 @@
-/- Local smooth in the renormalization group. See `TraceBound.extract_smooth`. -/
 import ConformalPhi4.BMSTraceBound
 
+/-! B3、B4 和 B11 的泛函在块 Sobolev 场上的光滑性。 -/
 open Finset MeasureTheory
 open scoped ENNReal
 namespace ConformalPhi4.BMS

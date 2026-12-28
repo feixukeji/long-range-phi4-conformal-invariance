@@ -1,4 +1,6 @@
-/- Local energy estimates. See `Dok_ae`. -/
+/-
+命题 15.10：能量不等式（对固定的最粗的场）。
+-/
 import ConformalPhi4.EnI
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -19,11 +21,10 @@ section
 
 variable {s : SD} {v : VB s} (b : Sm) (K : SD.Cut s)
 
--- First contribution to the shift cost.
+/-! ### 胞腔上的量 -/
+
 noncomputable def f1 (c : (s.alg b).C) (y : Yc) : ℝ := if (SD.cpt K b).Rg c.1 then K.w⁻¹ ^ 4 * ((s.L : ℝ) ^ (3 * c.1.lev))⁻¹ * s.D.om s.L (s.N + 2) c.1 y.1 ^ 4 else 0
--- Second contribution to the shift cost.
 noncomputable def f2 (c : (s.alg b).C) (y : Yc) : ℝ := if s.ϱ < s.D.om s.L (s.N + 2) c.1 y.2 then s.D.om s.L (s.N + 2) c.1 y.2 ^ 6 else 0
--- Size of the compensating shift.
 noncomputable def fg (c : (s.alg b).C) (y : Yc) : ℝ := if (SD.cpt K b).Rg c.1 ∧ 1 ≤ s.p c.1 y then s.D.om s.L (s.N + 2) c.1 y.1 ^ 2 else 0
 
 lemma L3 (s : SD) : 3 ≤ s.L := by have := s.large; omega
@@ -50,16 +51,18 @@ lemma fg_int (c : (s.alg b).C) : Integrable (fg b K c) γY :=
     (ae_of_all _ fun y => by
       rw [Real.norm_eq_abs, abs_of_nonneg (fg_nonneg b K c y)]; unfold fg; split_ifs <;> [exact le_rfl; positivity])
 
--- Contribution requiring compensation at the coarsest level.
+/-- 最粗的场要补偿的部分。 -/
 noncomputable def G3 : ℝ := ∑ P ∈ s.Cs.filter (fun P => (SD.cpt K b).FQ P ≠ 0 ∧ 1 ≤ s.pQ b P), s.bQ b P ^ 2
 
--- Coefficient in the shift energy bound.
+/-- 补偿的能量的常数。 -/
 noncomputable def cg : ℝ := (SD.cpt K b).CGg (SD.Ce s.N)
 
 lemma cg_nonneg : 0 ≤ cg b K := by unfold cg CGg; have := (s.alg b).odd.pos; positivity
 
 variable {b K} (H : EH v K) {z : Pos} {ρ₀ ρ : ℕ} (R : Rgn K z ρ) (I : Inn K z ρ₀ ρ)
 variable {W : ((s.alg b).C → Yc) → ℝ≥0∞} (hW : Wt W) (hle : ∀ σ, W σ ≤ v.W0 b σ)
+
+/-! ### 可积性 -/
 
 include hW in
 lemma sE_ν (p : Blk → Prop) {f : (s.alg b).C → Yc → ℝ} (hf : ∀ c, Integrable (f c) γY) : Integrable (sE b K p f) (νW b W) :=

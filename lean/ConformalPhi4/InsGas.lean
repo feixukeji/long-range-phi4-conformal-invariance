@@ -1,4 +1,10 @@
-/- Transport of a local insertion. See `unitA_split`. -/
+/-
+局部插入的组合部分（引理 9.2 的插入泛函、引理 9.5(b) 与归并公式 (9.1) 中的“单位”）。
+
+插入用**锚块** `y` 实现：权 `v y = 0` 时，`gasOn T Λ v K` 只剩下恰有一个聚合物含 `y` 的项，所以它是
+`K(X)`（`X ∋ y`）的线性泛函（`gasOn_anchor`）。因此插入的一步重整化群就是 `Step.fun_step` 本身。
+`gas_unit`：把与 `B` 接触的聚合物归并，配分函数是“单位活动度” `unitA B` 的插入。
+-/
 import ConformalPhi4.GasRec
 
 open Finset
@@ -16,16 +22,16 @@ section
 
 variable {ι R : Type*} [CommRing R] (T : ι → ι → Prop)
 
--- Partition function outside the marked region.
+/-- 挖去 `X` 之后的配分函数，聚合物都不接触 `X`。 -/
 noncomputable def gOut (Λ : Finset ι) (v : ι → R) (K : Finset ι → R) (X : Finset ι) : R :=
   ∑ ℬ ∈ (fams T Λ).filter fun ℬ => ∀ Y ∈ ℬ, Apart T X Y,
     (∏ i ∈ Λ \ (X ∪ U ℬ), v i) * ∏ Y ∈ ℬ, K Y
 
--- Ordinary polymers incident on a specified region.
+/-- `Λ` 中都与 `B` 接触的族。 -/
 noncomputable def fat (Λ B : Finset ι) : Finset (Finset (Finset ι)) :=
   (fams T Λ).filter fun 𝒜 => ∀ Y ∈ 𝒜, ¬ Apart T B Y
 
--- Activity representing the unchanged partition sum.
+/-- 单位活动度 `𝟙^B(X)`。 -/
 noncomputable def unitA (Λ : Finset ι) (v : ι → R) (K : Finset ι → R) (B X : Finset ι) : R :=
   ∑ 𝒜 ∈ (fat T Λ B).filter fun 𝒜 => B ∪ U 𝒜 = X, (∏ i ∈ B \ U 𝒜, v i) * ∏ Y ∈ 𝒜, K Y
 
@@ -45,6 +51,7 @@ lemma gOut_congr {Λ X : Finset ι} {v v' : ι → R} {K K' : Finset ι → R}
     exact hv i h3 fun h5 => h4 (mem_union_left _ h5)
   · exact prod_congr rfl fun Y hY => hK Y ((mem_fams.1 h1).1 Y hY) (apart_disjoint hrefl (h2 Y hY))
 
+/-- 含 `y` 的聚合物至多一个；`v y = 0` 时恰有一个。 -/
 theorem gasOn_anchor (hrefl : ∀ x, T x x) (hsymm : ∀ x y, T x y → T y x) {Λ : Finset ι} {y : ι}
     (hy : y ∈ Λ) {v : ι → R} (hv : v y = 0) (K : Finset ι → R) :
     gasOn T Λ v K = ∑ X ∈ (polys Λ).filter (fun X => y ∈ X), K X * gOut T Λ v K X := by
@@ -116,6 +123,7 @@ theorem gasOn_anchor (hrefl : ∀ x, T x x) (hsymm : ∀ x y, T x y → T y x) {
     have h7 : U (insert p.1 p.2) = p.1 ∪ U p.2 := by rw [U, biUnion_insert]; rfl
     rw [h7]; ring
 
+/-- **单位**：把与 `B` 接触的聚合物归到一起。 -/
 theorem gas_unit (hrefl : ∀ x, T x x) (hsymm : ∀ x y, T x y → T y x) {Λ B : Finset ι}
     (hB : B ⊆ Λ) (v : ι → R) (K : Finset ι → R) :
     gasOn T Λ v K = ∑ X ∈ Λ.powerset, unitA T Λ v K B X * gOut T Λ v K X := by
@@ -205,6 +213,7 @@ theorem gas_unit (hrefl : ∀ x, T x x) (hsymm : ∀ x y, T x y → T y x) {Λ B
     rw [hset, prod_union hdd, prod_union hd]
     ring
 
+/-- 单位活动度减去主项 `v(B) 1_B`：至少有一个聚合物的项。 -/
 lemma unitA_split (Λ : Finset ι) (v : ι → R) (K : Finset ι → R) (B X : Finset ι) :
     unitA T Λ v K B X = (if X = B then ∏ i ∈ B, v i else 0) +
       ∑ 𝒜 ∈ (fat T Λ B).filter (fun 𝒜 => B ∪ U 𝒜 = X ∧ 𝒜.Nonempty),

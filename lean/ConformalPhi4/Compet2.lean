@@ -1,4 +1,6 @@
-/- The comparison measure in the entropy bound. See `compet_field`. -/
+/-
+引理 15.9：竞争者的场的精确公式 `Φ' = aΦ + bΦ^G + Err`。
+-/
 import ConformalPhi4.Compet
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -33,6 +35,7 @@ lemma tst_sum {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] (K : 
 lemma sm_sum_apply {ι : Type*} (s : Finset ι) (f : ι → Sm) (x : E3) : ((∑ i ∈ s, f i : Sm) : E3 → ℝ) x = ∑ i ∈ s, (f i : E3 → ℝ) x := by
   rw [Submodule.coe_sum, Finset.sum_apply]
 
+/-- 在 `Q_c` 上为零的函数给出零向量。 -/
 lemma vec_zero (D : CD) {L : ℕ} (hL : 0 < L) (c : Blk) {f : Sm} (h : ∀ y ∈ CD.Qh L c, (f : E3 → ℝ) y = 0) : D.vec hL c f = 0 := by
   have h1 := D.vec_norm hL c f le_rfl fun y hy => by rw [h y hy, abs_zero]
   rw [mul_zero] at h1
@@ -45,9 +48,10 @@ variable {A : Alg} {T : A.Sta} (X : Cpt A T)
 open Classical in
 section
 
--- Kernel producing a cell contribution.
+/-- 核。 -/
 noncomputable def Kc (d : Blk) : Kr CD.HW := X.D.ker A.odd.pos d
 
+/-- **补偿的求和**：各层的向量之和给出 `f - f_m`。 -/
 theorem comp_sum {E : Finset A.C} {i m : ℕ} (hm : m ≤ i - 1) {f : Sm} (hf : Cs f)
     (hE : ∀ q < m, ∀ y, (X.D.it A.L i q f : E3 → ℝ) y ≠ 0 → ∃ h : CD.cof A.L (i - (q + 1)) y ∈ A.Cl, (⟨_, h⟩ : A.C) ∈ E) :
     ∑ d ∈ E, (X.Kc d.1).tst (if d.1.lev < i ∧ i ≤ d.1.lev + m then X.D.vec A.odd.pos d.1 (X.D.it A.L i (i - (d.1.lev + 1)) f) else 0) =
@@ -95,7 +99,7 @@ lemma FQ_cpt (Q : Blk) : Cs (X.FQ Q) := by
   exact HasCompactSupport.mul_left (HasCompactSupport.mul_right h1)
 
 include hS in
-
+/-- 胞腔 `c` 的补偿。 -/
 lemma comp_c {c : A.C} (hc : c ∈ Ef S σ) :
     ∑ d ∈ Ef S σ, (X.Kc d.1).tst (X.g1 d c (σ c)) = X.Fc c.1 (σ c).1 - X.D.it A.L c.1.lev (mc c (σ c)) (X.Fc c.1 (σ c).1) := by
   refine X.comp_sum (min_le_right _ _) (X.Fc_cpt _ _) fun q hq y hy => ?_
@@ -104,7 +108,7 @@ lemma comp_c {c : A.C} (hc : c ∈ Ef S σ) :
   exact ⟨X.src_cl e hy, X.src_rev hS hc e h1.1 hy _⟩
 
 include hS in
-
+/-- `Q` 的补偿。 -/
 lemma comp_Q {Q : Blk} (hQ : Q ∈ T.Cs) :
     ∑ d ∈ Ef S σ, (X.Kc d.1).tst (X.g2 d Q) = X.FQ Q - X.D.it A.L (A.J + 1) (mQ T Q) (X.FQ Q) := by
   refine X.comp_sum (min_le_right _ _) (X.FQ_cpt _) fun q hq y hy => ?_
@@ -113,7 +117,7 @@ lemma comp_Q {Q : Blk} (hQ : Q ∈ T.Cs) :
   exact ⟨X.srcQ_cl e hy, X.srcQ_rev hS hQ e h1.1 hy _⟩
 
 include hS in
-
+/-- 揭示 `d` 时已知的补偿就是全部补偿。 -/
 lemma g1_pre {d : A.C} (hd : d ∈ Ef S σ) : ∑ c ∈ pre S σ d, X.g1 d c (σ c) = ∑ c ∈ Ef S σ, X.g1 d c (σ c) := by
   refine Finset.sum_subset (pre_sub d) fun c hc hc' => ?_
   unfold g1
@@ -123,21 +127,21 @@ lemma g1_pre {d : A.C} (hd : d ∈ Ef S σ) : ∑ c ∈ pre S σ d, X.g1 d c (σ
     exact hc' (X.src_pre hS hc hd (q := c.1.lev - (d.1.lev + 1)) (by omega) h2 hy)
   · rfl
 
--- Field from exposed original noises and the coarse field.
+/-- 已揭示的噪声的场。 -/
 noncomputable def Phi (S : Strat A.C) (σ : A.C → Yc) : Sm := X.B + ∑ c ∈ Ef S σ, X.D.Ic A.L c.1 (σ c).1
 
--- Field from exposed spare noises.
+/-- 备用噪声的场。 -/
 noncomputable def PhiG (S : Strat A.C) (σ : A.C → Yc) : Sm := ∑ c ∈ Ef S σ, X.D.Ic A.L c.1 (σ c).2
 
--- Spare-noise error from varying the cutoff.
+/-- 备用噪声的换位误差 `(b_c - b) I_c η_c`。 -/
 noncomputable def Gc (c : Blk) (η : Xc) : Sm := ml (X.bc c • one1 - X.b) (X.D.Ic A.L c η)
 
--- Sum of the residual fields.
+/-- **余项。** -/
 noncomputable def Er (S : Strat A.C) (σ : A.C → Yc) : Sm :=
   ∑ c ∈ Ef S σ, X.Gc c.1 (σ c).2 + ∑ c ∈ Ef S σ, X.D.it A.L c.1.lev (mc c (σ c)) (X.Fc c.1 (σ c).1) +
     ∑ Q ∈ T.Cs, X.D.it A.L (A.J + 1) (mQ T Q) (X.FQ Q)
 
--- Compatibility of the comparison data with the revelation rule.
+/-- 竞争者的数据与揭示的规则一致。 -/
 structure Comp (S : Strat A.C) : Prop where
   nxt : S.nxt = A.nxt
   a : ∀ c, S.a c = X.ac c.1
@@ -146,15 +150,17 @@ structure Comp (S : Strat A.C) : Prop where
 
 lemma GG_K' (d : Blk) : (X.D.GG A.L d).K = X.Kc d := X.D.GG_K A.odd.pos d
 
+/-- 平移方向的场。 -/
 lemma Ic_lsv (d : Blk) (v : CD.HW) : X.D.Ic A.L d (lsv v).c = (X.Kc d).tst v := by
   rw [← X.GG_K']; exact (X.D.GG A.L d).I_co v
 
 lemma lsv_mem (d : Blk) (v : CD.HW) : (lsv v).c ∈ (X.D.GG A.L d).Dom := (X.D.GG A.L d).co_mem v
 
+/-- **引理 15.9 的恒等式。** -/
 theorem compet_field (hC : X.Comp S) (hσ : ∀ c, (σ c).1 ∈ (X.D.GG A.L c.1).Dom ∧ (σ c).2 ∈ (X.D.GG A.L c.1).Dom) :
     X.B + ∑ c ∈ Ef S σ, X.D.Ic A.L c.1 (S.om' σ c).1 = ml X.a (X.Phi S σ) + ml X.b (X.PhiG S σ) + X.Er S σ := by
   have hS := hC.nxt
-
+  -- 逐个胞腔
   have h1 : ∀ c ∈ Ef S σ, X.D.Ic A.L c.1 (S.om' σ c).1 = X.ac c.1 • X.D.Ic A.L c.1 (σ c).1 + X.bc c.1 • X.D.Ic A.L c.1 (σ c).2 +
       (X.Kc c.1).tst (X.gv (pre S σ c) σ c) := fun c hc => by
     have e1 : (S.om' σ c).1 = X.ac c.1 • (σ c).1 + X.bc c.1 • (σ c).2 + (lsv (X.gv (pre S σ c) σ c)).c := by
@@ -165,7 +171,7 @@ theorem compet_field (hC : X.Comp S) (hσ : ∀ c, (σ c).1 ∈ (X.D.GG A.L c.1)
     show G.I _ = _ • G.I _ + _ • G.I _ + G.I _
     rw [G.I_add (G.Dom.add_mem (G.Dom.smul_mem _ d1) (G.Dom.smul_mem _ d2)) (X.lsv_mem _ _), G.I_add (G.Dom.smul_mem _ d1) (G.Dom.smul_mem _ d2),
       G.I_smul _ d1, G.I_smul _ d2]
-
+  -- 补偿之和
   have h2 : ∑ d ∈ Ef S σ, (X.Kc d.1).tst (X.gv (pre S σ d) σ d) =
       -(∑ c ∈ Ef S σ, (X.Fc c.1 (σ c).1 - X.D.it A.L c.1.lev (mc c (σ c)) (X.Fc c.1 (σ c).1)) +
         ∑ Q ∈ T.Cs, (X.FQ Q - X.D.it A.L (A.J + 1) (mQ T Q) (X.FQ Q))) := by
@@ -176,7 +182,7 @@ theorem compet_field (hC : X.Comp S) (hσ : ∀ c, (σ c).1 ∈ (X.D.GG A.L c.1)
     congr 2
     · exact Finset.sum_congr rfl fun c hc => X.comp_c hS hc
     · exact Finset.sum_congr rfl fun Q hQ => X.comp_Q hS hQ
-
+  -- `Σ F_Q = (1 - a) B`
   have h3 : ∑ Q ∈ T.Cs, X.FQ Q = X.B - ml X.a X.B := by
     ext x
     rw [sm_sum_apply]

@@ -1,4 +1,12 @@
-/- Transport of a local insertion. See `bd_rest`. -/
+/-
+插入的一步重整化群的主项与余项（引理 9.3）。
+
+* `PairBd τ`：成对的范数系。`𝔽 × Bool` 上的泛函 `a` 是两个泛函 `a₀, a₁`，`PairBd τ X a A` 表示
+  `max(‖a₀‖, ‖a₁‖) + τ ‖a₁ - a₀‖ ≤ A`。它次可乘，所以一般的 `bd_Knew` 直接可用。
+* `pairEst`：位 `false` 的一组数据中只留含锚块 `y` 的聚合物，去掉 `P`、抽取函数与边界修正。
+* `Knew_main`：位 `false` 时一步之后的活动度就是主项 `𝓛⁰`。
+* `bd_rest`：余项 `𝓛 - 𝓛⁰` 的范数 `≤ kNew / τ`，其中一切小量放大 `1 + τ` 倍。
+-/
 import ConformalPhi4.InsGas
 import ConformalPhi4.FunBound
 import ConformalPhi4.ConnStep
@@ -18,7 +26,7 @@ section
 
 variable {ι 𝔽 R : Type*} [CommRing R]
 
--- Joint majorant of the two norms.
+/-- 成对的范数。 -/
 def PairBd (Bd : Finset ι → (𝔽 → ℝ) → ℝ → Prop) (τ : ℝ) (X : Finset ι) (a : 𝔽 × Bool → ℝ) (A : ℝ) :
     Prop :=
   ∃ m d, 0 ≤ m ∧ 0 ≤ d ∧ m + τ * d ≤ A ∧ Bd X (fun φ => a (φ, false)) m ∧
@@ -68,6 +76,7 @@ theorem pairNormSys (h : NormSys Bd) (hτ : 0 ≤ τ) : NormSys (PairBd Bd τ) w
         funext φ; simp only [Pi.add_apply, Pi.mul_apply]; ring
       rwa [h8] at h7
 
+/-- 位 `false` 上为零的泛函。 -/
 lemma pair_of_zero (h : NormSys Bd) (hτ : 0 ≤ τ) {X : Finset ι} {a : 𝔽 × Bool → ℝ} {A B : ℝ}
     (hA : 0 ≤ A) (h0 : ∀ φ, a (φ, false) = 0) (h1 : Bd X (fun φ => a (φ, true)) A)
     (hB : (1 + τ) * A ≤ B) : PairBd Bd τ X a B := by
@@ -75,6 +84,7 @@ lemma pair_of_zero (h : NormSys Bd) (hτ : 0 ≤ τ) {X : Finset ι} {a : 𝔽 �
   · simp only [h0]; exact h.nonneg_bd X hA
   · simp only [h0, sub_zero]; exact h1
 
+/-- 两个位上相同的泛函。 -/
 lemma pair_of_eq (h : NormSys Bd) {X : Finset ι} {a : 𝔽 × Bool → ℝ} {A B : ℝ} (hA : 0 ≤ A)
     (h0 : ∀ φ, a (φ, false) = a (φ, true)) (h1 : Bd X (fun φ => a (φ, true)) A) (hB : A ≤ B) :
     PairBd Bd τ X a B := by
@@ -86,22 +96,19 @@ variable {T : ι → ι → Prop} {q : ι → ι} {Λ Fz Um : Finset ι} {Sm : F
   {𝔼 : R → ℝ} {v : 𝔽 → ι → ℝ} {K : 𝔽 → Finset ι → R} {P : 𝔽 → ι → R}
   {f fi : 𝔽 → Finset ι → ι → ℝ} {v'' : 𝔽 → ι → ℝ} {cst : ι → ℝ} {C p ρ : ℝ} {k : Finset ι → ℝ}
 
--- Ordinary activity away from the anchor.
+/-- 一致地除去 `K` 的非插入部分。 -/
 noncomputable def Kb (y : ι) (K : 𝔽 → Finset ι → R) (r : 𝔽 × Bool) (X : Finset ι) : R :=
   if y ∈ X then K r.1 X else if r.2 then K r.1 X else 0
 
--- Fluctuation weight away from the anchor.
 noncomputable def Pb (P : 𝔽 → ι → R) (r : 𝔽 × Bool) (i : ι) : R := if r.2 then P r.1 i else 0
 
--- Extraction factors in the paired expansion.
 noncomputable def fb (f : 𝔽 → Finset ι → ι → ℝ) (r : 𝔽 × Bool) (W : Finset ι) (l : ι) : ℝ :=
   if r.2 then f r.1 W l else 1
 
--- Background weight for the paired step.
 noncomputable def vb (q : ι → ι) (Λ : Finset ι) (v v'' : 𝔽 → ι → ℝ) (cst : ι → ℝ) (r : 𝔽 × Bool)
     (l : ι) : ℝ := if r.2 then v'' r.1 l else (cst l)⁻¹ * vL q Λ (v r.1) l
 
--- Enlarged scalar activity bound.
+/-- 放大了的数值界。 -/
 noncomputable def kb' (y : ι) (τ : ℝ) (k : Finset ι → ℝ) (X : Finset ι) : ℝ :=
   if y ∈ X then k X else (1 + τ) * k X
 
@@ -115,6 +122,7 @@ lemma P₃_false (hc : ∀ l, 0 < cst l) (φ : 𝔽) (l : ι) :
 
 lemma wt_one_sub (A : Finset ι) : wt (fun _ : ι => (1 : ℝ)) A - 1 = 0 := by simp [wt]
 
+/-- **成对数据的单项估计。** -/
 theorem pairEst (hN : NormSys Bd) (hτ : 0 ≤ τ)
     (h : Est Bd T q Λ Fz Um Sm 𝔼 v K P f fi v'' cst C p ρ k) (hC : 0 ≤ C) (hp : 0 ≤ p)
     (hρ : 0 ≤ ρ) (hk : ∀ X, 0 ≤ k X) (h𝔼 : 𝔼 0 = 0) (y : ι) :
@@ -233,6 +241,9 @@ theorem pairEst (hN : NormSys Bd) (hτ : 0 ≤ τ)
   cst_ge := h.cst_ge
   cst_one := h.cst_one
 
+/-! ### 主项 -/
+
+/-- 单个聚合物的积分权。 -/
 lemma wgt_single {v : ι → ℝ} {K : Finset ι → R} {P : ι → R} (X : Finset ι) :
     wgt q T Λ 𝔼 v K P {Sum.inl X} = 𝔼 (K X) * wt v (units q Λ (X.image q) \ X) := by
   have h1 : ({Sum.inl X} : Finset (Finset ι ⊕ ι)).toLeft = {X} := by ext Y; simp
@@ -247,6 +258,7 @@ lemma wgt_single {v : ι → ℝ} {K : Finset ι → R} {P : ι → R} (X : Fins
     rw [occ, h1, h2, union_empty, U, singleton_biUnion]; rfl
   rw [wgt, if_pos h3, h1, h2, h4, h5, prod_singleton, prod_empty, mul_one]
 
+/-- 只有含锚块的聚合物有活动度、没有 `P` 时，`𝒮` 只有单个聚合物的项。 -/
 lemma 𝒮_single (hrefl : ∀ x, T x x) (h𝔼 : 𝔼 0 = 0) {y : ι} {v : ι → ℝ} {K : Finset ι → R}
     {P : ι → R} (hK : ∀ X, y ∉ X → K X = 0) (hP : ∀ i, P i = 0) (Y : Finset ι) :
     𝒮 q T T Λ 𝔼 v K P Y = ∑ X ∈ (polys Λ).filter (fun X => y ∈ X ∧ X.image q = Y),
@@ -308,6 +320,7 @@ lemma 𝒮_single (hrefl : ∀ x, T x x) (h𝔼 : 𝔼 0 = 0) {y : ι} {v : ι �
           (hL X' (mem_toLeft.2 hb)) (hrefl y)
       · exact absurd (mem_toRight.2 hb) (by rw [hR]; exact notMem_empty _)
 
+/-- 抽取函数为零、只有含锚块的活动度时，抽取不改变活动度。 -/
 lemma extr_single (hrefl : ∀ x, T x x) {Λ : Finset ι} {y : ι} {w : ι → ℝ} {S : Finset ι → ℝ}
     (hS : ∀ Y, y ∉ Y → S Y = 0) (hS' : ∀ Y ∉ polys Λ, S Y = 0) (Y : Finset ι) :
     extr T Λ w S (fun _ _ => 1) (fun _ _ => 1) Sm Y = S Y := by
@@ -383,6 +396,7 @@ lemma extr_single (hrefl : ∀ x, T x x) {Λ : Finset ι} {y : ι} {w : ι → �
     · push Not at h4
       exact hterm 𝒞 (mem_filter.1 h2).2.1 h4
 
+/-- **主项**：位 `false` 时的一步。 -/
 theorem Knew_main (hrefl : ∀ x, T x x) (h𝔼 : 𝔼 0 = 0) (hc : ∀ l, 0 < cst l) {y : ι}
     (φ : 𝔽) {Z : Finset ι} (hZ : Z ∈ polys (Λ.image q)) :
     Knew T q Λ Sm 𝔼 (v φ) (Kb y K (φ, false)) (Pb P (φ, false)) (fb f (φ, false)) (fb fi (φ, false))
@@ -441,6 +455,7 @@ theorem Knew_main (hrefl : ∀ x, T x x) (h𝔼 : 𝔼 0 = 0) (hc : ∀ l, 0 < c
       rw [image_id] at h3
       exact absurd (h3 ▸ h2) hyZ
 
+/-- **余项的界**：`𝓛 k = 𝓛⁰ k + O(kNew / τ)`。 -/
 theorem bd_rest (hN : NormSys Bd) (hτ : 0 < τ) (hrefl : ∀ x, T x x)
     (h : Est Bd T q Λ Fz Um Sm 𝔼 v K P f fi v'' cst C p ρ k) (hC : 0 ≤ C) (hp : 0 ≤ p)
     (hρ : 0 ≤ ρ) (hk : ∀ X, 0 ≤ k X) (h𝔼 : 𝔼 0 = 0) (y : ι) {Z : Finset ι}

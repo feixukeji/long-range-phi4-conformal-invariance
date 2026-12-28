@@ -1,6 +1,6 @@
-/- Orbit est in the renormalization group. See `est`. -/
 import ConformalPhi4.BMSOrbitQ
 
+/-! 合并 B5 和轨道的余项盒，得到实际体流的全部估计。 -/
 open Finset MeasureTheory
 open scoped ENNReal
 namespace ConformalPhi4.BMS
@@ -55,7 +55,6 @@ private theorem bd_sum (P : CPar) {L j : ℕ} (hL : Odd L) (hσ : 2 ≤ P.σ)
 namespace Orbit
 variable {ρ : Mollifier R3} {N : NoiseBasis ρ} {P : Plan N} {e : ℝ} (O : Orbit P e)
 
--- Quartic bound used for the block potential.
 def qV (i : ℕ) (X : Finset Blk) (φ : Field O.S.rg.σ O.S.rg.hσ X) :=
   localQ P.L 0 (O.x i).g (O.D i).C (O.x i).w φ *
     Complex.exp (-potential Set.univ (O.x i).g (O.x i).m (O.ck i) φ)

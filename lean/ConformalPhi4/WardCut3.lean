@@ -1,4 +1,6 @@
-/- The special conformal Ward identity. See `ward_cut`. -/
+/-
+**有截断时的 Ward 恒等式**（命题 12.1 证明中的恒等式，紧支向量场）。
+-/
 import ConformalPhi4.WardCut2
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -14,7 +16,7 @@ open Flow.FC
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
 
--- Compactly supported vector field with the required divergence and cutoff.
+/-- 紧支向量场 `ξ`，`div ξ = 3σ`；`χ = 1` 于 `ξ`、`σ` 的支集。 -/
 structure VF (ξ : Fin 3 → E3 → ℝ) (σ χ : E3 → ℝ) : Prop where
   smooth : ∀ ν, ContDiff ℝ 1 (ξ ν)
   cs : ∀ ν, HasCompactSupport (ξ ν)
@@ -23,7 +25,7 @@ structure VF (ξ : Fin 3 → E3 → ℝ) (σ χ : E3 → ℝ) : Prop where
   div : ∀ x, ∑ ν, fderiv ℝ (ξ ν) x (Pi.single ν 1) = 3 * σ x
   one : ∀ x, χ x ≠ 1 → σ x = 0 ∧ ∀ ν, ξ ν x = 0
 
--- Weighted sum of Wick powers with the scaling coefficients.
+/-- `Σ_n (nΔ - 3) a_n H_n`。 -/
 def NN (Δ g μ c t : ℝ) : ℝ := (4 * Δ - 3) * (g * (t ^ 4 - 6 * c * t ^ 2 + 3 * c ^ 2)) + (2 * Δ - 3) * (μ * (t ^ 2 - c))
 
 lemma NN_cont (Δ g μ c : ℝ) : Continuous (NN Δ g μ c) := by unfold NN; fun_prop
@@ -40,6 +42,7 @@ lemma bcξ (ν : Fin 3) : BC (ξ ν) := BC.ofCont (hv.smooth ν).continuous (hv.
 lemma bcσ : BC σ := BC.ofCont hv.σc hv.σs
 lemma bcτ : BC fun x => Δ * σ x := hv.bcσ.const_mul Δ
 
+/-- 对空间的分部积分。 -/
 lemma space (ψ : Sm) : ∫ x, χ x * (v1 g μ c ((ψ : E3 → ℝ) x) * XX ξ (fun x => Δ * σ x) ψ x) =
     (∫ x, σ x * NN Δ g μ c ((ψ : E3 → ℝ) x)) + Δ * c * ∫ x, σ x * v2 g μ c ((ψ : E3 → ℝ) x) := by
   have hψ := sm_cont ψ
@@ -98,6 +101,7 @@ lemma space (ψ : Sm) : ∫ x, χ x * (v1 g μ c ((ψ : E3 → ℝ) x) * XX ξ (
 
 end VF
 
+/-- 两个变量的可积性。 -/
 lemma int2 {w w' : E3 → ℝ} (hw : BC w) (hw' : BC w') {F : E3 × E3 → ℝ} (hF : Measurable F)
     (hb : ∀ R : ℝ, ∃ M, ∀ x y, ‖x‖ ≤ R → ‖y‖ ≤ R → |F (x, y)| ≤ M) :
     Integrable (fun q : E3 × E3 => w q.1 * (w' q.2 * F q)) (volume.prod volume) := by
@@ -118,6 +122,7 @@ lemma int2 {w w' : E3 → ℝ} (hw : BC w) (hw' : BC w') {F : E3 × E3 → ℝ} 
     · rw [hR' y (not_le.1 hy)]; simp
   · rw [hR x (not_le.1 hx)]; simp
 
+/-- `K(x,y)` 连续。 -/
 lemma KK_cont {τ : E3 → ℝ} (hξ : ∀ ν, Continuous (ξ ν)) (hτ : Continuous τ) :
     Continuous fun q : E3 × E3 => (KK ξ τ C₀ q.1 : E3 → ℝ) q.2 := by
   simp only [KK_apply]
@@ -130,6 +135,7 @@ lemma cont_bd {F : E3 × E3 → ℝ} (hF : Continuous F) (R : ℝ) : ∃ M, ∀ 
   rw [Metric.mem_closedBall, dist_zero_right, Prod.norm_def]
   exact max_le hx hy
 
+/-- 交换两个空间积分。 -/
 lemma swap2 {w w' : E3 → ℝ} (hw : BC w) (hw' : BC w') {F : E3 × E3 → ℝ} (hF : Measurable F)
     (hb : ∀ R : ℝ, ∃ M, ∀ x y, ‖x‖ ≤ R → ‖y‖ ≤ R → |F (x, y)| ≤ M) :
     ∫ x, w x * ∫ y, w' y * F (x, y) = ∫ y, w' y * ∫ x, w x * F (x, y) := by
@@ -143,7 +149,7 @@ lemma swap2 {w w' : E3 → ℝ} (hw : BC w) (hw' : BC w') {F : E3 × E3 → ℝ}
   refine integral_congr_ae (ae_of_all _ fun x => ?_)
   simp only; ring
 
--- Symmetrized variation of the covariance.
+/-- `D(x,y) = K(x,y) + K(y,x)`。 -/
 noncomputable def DD (ξ : Fin 3 → E3 → ℝ) (τ : E3 → ℝ) (C₀ : Sm) (x y : E3) : ℝ := (KK ξ τ C₀ x : E3 → ℝ) y + (KK ξ τ C₀ y : E3 → ℝ) x
 
 lemma UM.meas_E {h : Ω → E3 → ℝ} (hh : UM P h) : Measurable fun y => ∫ ω, h ω y ∂P := by
@@ -198,6 +204,7 @@ lemma int2L {w w' : E3 → ℝ} (hw : BC w) (hw' : BC w') {F : E3 × E3 → ℝ}
   have := (int2 hw hw' hF hb).integral_prod_left
   simpa only [integral_const_mul] using this
 
+/-- 对称化。 -/
 lemma sym2 (hχ : BC χ) {v : E3 → ℝ} (hv : Continuous v) {K : E3 × E3 → ℝ} (hK : Continuous K) :
     ∫ x, χ x * (v x * ∫ y, χ y * (v y * (K (x, y) + K (y, x)))) = 2 * ∫ x, χ x * (v x * ∫ y, χ y * (v y * K (x, y))) := by
   have hF1c : Continuous fun q : E3 × E3 => v q.1 * v q.2 * K q := ((hv.comp continuous_fst).mul (hv.comp continuous_snd)).mul hK
@@ -228,7 +235,8 @@ lemma sym2 (hχ : BC χ) {v : E3 → ℝ} (hv : Continuous v) {K : E3 × E3 → 
   refine integral_congr_ae (ae_of_all _ fun y => ?_)
   simp only; ring
 
--- Exact Ward identity with compactly supported vector field and both cutoffs present.
+/-- **命题 12.1（有截断时的精确 Ward 恒等式）。** `P` 是协方差 `C₀(x-y)` 的高斯测度，密度 `e^{-V}`，
+`V = ∫ χ {g :φ⁴:_c + μ :φ²:_c}`。`X_x = ξ·∂φ + Δσφ`，`D(x,y) = E[X_x φ(y)] + E[X_y φ(x)]`，`V' = χ v'(φ)`。 -/
 theorem ward_cut (h : GF P φ C₀) (hv : VF ξ σ χ) (hj : BC j) (hχ : BC χ) (hχ0 : ∀ y, 0 ≤ χ y) (hg : 0 < g) :
     ∫ ω, Gf j χ g μ c (φ ω) * (∫ x, j x * XX ξ (fun x => Δ * σ x) (φ ω) x) ∂P =
       ∫ ω, Gf j χ g μ c (φ ω) * (∫ x, σ x * NN Δ g μ c ((φ ω : E3 → ℝ) x)) ∂P
@@ -256,12 +264,12 @@ theorem ward_cut (h : GF P φ C₀) (hv : VF ξ σ χ) (hj : BC j) (hχ : BC χ)
   have hE1m : Measurable E1 := hGv.meas_E
   obtain ⟨ME, hME⟩ := hGv.bd_E
   have hKm : Measurable fun q : E3 × E3 => K q.1 q.2 := hK.measurable
-
+  -- `K(x,y) E1(x)`、`K(x,y) E1(y)`
   have hF1 : ∀ R : ℝ, ∃ M, ∀ x y : E3, ‖x‖ ≤ R → ‖y‖ ≤ R → |K x y * E1 x| ≤ M := fun R => by
     obtain ⟨M, hM⟩ := cont_bd hK R
     exact ⟨|M| * ME, fun x y hx hy => by
       rw [abs_mul]; exact mul_le_mul ((hM x y hx hy).trans (le_abs_self _)) (hME x) (abs_nonneg _) (abs_nonneg _)⟩
-
+  -- 1. 左边
   have L1 : ∫ ω, G ω * (∫ x, j x * XX ξ τ (φ ω) x) ∂P = ∫ x, j x * (Jf j (KK ξ τ C₀ x) * e0 - ∫ y, χ y * (K x y * E1 y)) := by
     have a1 : ∫ ω, G ω * (∫ x, j x * XX ξ τ (φ ω) x) ∂P = ∫ ω, (∫ x, j x * (XX ξ τ (φ ω) x * G ω)) ∂P := by
       refine integral_congr_ae (ae_of_all _ fun ω => ?_)
@@ -286,7 +294,7 @@ theorem ward_cut (h : GF P φ C₀) (hv : VF ξ σ χ) (hj : BC j) (hχ : BC χ)
     congr 1
     refine integral_congr_ae (ae_of_all _ fun y => ?_)
     simp only [hE1]; ring
-
+  -- 2. `E[X_x v'(φ(x)) G]` 对 `x` 积分
   set S : Ω → ℝ := fun ω => ∫ x, χ x * (v1 g μ c ((φ ω : E3 → ℝ) x) * V1 χ g μ c (φ ω) (KK ξ τ C₀ x)) with hS
   have hKd : ∀ x, K x x = Δ * σ x * (C₀ : E3 → ℝ) 0 := fun x => by
     simp only [hKdef, KK_apply, sub_self, h.d0, mul_zero, Finset.sum_const_zero, zero_add, hτdef]
@@ -345,7 +353,7 @@ theorem ward_cut (h : GF P φ C₀) (hv : VF ξ σ χ) (hj : BC j) (hχ : BC χ)
       refine integral_congr_ae (ae_of_all _ fun x => ?_)
       simp only
       rw [← mul_assoc, hσχ]; ring
-
+  -- 3. 对称化
   have C1 : ∫ x, j x * ∫ y, j y * DD ξ τ C₀ x y = 2 * ∫ x, j x * Jf j (KK ξ τ C₀ x) := by
     have hF' : Measurable fun q : E3 × E3 => K q.2 q.1 := hKm.comp measurable_swap
     have hb' : ∀ R : ℝ, ∃ M, ∀ x y : E3, ‖x‖ ≤ R → ‖y‖ ≤ R → |K y x| ≤ M := fun R => by
@@ -397,7 +405,7 @@ theorem ward_cut (h : GF P φ C₀) (hv : VF ξ σ χ) (hj : BC j) (hχ : BC χ)
     rw [Jf, ← integral_mul_const]
     refine integral_congr_ae (ae_of_all _ fun x => ?_)
     simp only [hKdef]; ring
-
+  -- 4. 合并
   have hKE : Measurable fun q : E3 × E3 => K q.1 q.2 * E1 q.2 := hKm.mul (hE1m.comp measurable_snd)
   have hKEb : ∀ R : ℝ, ∃ M, ∀ x y : E3, ‖x‖ ≤ R → ‖y‖ ≤ R → |K x y * E1 y| ≤ M := fun R => by
     obtain ⟨M, hM⟩ := cont_bd hK R

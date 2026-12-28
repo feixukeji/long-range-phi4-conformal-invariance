@@ -1,4 +1,6 @@
-/- Local energy estimates. See `x_bd`. -/
+/-
+命题 15.10：块数的界，逐点。
+-/
 import ConformalPhi4.EnB2
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -19,7 +21,7 @@ section
 
 variable {s : SD} {b : Sm} {K : SD.Cut s} {z : Pos} {ρ ρ' : ℕ} {σ : (s.alg b).C → Yc}
 
--- Number bound for top blocks.
+/-- `L^J`-块的个数。 -/
 noncomputable def nJ (s : SD) (ρ : ℕ) : ℝ := (2 * ρ / (s.L : ℝ) ^ s.J + 1) ^ 3
 
 lemma nJ_nonneg (ρ : ℕ) : 0 ≤ nJ s ρ := by have := s.L0; unfold nJ; positivity
@@ -35,6 +37,7 @@ lemma top_card (F : Finset Blk) (h1 : ∀ x ∈ F, x.lev = s.J) (h2 : ∀ x ∈ 
   have h3 := InR_real (h2 x hx) k
   rwa [SD.ctr_top (h1 x hx)] at h3
 
+/-- 附近有坏块的块。 -/
 lemma near_bad_card (F : Finset Blk) (h1 : ∀ x ∈ F, x.lev ≤ s.J) (h2 : ∀ x ∈ F, InR s.L z ρ x) (hρ : ρ + s.L ^ (s.J + 1) ≤ ρ')
     (h3 : ∀ x ∈ F, x.lev < s.J → ∃ a : Pos, a ∉ Ωf (St b K) σ (x.lev + 1) ∧ ∀ k, |x.pos k - s.L * a k| ≤ s.L) :
     (F.card : ℝ) ≤ (s.L : ℝ) ^ 6 * (xR (St b K) σ z ρ' : ℝ) + nJ s ρ := by
@@ -80,7 +83,7 @@ lemma near_bad_card (F : Finset Blk) (h1 : ∀ x ∈ F, x.lev ≤ s.J) (h2 : ∀
       have g5 : (ρ : ℤ) + (s.L : ℤ) ^ (s.J + 1) ≤ ρ' := by exact_mod_cast hρ
       show |ctr s.L ⟨j, f x⟩ k - z k| ≤ _
       linarith
-    ·
+    · -- 纤维
       set G := (F.filter fun x => x.lev + 1 = j).filter fun x => f x = a with hG
       have hinj : Set.InjOn (fun x : Blk => x.pos) G := fun x hx y hy h => Blk.ext (by
         have h6 := (Finset.mem_filter.1 (Finset.mem_filter.1 (Finset.mem_coe.1 hx)).1).2
@@ -105,6 +108,7 @@ lemma near_bad_card (F : Finset Blk) (h1 : ∀ x ∈ F, x.lev ≤ s.J) (h2 : ∀
   have t2' : ((F.filter fun x => x.lev < s.J).card : ℝ) ≤ (s.L : ℝ) ^ 6 * (xR (St b K) σ z ρ' : ℝ) := by exact_mod_cast t2
   rw [e]; push_cast; linarith
 
+/-- 终块的个数。 -/
 theorem tt_bd (hρ : ρ + s.L ^ (s.J + 1) ≤ ρ') : tt b K (InR s.L z ρ) σ ≤ (s.L : ℝ) ^ 6 * (xR (St b K) σ z ρ' : ℝ) + nJ s ρ := by
   refine near_bad_card _ (fun x hx => (mem_fin'.1 (Finset.mem_filter.1 hx).1).1) (fun x hx => (Finset.mem_filter.1 hx).2) hρ fun x hx _ => ?_
   refine ⟨par s.L x.pos, (mem_fin'.1 (Finset.mem_filter.1 hx).1).2.2, fun k => ?_⟩
@@ -114,6 +118,7 @@ theorem tt_bd (hρ : ρ + s.L ^ (s.J + 1) ≤ ρ') : tt b K (InR s.L z ρ) σ �
   have h4 : (0 : ℤ) < s.L := by exact_mod_cast s.odd.pos
   linarith
 
+/-- 已揭示的胞腔的个数。 -/
 theorem nn_bd (hρ : ρ + s.L ^ (s.J + 1) ≤ ρ') : nn b K (InR s.L z ρ) σ ≤ (s.L : ℝ) ^ 6 * (xR (St b K) σ z ρ' : ℝ) + nJ s ρ := by
   have h0 : nn b K (InR s.L z ρ) σ = ((((Ef (St b K) σ).filter fun c => InR s.L z ρ c.1).image Subtype.val).card : ℝ) := by
     rw [Finset.card_image_of_injective _ Subtype.val_injective, nn, sE, Finset.sum_const, nsmul_eq_mul, mul_one]
@@ -131,14 +136,16 @@ theorem nn_bd (hρ : ρ + s.L ^ (s.J + 1) ≤ ρ') : nn b K (InR s.L z ρ) σ �
     have h6 : (2 * s.r + 4 : ℤ) ≤ s.L := by exact_mod_cast (s.alg b).r_le
     linarith
 
+/-! ### 坏块的个数 -/
+
 lemma xR_mono (h : ρ ≤ ρ') : xR (St b K) σ z ρ ≤ xR (St b K) σ z ρ' := Finset.sum_le_sum fun j _ => Finset.card_le_card fun a ha => by
   obtain ⟨h1, h2⟩ := Finset.mem_filter.1 ha
   exact Finset.mem_filter.2 ⟨(mem_bxP s.odd.pos).2 (InR_mono (Q := ⟨j, a⟩) h ((mem_bxP s.odd.pos).1 h1)), h2⟩
 
--- Coarse field contribution in the selected region.
+/-- 最粗的场在区域中的部分。 -/
 noncomputable def Bs (b : Sm) (z : Pos) (ρ : ℕ) : ℝ := ∑ P ∈ s.Cs.filter (InR s.L z ρ), s.bQ b P ^ 2
 
--- Cost of forcing the observation set.
+/-- `D` 的贡献。 -/
 noncomputable def Dt (s : SD) : ℝ := if s.Ds = ∅ then 0 else 4 * 247 ^ 3 * (s.J : ℝ)
 
 lemma SC_bd (h : ρ ≤ ρ') : SC (St b K) σ z ρ ≤ (s.L : ℝ) ^ 3 / s.ϱ ^ 2 * (sE b K (InR s.L z ρ') (m1f b) σ + sE b K (InR s.L z ρ') (f2 b) σ) := by
@@ -166,6 +173,7 @@ lemma ST_bd (h : ρ ≤ ρ') : Alg.ST (s.sta b) z ρ ≤ (s.L : ℝ) ^ 3 * Bs (s
   obtain ⟨h1, _, h3⟩ := Finset.mem_filter.1 hP
   exact Finset.mem_filter.2 ⟨h1, InR_mono h h3⟩
 
+/-- **坏块的个数。** -/
 theorem x_bd (hN : 1 ≤ s.N) (hAm : 2 * (CB s.L s.N * s.ϱ) ≤ s.Am) (hD : ∃ d₀, ∀ d ∈ s.Ds, d = d₀) (hout : ∀ k, 2 * (|z k| + ρ') ≤ s.ρ₀) (hρ : ρ + 125 * s.L ^ (s.J + 1) ≤ ρ') :
     (xR (St b K) σ z ρ : ℝ) ≤ 5 * 247 ^ 3 * (9 * ((s.L : ℝ) ^ 3 / s.ϱ ^ 2) * (sE b K (InR s.L z ρ') (m1f b) σ + sE b K (InR s.L z ρ') (f2 b) σ) +
       16 * (s.L : ℝ) ^ 6 / s.Am ^ 4 * ee b K (InR s.L z ρ') σ + ((s.L : ℝ) ^ 3)⁻¹ * (xR (St b K) σ z ρ' : ℝ) + (s.L : ℝ) ^ 3 * Bs (s := s) b z ρ') + Dt s := by
@@ -186,7 +194,7 @@ theorem x_bd (hN : 1 ≤ s.N) (hAm : 2 * (CB s.L s.N * s.ϱ) ≤ s.Am) (hD : ∃
   have a1 := SC_bd (b := b) (K := K) (σ := σ) (z := z) r1
   have a2 := ST_bd (s := s) (b := b) (z := z) r1
   have hc : 0 ≤ (s.L : ℝ) ^ 3 / s.ϱ ^ 2 := by have := s.L0; positivity
-
+  -- 不正则胞腔的个数
   have a3 : (((Ef (St b K) σ).filter fun c => 1 ≤ (s.alg b).p c.1 (σ c) ∧ InR (s.alg b).L z (rq (s.alg b) (rp (s.alg b) ρ)) c.1).card : ℝ) ≤
       (s.L : ℝ) ^ 3 / s.ϱ ^ 2 * (sE b K (InR s.L z ρ') (m1f b) σ + sE b K (InR s.L z ρ') (f2 b) σ) := by
     refine le_trans ?_ (SC_bd (b := b) (K := K) (σ := σ) (z := z) r2)

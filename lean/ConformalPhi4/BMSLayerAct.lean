@@ -1,6 +1,7 @@
-/- Layer act in the renormalization group. See `sm_map`. -/
 import ConformalPhi4.BulkFlow
 import ConformalPhi4.ConnStep
+
+/-! 把第 0、1 层的候选和与第 i、i+1 层的候选和对应。 -/
 
 open Finset
 namespace ConformalPhi4.BMS.Layers
@@ -47,9 +48,7 @@ theorem right_map (f : α → α) (g : β → β) (S : Finset (α ⊕ β)) :
   ext b
   simp [mem_image, Sum.exists]
 
--- Relabel one block at a new scale.
 def liftB (i : ℕ) (x : Blk) : Blk := ⟨i + x.lev,x.pos⟩
--- Relabel all blocks in a finite set.
 noncomputable abbrev liftX (i : ℕ) := image (liftB i)
 
 variable {L i : ℕ}

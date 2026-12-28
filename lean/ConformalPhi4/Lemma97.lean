@@ -1,4 +1,6 @@
-/- The Taylor remainder of a marked activity. See `lemma_9_7_b`. -/
+/-
+**引理 9.7(b)**（`h` 范数）：分解与加权和。陈述见 `Ext97.lean` 的文件头。
+-/
 import ConformalPhi4.Ext97
 
 open Finset MeasureTheory ProbabilityTheory Filter Topology
@@ -25,13 +27,14 @@ variable {B : Bulk F} {Om : ℕ → Finset (Fin 3 → ℤ)} {V0 : Blk → 𝔽 �
 
 attribute [local irreducible] Dg
 
--- Majorant for the large-set contribution and the small-set Taylor remainder.
+/-- `𝓑w` 的数值界：坏的主项，加上小集的收缩部分。 -/
 noncomputable def ωB (L : ℕ) (Om : ℕ → Finset (Fin 3 → ℤ)) (x₀ : Blk) (K₆ lam δ : ℝ) (i : ℕ)
     (ω : Finset Blk → ℝ) (Z : Finset Blk) : ℝ :=
   ∑ X ∈ (Sb L Om x₀ i).filter (fun X => X.image (cls L Om i) = Z),
       2 ^ (Z ∩ act Om (i + 1)).card * ((2 ^ Dg L) ^ (X \ fz L Om i).card * ω X) +
     ∑ X ∈ (Sg L Om x₀ i).filter (fun X => X.image (up (L := L)) = Z), C97 * K₆ * (lam ^ 2 * δ ^ 2) * ω X
 
+/-- 锚块是新块的中心子块时，小集都在这个新块之内。 -/
 lemma Sg_up (h : Levels L Om) (hmid : ∀ k, (yv L Om x₀ i).pos k = L * (up (L := L) (yv L Om x₀ i)).pos k)
     {X : Finset Blk} (hX : X ∈ Sg L Om x₀ i) : X.image (up (L := L)) = {up (L := L) (yv L Om x₀ i)} := by
   obtain ⟨_, h4, h5, h6, h7⟩ := mem_filter.1 hX
@@ -59,7 +62,9 @@ lemma Brest_eq (h : Levels L Om) (hw : ∀ X, ¬ Conn (Tch L) X → w X = 0)
         add_zero]
   rw [h1]; ring
 
--- Split the even linearized insertion into its local polynomial and a weighted contracting remainder.
+/-- **引理 9.7(b)，`h` 范数。** 设 `y = y_i` 是锚块，`l = up y`，`y` 是 `l` 的中心子块，插入 `w` 是偶的，
+`n` 是它的范数。则主项 `𝓛⁰w` 等于支在单个块 `l` 上的相关部分 `relP`（多项式 `∑ p_X` 乘新块的权）加 `𝓑w`，
+`𝓑w` 的范数 `≤ (θ_w + C₉₇ K₆ λ²δ²) n`；每个 `p_X` 的系数以常数乘 `ω(X)` 为界。 -/
 theorem lemma_9_7_b (h : Levels L Om) (hE : B.Est κ₀ cP R) (hT : B.EstT lam K₀) (h6 : B.Est6 K₆)
     (hcP : 0 ≤ cP) (hM : (Real.exp 4 * 2 ^ Dg L) ^ 217 ≤ M₁)
     (hδ : 0 < δ) (hδ1 : δ ≤ 1) (hlδ : lam ^ 2 ≤ δ) (hw : InsF F Om x₀ M₁ i w ω n)

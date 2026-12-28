@@ -1,4 +1,13 @@
-/- Adaptive revelation of noise cells. See `ent_sum`. -/
+/-
+§15.2：把沿揭示次序的归纳写成全空间上的不等式。
+
+* `fin σ`：停止时已揭示的胞腔；`pre σ c`：揭示 `c` 之前已揭示的胞腔。
+* `variational`：**代替 (15.3)**：
+  `∫ [Σ_{c 已揭示} h_c + F_{fin}(ω)] W ≤ ∫ [Σ_{c 已揭示} cost_c + F_{fin}(ω')] W`。
+* `cond_sum`：逐个胞腔的条件估计可以求和。
+* `fresh_sum`：备用噪声 `η_c` 与此前的信息独立。
+* `ent_sum`：`E[Σ F(ξ_c)] ≤ E[Σ (h_c + ln E_γ e^F)]`。
+-/
 import ConformalPhi4.RevealTree
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -12,21 +21,21 @@ namespace Reveal
 
 variable {C : Type*} [Fintype C] [DecidableEq C]
 
--- Recorded cells at the end of a run.
+/-- 停止时已揭示的胞腔。 -/
 def Strat.finA (S : Strat C) (σ : C → Yc) : ℕ → Finset C → Finset C
   | 0, E => E
   | n + 1, E => match S.nxt E σ with
     | none => E
     | some c => S.finA σ n (insert c E)
 
--- Prefix of the recorded history up to a chosen cell.
+/-- 揭示 `c` 之前已揭示的胞腔。 -/
 def Strat.preA (S : Strat C) (σ : C → Yc) (c : C) : ℕ → Finset C → Finset C
   | 0, E => E
   | n + 1, E => match S.nxt E σ with
     | none => E
     | some d => if c = d then E else S.preA σ c n (insert d E)
 
--- Sum over states in the order of revelation.
+/-- 沿揭示次序求和。 -/
 noncomputable def Strat.psum (S : Strat C) (ψ : Finset C → (C → Yc) → C → ℝ≥0∞) (σ : C → Yc) (n : ℕ)
     (E : Finset C) : ℝ≥0∞ := ∑ c ∈ S.finA σ n E \ E, ψ (S.preA σ c n E) σ c
 
@@ -97,6 +106,7 @@ lemma preA_new : ∀ (n : ℕ) (E : Finset C) {c : C}, c ∈ S.finA σ n E → c
         obtain ⟨h3, h4, h5⟩ := preA_new n (insert d E) h1 (by simp [hcd, h2])
         exact ⟨(Finset.subset_insert _ _).trans h3, h4, h5⟩
 
+/-- 步数够时确实停止。 -/
 lemma finA_stop : ∀ (n : ℕ) (E : Finset C), Fintype.card C ≤ E.card + n → S.nxt (S.finA σ n E) σ = none
   | 0, E, h => by
     have h1 : E = Finset.univ := (Finset.card_eq_iff_eq_univ E).1 (le_antisymm (Finset.card_le_univ E) (by simpa using h))
@@ -110,6 +120,7 @@ lemma finA_stop : ∀ (n : ℕ) (E : Finset C), Fintype.card C ≤ E.card + n �
       refine finA_stop n _ ?_
       rw [Finset.card_insert_of_notMem (S.nxt_new _ _ _ h1)]; omega
 
+/-- 竞争者的噪声。 -/
 lemma run_eq (W : (C → Yc) → ℝ≥0∞) : ∀ (n : ℕ) (E : Finset C) (ω : C → Yc),
     (S.run W σ n E ω).1 = S.finA σ n E ∧ (S.run W σ n E ω).2.2 = S.psum (S.cost W) σ n E ∧
       ∀ c, (S.run W σ n E ω).2.1 c = if c ∈ S.finA σ n E \ E then S.cmp (S.preA σ c n E) σ c else ω c
@@ -135,7 +146,7 @@ lemma run_eq (W : (C → Yc) → ℝ≥0∞) : ∀ (n : ℕ) (E : Finset C) (ω 
 
 end basic
 
--- Measurable function of the past and the current observation.
+/-- 逐状态的函数：可测，只依赖已揭示的部分与本胞腔。 -/
 structure Loc (ψ : Finset C → (C → Yc) → C → ℝ≥0∞) : Prop where
   meas : ∀ E c, Measurable fun σ => ψ E σ c
   dep : ∀ E c σ τ, (∀ d ∈ insert c E, σ d = τ d) → ψ E σ c = ψ E τ c
@@ -162,6 +173,7 @@ variable (hW : Wt W)
 
 include hW
 
+/-- **条件估计沿揭示次序求和。** -/
 theorem cond_sum {ψ ψ' : Finset C → (C → Yc) → C → ℝ≥0∞} (h : Loc ψ) (h' : Loc ψ')
     (hle : ∀ E σ c, S.nxt E σ = some c →
       ∫⁻ y, ψ E (Function.update σ c y) c * Zm W (insert c E) (Function.update σ c y) ∂γY ≤
@@ -181,7 +193,7 @@ theorem cond_sum {ψ ψ' : Finset C → (C → Yc) → C → ℝ≥0∞} (h : Lo
         by_cases hx : x = c
         · simp [hx, hc']
         · simp [hx]
-
+      -- 一步的分解
       have key : ∀ {χ : Finset C → (C → Yc) → C → ℝ≥0∞} (_ : Loc χ),
           (∫⋯∫⁻_Eᶜ, (fun τ => S.psum χ τ (n + 1) E * W τ) ∂fun _ => γY) σ =
             ∫⁻ y, (∫⋯∫⁻_(insert c E)ᶜ, (fun τ => S.psum χ τ n (insert c E) * W τ) ∂fun _ => γY) (Function.update σ c y) ∂γY +
@@ -209,6 +221,9 @@ theorem cond_sum {ψ ψ' : Finset C → (C → Yc) → C → ℝ≥0∞} (h : Lo
       rw [key h, key h']
       exact add_le_add (lintegral_mono fun y => cond_sum h h' hle n _ _) (hle E σ c h1)
 
+/-! ### 原来的过程 -/
+
+/-- 条件相对熵作为逐状态的函数。 -/
 lemma hc_loc : Loc (fun E σ c => ENNReal.ofReal (hc W E σ c)) :=
   ⟨fun E c => (hc_meas hW E c).ennreal_ofReal, fun E c σ τ h => by
     rw [hc_dep hW fun d hd => h d (Finset.mem_insert_of_mem hd)]⟩
@@ -218,6 +233,7 @@ lemma hc_nonneg {E : Finset C} {c : C} (hc' : c ∉ E) (σ : C → Yc) : 0 ≤ h
     rw [Real.norm_eq_abs, abs_of_pos (fr_pos hW E σ c x)]; exact fr_le hW E σ c x)) (fr_int hW hc' σ)
     (flog_int (fr_meas hW E σ c) (fr_pos hW E σ c) (fr_le hW E σ c))
 
+/-- 一个胞腔的链式法则：`Z_E F_E = ∫ Z_{E ∪ c} F_{E ∪ c} + Z_E h_c`。 -/
 lemma cell_eq {E : Finset C} {c : C} (hc' : c ∉ E) (σ : C → Yc) :
     ∫⁻ y, Zm W (insert c E) (Function.update σ c y) * ENNReal.ofReal (Fr W (insert c E) (Function.update σ c y)) ∂γY +
       Zm W E σ * ENNReal.ofReal (hc W E σ c) = Zm W E σ * ENNReal.ofReal (Fr W E σ) := by
@@ -262,7 +278,7 @@ lemma cell_eq {E : Finset C} {c : C} (hc' : c ∉ E) (σ : C → Yc) :
     rw [← h2]; exact integral_nonneg fun x => mul_nonneg (hf0 x).le (Fr_nonneg hW _ _)
   rw [e1, ← mul_add, ← ENNReal.ofReal_add h4 (hc_nonneg hW hc' σ), sub_add_cancel]
 
--- Free energy of the terminal history.
+/-- 终点的 `F`。 -/
 noncomputable def _root_.ConformalPhi4.Reveal.Strat.Ff (S : Strat C) (W : (C → Yc) → ℝ≥0∞) (n : ℕ) (E : Finset C)
     (σ : C → Yc) : ℝ≥0∞ := ENNReal.ofReal (Fr W (S.finA σ n E) σ)
 
@@ -286,6 +302,7 @@ lemma Ff_meas (n : ℕ) (E : Finset C) : Measurable (S.Ff W n E) := by
   rw [this]
   exact Finset.measurable_sum _ fun A _ => Measurable.ite (finA_meas n E A) (Fr_meas hW A).ennreal_ofReal measurable_const
 
+/-- **原来的过程：熵的链式法则。** -/
 theorem main_eq : ∀ (n : ℕ) (E : Finset C) (σ : C → Yc),
     (∫⋯∫⁻_Eᶜ, (fun τ => (S.psum (fun E σ c => ENNReal.ofReal (hc W E σ c)) τ n E + S.Ff W n E τ) * W τ) ∂fun _ => γY) σ =
       Zm W E σ * ENNReal.ofReal (Fr W E σ)
@@ -334,7 +351,7 @@ theorem main_eq : ∀ (n : ℕ) (E : Finset C) (σ : C → Yc),
         ring
       · exact (hTm _ _).comp measurable_updateFinset
 
--- Comparison noise defined on the full sample space.
+/-- 竞争者的噪声，在全空间上。 -/
 noncomputable def _root_.ConformalPhi4.Reveal.Strat.om' (S : Strat C) (σ : C → Yc) (c : C) : Yc :=
   if c ∈ S.finA σ (Fintype.card C) ∅ then S.cmp (S.preA σ c (Fintype.card C) ∅) σ c else 0
 
@@ -345,6 +362,7 @@ lemma Zm_mono {V : (C → Yc) → ℝ≥0∞} (h : ∀ σ, W σ ≤ V σ) (E : F
 lemma Fr_anti {V : (C → Yc) → ℝ≥0∞} (hV : Wt V) (h : ∀ σ, W σ ≤ V σ) (E : Finset C) (σ : C → Yc) : Fr V E σ ≤ Fr W E σ :=
   neg_le_neg (Real.log_le_log (Zr_pos hW E σ) (ENNReal.toReal_mono (ne_top_of_le_ne_top ENNReal.one_ne_top (Zm_le hV E σ)) (Zm_mono h E σ)))
 
+/-- **带亏量的变分不等式**：`W ≤ V` 是另一个权，`Q = W dμ/Z_W`，`δ = ln(Z_V/Z_W)`。自由能总用 `V` 的。 -/
 theorem variationalQ {V : (C → Yc) → ℝ≥0∞} (hV : Wt V) (hle : ∀ σ, W σ ≤ V σ) :
     ∫⁻ σ, (S.psum (fun E σ c => ENNReal.ofReal (hc W E σ c)) σ (Fintype.card C) ∅ +
         ENNReal.ofReal (Fr V (S.finA σ (Fintype.card C) ∅) σ)) * W σ ∂(Measure.pi fun _ => γY) ≤
@@ -369,6 +387,7 @@ theorem variationalQ {V : (C → Yc) → ℝ≥0∞} (hV : Wt V) (hle : ∀ σ, 
   refine Zm_dep hV fun c hc' => ?_
   rw [e3 c, Strat.om', if_pos hc', if_pos (Finset.mem_sdiff.2 ⟨hc', Finset.notMem_empty _⟩)]
 
+/-- **代替 (15.3) 的变分不等式。** -/
 theorem variational :
     ∫⁻ σ, (S.psum (fun E σ c => ENNReal.ofReal (hc W E σ c)) σ (Fintype.card C) ∅ +
         ENNReal.ofReal (Fr W (S.finA σ (Fintype.card C) ∅) σ)) * W σ ∂(Measure.pi fun _ => γY) ≤
@@ -388,6 +407,7 @@ theorem variational :
   refine Zm_dep hW fun c hc' => ?_
   rw [e3 c, Strat.om', if_pos hc', if_pos (Finset.mem_sdiff.2 ⟨hc', Finset.notMem_empty _⟩)]
 
+/-- 全空间上的求和不等式。 -/
 theorem cond_sum' {ψ ψ' : Finset C → (C → Yc) → C → ℝ≥0∞} (h : Loc ψ) (h' : Loc ψ')
     (hle : ∀ E σ c, S.nxt E σ = some c →
       ∫⁻ y, ψ E (Function.update σ c y) c * Zm W (insert c E) (Function.update σ c y) ∂γY ≤
@@ -398,6 +418,7 @@ theorem cond_sum' {ψ ψ' : Finset C → (C → Yc) → C → ℝ≥0∞} (h : L
   rw [Finset.compl_empty] at this
   rwa [lintegral_eq_lmarginal_univ (μ := fun _ => γY) (0 : C → Yc), lintegral_eq_lmarginal_univ (μ := fun _ => γY) (0 : C → Yc)]
 
+/-- 备用噪声与此前的信息、与 `ξ_c` 都独立。 -/
 theorem fresh_sum {q : C → Xc → ℝ≥0∞} (hq : ∀ c, Measurable (q c)) :
     ∫⁻ σ, S.psum (fun _ σ c => q c (σ c).2) σ (Fintype.card C) ∅ * W σ ∂(Measure.pi fun _ => γY) ≤
       ∫⁻ σ, S.psum (fun _ _ c => ∫⁻ x, q c x ∂(stdγ ℕ)) σ (Fintype.card C) ∅ * W σ ∂(Measure.pi fun _ => γY) := by
@@ -421,6 +442,7 @@ theorem fresh_sum {q : C → Xc → ℝ≥0∞} (hq : ∀ c, Measurable (q c)) :
     ∫⁻ _y : Xc, (∫⁻ x, q c x ∂(stdγ ℕ)) * Zm W (insert c E) (Function.update σ c (x, 0)) ∂(stdγ ℕ)
   rw [lintegral_mul_const _ (hq c), lintegral_const, measure_univ, mul_one]
 
+/-- 胞腔中的量由条件相对熵与指数矩控制。 -/
 theorem ent_sum {F : C → Xc → ℝ} (hF : ∀ c, Measurable (F c)) (hF0 : ∀ c x, 0 ≤ F c x) {m : C → ℝ} (hm0 : ∀ c, 0 ≤ m c)
     (he : ∀ c, Integrable (fun x => Real.exp (F c x)) (stdγ ℕ)) (hm : ∀ c, Real.log (∫ x, Real.exp (F c x) ∂(stdγ ℕ)) ≤ m c) :
     ∫⁻ σ, S.psum (fun _ σ c => ENNReal.ofReal (F c (σ c).1)) σ (Fintype.card C) ∅ * W σ ∂(Measure.pi fun _ => γY) ≤
@@ -443,7 +465,7 @@ theorem ent_sum {F : C → Xc → ℝ} (hF : ∀ c, Measurable (F c)) (hF0 : ∀
     rw [Real.norm_eq_abs, abs_of_pos (hf0 x)]; exact fr_le hW E σ c x)
   have hfl := flog_int (γ := stdγ ℕ) hfm hf0 (fr_le hW E σ c)
   have hent := hc_nonneg hW hc' σ
-
+  -- `F ≤ e^F` 可积
   have hFi : Integrable (F c) (stdγ ℕ) := (he c).mono' (hF c).aestronglyMeasurable (ae_of_all _ fun x => by
     rw [Real.norm_eq_abs, abs_of_nonneg (hF0 c x)]; linarith [Real.add_one_le_exp (F c x)])
   have hfF : Integrable (fun x => f x * F c x) (stdγ ℕ) :=

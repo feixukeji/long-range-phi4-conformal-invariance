@@ -1,5 +1,6 @@
-/- Verification of the covariance and flow hypotheses. See `noiseGamma_pw_L1`. -/
 import ConformalPhi4.PremiseCovarianceBounds
+
+/-! The L¹ bound in C3 for the concrete fluctuation shell. -/
 
 open MeasureTheory Set
 open scoped Convolution
@@ -69,6 +70,9 @@ private theorem shell_abs_pair_mass (D : CD) (l : List (Fin 3)) {τ r : ℝ} (h�
     integral_neg_eq_self (fun y => |(D.S τ : E3 → ℝ) y|) volume]
   rfl
 
+
+/-- A time-profile bound for the product of the spatial masses controls the differentiated
+shell after rescaling. -/
 theorem noiseGamma_pw_abs_integral_le (D : CD) (P : CPar) {L : ℕ} (hL : Odd L) (h180 : 180 ≤ L)
     (i : ℕ) (l : List (Fin 3)) (m : ℝ → ℝ) (hm : IntegrableOn m (CD.Tl L i))
     (hbound : ∀ τ ∈ CD.Tl L i, (∫ y : E3, |(D.S τ : E3 → ℝ) y|) *
@@ -150,6 +154,7 @@ theorem noiseGamma_pw_abs_integral_le (D : CD) (P : CPar) {L : ℕ} (hL : Odd L)
       exact integral_mono_ae hFI.integral_prod_left (hm.const_mul _) ((ae_restrict_mem (CD.Tl_meas i)).mono hnorm)
     _ = _ := by rw [integral_const_mul, ← mul_assoc]
 
+/-- The L¹ mass of a normalized shell has the C3 power of L. -/
 theorem noiseGamma_abs_mass (D : CD) (P : CPar) {L : ℕ} (hL : Odd L) (h180 : 180 ≤ L) (hΔ : D.Δ ≤ 3 / 4) (i : ℕ) :
     (∫ z : E3, |noiseGamma D L i z|) ≤ D.cS [] ^ 2 * (L : ℝ) ^ (3 - 2 * D.Δ) := by
   let r := (L : ℝ) ^ i
@@ -243,6 +248,7 @@ theorem noiseGamma_abs_mass (D : CD) (P : CPar) {L : ℕ} (hL : Odd L) (h180 : 1
         Real.rpow_zero, one_mul]
     _ ≤ _ := div_le_self (by positivity) h₂
 
+
 private theorem shell_mass_product (D : CD) (l : List (Fin 3)) {τ : ℝ} (hτ : 0 < τ) :
     (∫ y : E3, |(D.S τ : E3 → ℝ) y|) * (∫ y : E3, |(pw l (D.S τ) : E3 → ℝ) y|) ≤
       D.cS [] * D.cS l * (if τ ≤ 1 then τ ^ (2 - 2 * D.Δ) else τ ^ (2 - 2 * D.Δ - l.length)) := by
@@ -252,6 +258,7 @@ private theorem shell_mass_product (D : CD) (l : List (Fin 3)) {τ : ℝ} (hτ :
     (mul_nonneg (D.cS_nonneg _) (Real.rpow_nonneg hτ.le _))).trans_eq ?_
   split_ifs <;> rw [mul_mul_mul_comm, ← Real.rpow_add hτ] <;> congr 2 <;> ring
 
+/-- Uniform L¹ estimates for derivatives of order at least two. -/
 theorem noiseGamma_pw_L1 (D : CD) (P : CPar) {L : ℕ} (hL : Odd L) (h180 : 180 ≤ L)
     (hΔ₁ : (7 / 10 : ℝ) ≤ D.Δ) (hΔ₂ : D.Δ ≤ 3 / 4) (i : ℕ) (l : List (Fin 3))
     (hl : 2 ≤ l.length) :

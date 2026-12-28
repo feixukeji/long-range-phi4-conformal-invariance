@@ -1,4 +1,6 @@
-/- Bounds for the potential. See `G_exp`. -/
+/-
+命题 15.10 的第一步：势能由 `φ⁴` 能量控制；正则的场满足命题 15.5 的条件 `Reg`。
+-/
 import ConformalPhi4.CountAmp
 import ConformalPhi4.MdlZ
 import ConformalPhi4.PairPot
@@ -25,7 +27,7 @@ lemma pw_repl (ν : Fin 3) (n : ℕ) (φ : Sm) : pw (List.replicate n ν) φ = (
   | zero => rfl
   | succ n ih => rw [List.replicate_succ, pw_cons, ih, pow_succ', Module.End.mul_apply]
 
--- Coordinate word associated with a derivative multi-index.
+/-- 多重指标对应的字。 -/
 def wd (α : Fin 3 → ℕ) : List (Fin 3) := List.replicate (α 0) 0 ++ (List.replicate (α 1) 1 ++ List.replicate (α 2) 2)
 
 lemma wd_len (α : Fin 3 → ℕ) : (wd α).length = α 0 + α 1 + α 2 := by simp [wd]; ring
@@ -41,6 +43,7 @@ lemma cube_Cq (hL : 0 < L) {x : Blk} {y : E3} (hy : y ∈ cube x.pos) : (L : ℝ
     simp only [ctr, Pi.smul_apply, smul_eq_mul]; push_cast; ring
   rw [e, abs_mul, abs_of_pos h2]; nlinarith
 
+/-- 以块的边长为单位的导数。 -/
 lemma lv_bd (hL : 0 < L) {x : Blk} {φ : Sm} {α : Fin 3 → ℕ} {M : ℝ}
     (h : ∀ y ∈ Cq L x, |(pw (wd α) φ : E3 → ℝ) y| ≤ M * ((L : ℝ) ^ x.lev) ^ (-(P.dφ + (wd α).length))) {y : E3} (hy : y ∈ cube x.pos) :
     |(pa α (lv P L x.lev φ) : E3 → ℝ) y| ≤ M := by
@@ -58,6 +61,7 @@ lemma lv_bd (hL : 0 < L) {x : Blk} {φ : Sm} {α : Fin 3 → ℕ} {M : ℝ}
         have := (Real.rpow_pos_of_pos hu P.dφ).ne'
         field_simp
 
+/-- 能量换到块的单位。 -/
 lemma cb_en (hL : Odd L) (x : Blk) (φ : Sm) : ∫ y in cb x, (fsp P L hL).evj x.lev y φ ^ 4 = en P.dφ L φ x := by
   have hL' : (0 : ℝ) < L := by exact_mod_cast hL.pos
   have hu : (0 : ℝ) < (L : ℝ) ^ x.lev := pow_pos hL' _
@@ -93,6 +97,7 @@ lemma evj_ct (hL : Odd L) (j : ℕ) (φ : Sm) : Continuous fun y : E3 => (fsp P 
 lemma ct_cb {f : E3 → ℝ} (hf : Continuous f) (x : Blk) : IntegrableOn f (cb x) volume :=
   (hf.continuousOn.integrableOn_compact (cube_compact x.pos)).mono_set cb_sub_cube
 
+/-- **势能的下界。** -/
 theorem V_lo (hL : Odd L) (hg : 0 < g₀) (h : Good g₀ A₀ g μ c) (x : Blk) (φ : Sm) :
     g₀ / 2 * en P.dφ L φ x - (A₀ ^ 2 / (2 * g₀) + A₀) ≤ (fsp P L hL).loc x (FSp.cV g μ c) φ := by
   have hc := evj_ct (P := P) hL x.lev φ
@@ -114,6 +119,7 @@ theorem V_lo (hL : Odd L) (hg : 0 < g₀) (h : Good g₀ A₀ g μ c) (x : Blk) 
   have h7 := mul_le_mul_of_nonneg_right h1 (by positivity : 0 ≤ r ^ 2)
   linarith
 
+/-- **势能的上界。** -/
 theorem V_up (hL : Odd L) (hg : 0 < g₀) (h : Good g₀ A₀ g μ c) (x : Blk) (φ : Sm) :
     (fsp P L hL).loc x (FSp.cV g μ c) φ ≤ 2 * A₀ * en P.dφ L φ x + 2 * A₀ := by
   have hc := evj_ct (P := P) hL x.lev φ
@@ -135,10 +141,11 @@ theorem V_up (hL : Odd L) (hg : 0 < g₀) (h : Good g₀ A₀ g μ c) (x : Blk) 
   have h8 : A₀ * r ^ 2 ≤ A₀ * (r ^ 4 + 1) := mul_le_mul_of_nonneg_left (by nlinarith [sq_nonneg (r ^ 2 - 1)]) h0
   linarith
 
--- Regularity bounds on amplitude and derivatives of a terminal field.
+/-- 正则的场的常数：`s` 是幅度，`q` 是导数，都以块的边长为单位。 -/
 noncomputable def CReg (P : CPar) (A₀ s q : ℝ) : ℝ :=
   Real.exp (P.κ * ((mi P.σ).card * q ^ 2)) * (2 * Real.exp (10 * A₀ * s ^ 4 + FSp.Cup A₀ A₀ 0 A₀ 1 P.h))
 
+/-- **正则的场满足命题 15.5 的条件。** -/
 theorem G_exp (hL : Odd L) (hg : 0 < g₀) (h : Good g₀ A₀ g μ c) (x : Blk) {φ : Sm} {s q : ℝ} (hs : ∀ y ∈ Cq L x, |(φ : E3 → ℝ) y| ≤ s * ((L : ℝ) ^ x.lev) ^ (-P.dφ))
     (hq : ∀ l : List (Fin 3), l.length ≤ P.σ → 1 ≤ l.length → ∀ y ∈ Cq L x, |(pw l φ : E3 → ℝ) y| ≤ q * ((L : ℝ) ^ x.lev) ^ (-(P.dφ + l.length)))
     {f : Sm} (hf : (fld P L hL).p x f ≤ 1) :
@@ -147,7 +154,7 @@ theorem G_exp (hL : Odd L) (hg : 0 < g₀) (h : Good g₀ A₀ g μ c) (x : Blk)
   have hu : (0 : ℝ) < (L : ℝ) ^ x.lev := pow_pos hL' _
   have h0 := h.A_nonneg
   have hh := hpos P
-
+  -- 调节子
   have hG : (fld P L hL).G x φ ≤ Real.exp (P.κ * ((mi P.σ).card * q ^ 2)) := by
     refine Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left ?_ P.κ0)
     refine (Finset.sum_le_card_nsmul _ _ (q ^ 2) fun α hα => ?_).trans ?_
@@ -166,7 +173,7 @@ theorem G_exp (hL : Odd L) (hg : 0 < g₀) (h : Good g₀ A₀ g μ c) (x : Blk)
         _ = q ^ 2 := by rw [integral_const]; simp
     · rw [nsmul_eq_mul]
       exact mul_le_mul_of_nonneg_right (by exact_mod_cast Finset.card_filter_le _ _) (sq_nonneg _)
-
+  -- 势
   set B₀ := 10 * A₀ * s ^ 4 + FSp.Cup A₀ A₀ 0 A₀ 1 P.h with hB
   have hen : (fsp P L hL).h ^ 4 * (fsp P L hL).q x φ ≤ s ^ 4 := by
     rw [← FSp.quart_eq]

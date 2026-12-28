@@ -1,7 +1,8 @@
-/- Concrete reference in the renormalization group. See `noiseCovariance_referenceA_gap_all`. -/
 import ConformalPhi4.PremiseCovarianceData
 import ConformalPhi4.BMSConcreteCritical
 import Mathlib.Analysis.Normed.Module.RCLike.Real
+
+/-! The C6 reference coefficient for the normalized noise used by the concrete flow. -/
 
 open MeasureTheory Set
 open scoped ContDiff
@@ -80,6 +81,7 @@ private theorem referenceA_cv_smul (G : Sm) (t p L : ℝ) :
   simp_rw [he, integral_const_mul]
   ring
 
+/-- C6 for a fixed reference bump with its amplitude in a compact positive interval. -/
 theorem exists_cv_referenceA_uniform (G : Sm) (hG : Cs G)
     (hs : ∀ x, (1 / 4 : ℝ) < ‖x‖ → (G : E3 → ℝ) x = 0)
     (he : ∀ x, (G : E3 → ℝ) (-x) = (G : E3 → ℝ) x)
@@ -109,6 +111,8 @@ theorem exists_cv_referenceA_uniform (G : Sm) (hG : Cs G)
       _ = (hi ^ 4 * B) * Real.log L := by ring
       _ ≤ _ := mul_le_mul_of_nonneg_right (le_max_right _ _) hlog
 
+
+/-- The concrete normalization allows the C6 and C1–C5 constants to be chosen together. -/
 theorem exists_normalized_reference_with_shape (ρ : Mollifier R3) (σ : ℕ) :
     ∃ ℓ > 0, ∃ K₁ > 0, ∃ Kᵣ > 0, ∃ (r G : Sm) (lo hi K : ℝ), Cs r ∧ Cs G ∧
       0 < lo ∧ lo ≤ hi ∧ 0 < (∫ x, (G : E3 → ℝ) x) ∧
@@ -162,6 +166,7 @@ theorem exists_normalized_reference_with_shape (ρ : Mollifier R3) (σ : ℕ) :
   · exact hcov D P ρ ℓ t ε L hL h180 hρ hR hρeq hg (hlo.le.trans hlow') hhigh'
       (hd.symm ▸ hΔ.1) hd (hd.symm ▸ hΔ.2)
 
+/-- The concrete normalization allows the C6 and C1–C5 constants to be chosen together. -/
 theorem exists_normalized_reference_covariance_family (ρ : Mollifier R3) (σ : ℕ) :
     ∃ ℓ > 0, ∃ K₁ > 0, ∃ Kᵣ > 0, ∀ ε ∈ Ioc (0 : ℝ) (1 / 5),
       ∃ D : CD, D.Δ = BMS.scalingDimension ε ∧ RhoOf D ρ ℓ ∧ D.Nrm ∧ Rad (D.g : E3 → ℝ) ∧
@@ -180,6 +185,8 @@ theorem exists_normalized_reference_covariance_family (ρ : Mollifier R3) (σ : 
   obtain ⟨D, hd, _, _, h⟩ := H ε hε
   exact ⟨D, hd, h⟩
 
+/-- The quartic coefficient of a smoothed positive shell differs from the reference
+coefficient by a uniform multiple of the square of the smearing length. -/
 theorem referenceA_gap {p K W L s : ℝ} {u w : E3 → ℝ}
     (hu : Cov141.UOk u K) (hw : Cov141.WOk volume w W) (hp : 1 ≤ p)
     (hL : 1 ≤ L) (hs : 0 ≤ s) (hs' : s ≤ 1) :
@@ -239,6 +246,8 @@ theorem referenceA_gap {p K W L s : ℝ} {u w : E3 → ℝ}
   · have hx' : 1 < ‖x‖ := by simpa [Metric.mem_closedBall, dist_zero_right] using hx
     rw [hzs x hx'.le, hz₀ x hx'.le, sub_zero]
 
+
+/-- The quartic coefficient of the actual positive layer has the B12 nonautonomous decay. -/
 theorem noiseCovariance_referenceA_gap (D : CD) (P : CPar) {L : ℕ} (hL : Odd L) (h180 : 180 ≤ L)
     (hΔ₁ : (7 / 10 : ℝ) ≤ D.Δ) (hΔ₂ : D.Δ ≤ 3 / 4) {K W : ℝ}
     (hu : Cov141.UOk (Cov141.cv volume (D.g : E3 → ℝ)) K)
@@ -262,6 +271,8 @@ theorem noiseCovariance_referenceA_gap (D : CD) (P : CPar) {L : ℕ} (hL : Odd L
   simpa only [BMS.covariancePower, noiseCovariance_pos_eq_Ck D P hL h180 hΔ₁ hΔ₂ hu hw hi,
     noiseCovariance_pos_eq_Ck D P hL h180 hΔ₁ hΔ₂ hu hw (Nat.succ_ne_zero i), hscale] using h
 
+/-- The initial B12 coefficient and the positive-shell comparison give one drift
+constant for the entire sequence of covariance pairs. -/
 theorem noiseCovariance_referenceA_gap_all (D : CD) (P : CPar) {L : ℕ}
     (hL : Odd L) (h180 : 180 ≤ L) (hΔ₁ : (7 / 10 : ℝ) ≤ D.Δ) (hΔ₂ : D.Δ ≤ 3 / 4)
     {K W K₀ Kᵣ : ℝ} (hu : Cov141.UOk (Cov141.cv volume (D.g : E3 → ℝ)) K)
@@ -297,3 +308,4 @@ theorem noiseCovariance_referenceA_gap_all (D : CD) (P : CPar) {L : ℕ}
       (mul_le_mul_of_nonneg_right (le_max_right _ _) (inv_nonneg.2 (pow_nonneg hL0 _)))
 
 end ConformalPhi4.Flow.FC
+

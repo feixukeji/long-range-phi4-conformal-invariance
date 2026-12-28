@@ -1,4 +1,9 @@
-/- Polynomial functionals. See `PI_bds`. -/
+/-
+多项式被积函数的积分（引理 14.2(b) 的具体泛函 `V`、`Ṽ`、`Q`、`F` 都是这种形式）。
+
+`IsPol Φ`：`Φ : (ι → ℂ) → ℂ` 是实系数多项式。`PI m κ Φ v = ∫ κ(a) Φ(v(a)) dm(a)`，`v(a)` 列出点 `a` 处的
+场值、导数、差商与系数。这里证明：沿复直线解析，多项式界，Lipschitz 界。
+-/
 import ConformalPhi4.JetN
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Calculus.ParametricIntegral
@@ -11,7 +16,7 @@ namespace ConformalPhi4
 
 namespace PolFun
 
--- Representation by a polynomial with real coefficients.
+/-- 实系数多项式。 -/
 inductive IsPol {ι : Type*} : ((ι → ℂ) → ℂ) → Prop
   | const (c : ℝ) : IsPol fun _ => (c : ℂ)
   | proj (i : ι) : IsPol fun v => v i
@@ -54,6 +59,7 @@ lemma conj (h : IsPol Φ) (v : ι → ℂ) : Φ (fun i => (starRingEnd ℂ) (v i
   | add _ _ h1 h2 => simp only [h1, h2, map_add]
   | mul _ _ h1 h2 => simp only [h1, h2, map_mul]
 
+/-- 多项式界与 Lipschitz 界。 -/
 theorem bds (h : IsPol Φ) : ∃ C : ℝ, ∃ d : ℕ, 0 ≤ C ∧ (∀ v, ‖Φ v‖ ≤ C * (1 + ‖v‖) ^ d) ∧
     ∀ v v', ‖Φ v - Φ v'‖ ≤ C * (1 + ‖v‖ + ‖v'‖) ^ d * ‖v - v'‖ := by
   have mono : ∀ {C D B : ℝ} {d e : ℕ}, 0 ≤ C → C ≤ D → d ≤ e → 1 ≤ B → C * B ^ d ≤ D * B ^ e :=
@@ -113,8 +119,11 @@ theorem bds (h : IsPol Φ) : ∃ C : ℝ, ∃ d : ℕ, 0 ≤ C ∧ (∀ v, ‖Φ
 
 end IsPol
 
+/-! ### 含参积分的解析性 -/
+
 variable {α : Type*} [MeasurableSpace α] {m : Measure α}
 
+/-- 被积函数对参数是整函数、局部一致地受可积函数控制，则积分是整函数。 -/
 theorem entire_integral {G : α → ℂ → ℂ} (hm : ∀ z, AEStronglyMeasurable (fun a => G a z) m)
     (hd : ∀ a, Differentiable ℂ (G a))
     (hb : ∀ r : ℝ, ∃ b : α → ℝ, Integrable b m ∧ ∀ᵐ a ∂m, ∀ z, ‖z‖ ≤ r → ‖G a z‖ ≤ b a) :
@@ -158,7 +167,7 @@ theorem entire_integral {G : α → ℂ → ℂ} (hm : ∀ z, AEStronglyMeasurab
     hmd hderiv hbi (Eventually.of_forall fun a z _ => (hd a z).hasDerivAt)
   exact h.2.differentiableAt
 
--- Integral of a polynomial against a fixed kernel.
+/-- `∫ κ(a) Φ(v(a)) dm(a)`。 -/
 noncomputable def PI (m : Measure α) (κ : α → ℝ) (Φ : (ι → ℂ) → ℂ) (v : α → ι → ℂ) : ℂ :=
   ∫ a, (κ a : ℂ) * Φ (v a) ∂m
 
@@ -176,6 +185,7 @@ lemma PI_int (hΦ : IsPol Φ) (hκ : Integrable κ m) (hκ0 : ∀ a, 0 ≤ κ a)
     (pow_le_pow_left₀ (by positivity) ?_ d) hC)) (hκ0 a)
   have := le_abs_self B; linarith
 
+/-- 沿复直线解析。 -/
 theorem PI_entire (hΦ : IsPol Φ) (hκ : Integrable κ m) (hκ0 : ∀ a, 0 ≤ κ a) {v w : α → ι → ℂ}
     (hv : AEStronglyMeasurable v m) (hw : AEStronglyMeasurable w m) {B : ℝ}
     (hvB : ∀ᵐ a ∂m, ‖v a‖ ≤ B) (hwB : ∀ᵐ a ∂m, ‖w a‖ ≤ B) :
@@ -197,6 +207,7 @@ theorem PI_entire (hΦ : IsPol Φ) (hκ : Integrable κ m) (hκ0 : ∀ a, 0 ≤ 
     have := le_abs_self B
     linarith
 
+/-- 多项式界与 Lipschitz 界：`C`、`d` 只依赖 `Φ`。 -/
 theorem PI_bds (hΦ : IsPol Φ) : ∃ C : ℝ, ∃ d : ℕ, 0 ≤ C ∧
     ∀ {α : Type*} [MeasurableSpace α] (m : Measure α) (κ : α → ℝ), Integrable κ m → (∀ a, 0 ≤ κ a) →
       ∀ (v v' : α → ι → ℂ) (B δ : ℝ), AEStronglyMeasurable v m → AEStronglyMeasurable v' m → 0 ≤ B → 0 ≤ δ →

@@ -1,4 +1,9 @@
-/- The comparison measure in the entropy bound. See `Ok.zero_L4`. -/
+/-
+引理 15.9(b)，水平 0：竞争者的场的四次方的积分，(15.15) 与 (15.17)。
+
+`∫_S Φ'⁴ ≤ 64 ∫_S a⁴Φ⁴ + C (ϱ⁴|S| + Σ_c w^{-4} L^{-3i} ω_c⁴ + Σ_c (ω^G_c)⁶ 1_{ω^G_c > ϱ} + Σ_P t^{-7} b_P⁴)`，
+第一个和取遍过渡区的胞腔。
+-/
 import ConformalPhi4.CompetNew
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -22,6 +27,7 @@ lemma four4 (a b c d : ℝ) : (a + b + c + d) ^ 4 ≤ 64 * (a ^ 4 + b ^ 4 + c ^ 
   calc _ = ((a + b) + (c + d)) ^ 4 := by ring
     _ ≤ _ := by linarith
 
+/-- 带权的四次 Hölder 不等式。 -/
 lemma holder4 {ι : Type*} (s : Finset ι) (f β : ι → ℝ) (hβ : ∀ i ∈ s, 0 < β i) {B : ℝ} (hB : ∑ i ∈ s, β i ≤ B) :
     (∑ i ∈ s, f i) ^ 4 ≤ B ^ 3 * ∑ i ∈ s, (β i)⁻¹ ^ 3 * f i ^ 4 := by
   have hB0 : 0 ≤ B := (Finset.sum_nonneg fun i hi => (hβ i hi).le).trans hB
@@ -57,6 +63,7 @@ lemma int4 {Y : Set E3} (hv : volume Y ≠ ⊤) {f g h : E3 → ℝ} (hf : Integ
     rw [integral_const_mul]; rfl
   rw [integral_const_mul, h3, h2, h1]
 
+/-- 闭方体的体积。 -/
 lemma box_vol (z : Fin 3 → ℝ) {d : ℝ} (hd : 0 ≤ d) : volume {x : E3 | ∀ k, |x k - z k| ≤ d} = ENNReal.ofReal ((2 * d) ^ 3) := by
   have : {x : E3 | ∀ k, |x k - z k| ≤ d} = Set.pi univ fun k => Icc (z k - d) (z k + d) := by
     ext x; simp only [mem_setOf_eq, Set.mem_pi, mem_univ, true_implies, Set.mem_Icc]
@@ -66,6 +73,7 @@ lemma box_vol (z : Fin 3 → ℝ) {d : ℝ} (hd : 0 ≤ d) : volume {x : E3 | �
   simp only [h]
   rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← ENNReal.ofReal_pow (by positivity)]
 
+/-- 支在各个方体上的阶梯函数之和的四次方的积分。 -/
 lemma L4box {ι : Type*} (s : Finset ι) (z : ι → Fin 3 → ℝ) (d : ι → ℝ) (hd : ∀ i ∈ s, 0 ≤ d i) (f β : ι → ℝ) (hβ : ∀ i ∈ s, 0 < β i) {B : ℝ}
     (hB : ∀ x : E3, ∑ i ∈ s, {x : E3 | ∀ k, |x k - z i k| ≤ d i}.indicator (fun _ => β i) x ≤ B) :
     Integrable (fun x : E3 => (∑ i ∈ s, {x : E3 | ∀ k, |x k - z i k| ≤ d i}.indicator (fun _ => f i) x) ^ 4) ∧
@@ -104,7 +112,7 @@ section
 variable {N : ℕ} {w ϱ Ce : ℝ} {bQ : Blk → ℝ} (O : X.Ok N w ϱ Ce bQ)
 variable {S : Strat A.C} {σ : A.C → Yc}
 
--- Cells in the transition region.
+/-- `c` 在过渡区：`a` 在 `Bc` 上不是常数。 -/
 def Rg (X : Cpt A T) (c : Blk) : Prop := ∃ y ∈ Bc A.L c, (X.a : E3 → ℝ) y ≠ (X.a : E3 → ℝ) (ct A.L c)
 
 lemma Fc_zero {c : Blk} (h : ¬ X.Rg c) (ξ : Xc) : X.Fc c ξ = 0 := by
@@ -121,15 +129,15 @@ lemma it_zero (i q : ℕ) : X.D.it A.L i q 0 = 0 := by
   have := h [] le_rfl x (mem_univ _)
   simpa using this
 
--- Large spare fluctuations.
+/-- 大的涨落。 -/
 noncomputable def hG (X : Cpt A T) (N : ℕ) (ϱ : ℝ) (c : A.C) (y : Yc) : ℝ :=
   if ϱ * (A.L : ℝ) ^ (1 / 2 * (c.1.lev : ℝ)) < X.D.om A.L (N + 2) c.1 y.2 then uu A.L c.1 ^ (-X.D.Δ) * X.D.om A.L (N + 2) c.1 y.2 else 0
 
--- Uncompensated contribution of an original cell.
+/-- 补偿不完的部分。 -/
 noncomputable def hF (X : Cpt A T) (N : ℕ) (w : ℝ) (c : A.C) (y : Yc) : ℝ :=
   if X.Rg c.1 then w⁻¹ * ((A.L : ℝ) ^ (-(3 / 2) : ℝ) / 2) ^ c.1.lev * X.D.om A.L (N + 2) c.1 y.1 else 0
 
--- Residual from the top field.
+/-- 最粗的场补偿不完的部分。 -/
 noncomputable def hP (X : Cpt A T) (bQ : Blk → ℝ) (P : Blk) : ℝ :=
   if X.FQ P ≠ 0 then ((A.L : ℝ) ^ A.J) ^ (-(5 / 2) : ℝ) * bQ P else 0
 
@@ -167,12 +175,12 @@ lemma Ok.K_num (i : ℕ) : uu A.L ⟨i, 0⟩ ^ (1 - X.D.Δ) * (X.D.Kρ ^ i * ((A
     _ = (A.L : ℝ) ^ (1 - X.D.Δ + 1 / 5 + -2) / 2 := by rw [Real.rpow_add hL, Real.rpow_add hL]; ring
     _ ≤ _ := div_le_div_of_nonneg_right (Real.rpow_le_rpow_of_exponent_le hL1 (by linarith)) (by norm_num)
 
--- Constant for the level-zero estimate.
+/-- 水平 0 的常数。 -/
 noncomputable def CZ (n1 Ce : ℝ) (L N : ℕ) : ℝ := (3 * (L : ℝ)) ^ 3 * (288 * n1 * Ce * (L : ℝ) ^ 2 * 4 ^ N) + 8 * (L : ℝ) ^ 3 * (L : ℝ) ^ 2 * (3 * 2 ^ N + 108 * n1 * 2 ^ N) +
   108 * n1 * 2 ^ N * (L : ℝ) ^ 3 + 3 * 2 ^ N + 288 * n1 * Ce * (L : ℝ) ^ 2 * 4 ^ N + 8 * (L : ℝ) ^ 3 * (L : ℝ) ^ 2
 
 include O in
-
+/-- 每层碰到一点的胞腔对应的衰减的和（`k = 0`）。 -/
 lemma Ok.sum_zero (E : Finset A.C) (x : E3) (f : A.C → ℝ) {H : ℝ} (hH : 0 ≤ H) (h0 : ∀ c ∈ E, x ∉ Sq A.L c.1 → f c = 0)
     (h1 : ∀ c ∈ E, x ∈ Sq A.L c.1 → |f c| ≤ H * ((uu A.L c.1) ^ (-X.D.Δ) * (A.L : ℝ) ^ (1 / 2 * (c.1.lev : ℝ)))) :
     |∑ c ∈ E, f c| ≤ 8 * (A.L : ℝ) ^ 3 * (A.L : ℝ) ^ 2 * H := by
@@ -190,10 +198,10 @@ lemma Ok.sum_zero (E : Finset A.C) (x : E3) (f : A.C → ℝ) {H : ℝ} (hH : 0 
     calc _ ≤ (A.L : ℝ) ^ 3 * (H * (A.L : ℝ) ^ 2 * 8) := by gcongr
       _ = _ := by ring
 
--- Step function on the support of a cell error.
+/-- 支在 `Sq c` 上的阶梯函数。 -/
 noncomputable def bump (S : Strat A.C) (σ : A.C → Yc) (f : A.C → ℝ) (x : E3) : ℝ := ∑ c ∈ Ef S σ, (Sq A.L c.1).indicator (fun _ => f c) x
 
--- Neighborhood of a top block.
+/-- `P` 的邻域。 -/
 def Nb (A : Alg) (P : Blk) : Set E3 := {x : E3 | ∀ k, |x k - (ctr A.L P k : ℝ)| ≤ (A.L : ℝ) ^ A.J + (A.L : ℝ) ^ (A.J + 1)}
 
 lemma cnt_Nb (x : E3) : (((T.Cs.filter fun P => x ∈ Nb A P).card : ℕ) : ℝ) ≤ (3 * (A.L : ℝ)) ^ 3 := by
@@ -201,12 +209,12 @@ lemma cnt_Nb (x : E3) : (((T.Cs.filter fun P => x ∈ Nb A P).card : ℕ) : ℝ)
     ext P; simp only [Finset.mem_filter]; exact Iff.rfl
   rw [h]; exact cnt_Cs x
 
--- Step function on a top-block neighborhood.
+/-- 支在 `P` 的邻域上的阶梯函数。 -/
 noncomputable def bumpP (T : A.Sta) (f : Blk → ℝ) (x : E3) : ℝ :=
   ∑ P ∈ T.Cs, (Nb A P).indicator (fun _ => f P) x
 
 include O in
-
+/-- 备用噪声的场，逐点。 -/
 theorem Ok.PhiG_zero (x : E3) : |(X.PhiG S σ : E3 → ℝ) x| ≤ CZ (n1 X.D.ρ) Ce A.L N * ϱ + bump S σ (fun c => X.hG N ϱ c (σ c)) x := by
   have hL := Lpos (A := A)
   have hϱ := O.ϱ1
@@ -241,7 +249,7 @@ theorem Ok.PhiG_zero (x : E3) : |(X.PhiG S σ : E3 → ℝ) x| ≤ CZ (n1 X.D.ρ
     · rw [indicator_of_notMem hx, hs c hx, ite_self, abs_zero]
 
 include O in
-
+/-- **余项，逐点。** -/
 theorem Ok.Er_zero (x : E3) : |(X.Er S σ : E3 → ℝ) x| ≤ CZ (n1 X.D.ρ) Ce A.L N * ϱ + CZ (n1 X.D.ρ) Ce A.L N * bump S σ (fun c => X.hG N ϱ c (σ c)) x +
     CZ (n1 X.D.ρ) Ce A.L N * bump S σ (fun c => X.hF N w c (σ c)) x + CZ (n1 X.D.ρ) Ce A.L N * bumpP T (X.hP bQ) x := by
   have hL := Lpos (A := A)
@@ -254,7 +262,7 @@ theorem Ok.Er_zero (x : E3) : |(X.Er S σ : E3 → ℝ) x| ≤ CZ (n1 X.D.ρ) Ce
   have hΔ := O.Δ1
   have i1 : ∀ f : A.C → ℝ, (∀ c, 0 ≤ f c) → 0 ≤ bump S σ f x := fun f hf => Finset.sum_nonneg fun c _ => indicator_nonneg (fun _ _ => hf c) x
   have i2 : 0 ≤ bumpP T (X.hP bQ) x := Finset.sum_nonneg fun P _ => indicator_nonneg (fun _ _ => O.hP_nonneg P) x
-
+  -- 换位误差
   have hG1 : |∑ c ∈ Ef S σ, (X.Gc c.1 (σ c).2 : E3 → ℝ) x| ≤ 8 * (A.L : ℝ) ^ 3 * (A.L : ℝ) ^ 2 * (3 * 2 ^ N * ϱ) + 3 * 2 ^ N * bump S σ (fun c => X.hG N ϱ c (σ c)) x := by
     have hpt : ∀ c : A.C, |(X.Gc c.1 (σ c).2 : E3 → ℝ) x| ≤ 3 * 2 ^ N * (uu A.L c.1 ^ (-X.D.Δ) * X.D.om A.L (N + 2) c.1 (σ c).2) := fun c => by
       have := O.Gc_le (l := []) (by simp) c (σ c).2 x; simpa using this
@@ -279,7 +287,7 @@ theorem Ok.Er_zero (x : E3) : |(X.Er S σ : E3 → ℝ) x| ≤ CZ (n1 X.D.ρ) Ce
         · exact hpt c
         · rw [abs_zero, mul_zero]
       · rw [indicator_of_notMem hx, Gc_supp _ hx, ite_self, abs_zero, mul_zero]
-
+  -- 胞腔的余项
   have hF1 : |∑ c ∈ Ef S σ, (X.D.it A.L c.1.lev (mc c (σ c)) (X.Fc c.1 (σ c).1) : E3 → ℝ) x| ≤
       8 * (A.L : ℝ) ^ 3 * (A.L : ℝ) ^ 2 * (108 * n1 X.D.ρ * 2 ^ N * ϱ) + 108 * n1 X.D.ρ * 2 ^ N * (A.L : ℝ) ^ 3 * bump S σ (fun c => X.hF N w c (σ c)) x := by
     set R : A.C → ℝ := fun c => (X.D.it A.L c.1.lev (mc c (σ c)) (X.Fc c.1 (σ c).1) : E3 → ℝ) x with hR
@@ -341,7 +349,7 @@ theorem Ok.Er_zero (x : E3) : |(X.Er S σ : E3 → ℝ) x| ≤ CZ (n1 X.D.ρ) Ce
           · have : R c = 0 := by simp only [hR]; rw [Fc_zero h9, it_zero]; rfl
             rw [this, abs_zero, mul_zero]
       · rw [indicator_of_notMem hx, h0 c hx, ite_self, abs_zero, mul_zero]
-
+  -- 最粗的场的余项
   have hP1 : |∑ P ∈ T.Cs, (X.D.it A.L (A.J + 1) (mQ T P) (X.FQ P) : E3 → ℝ) x| ≤
       (3 * (A.L : ℝ)) ^ 3 * (288 * n1 X.D.ρ * Ce * (A.L : ℝ) ^ 2 * 4 ^ N * ϱ) + 288 * n1 X.D.ρ * Ce * (A.L : ℝ) ^ 2 * 4 ^ N * bumpP T (X.hP bQ) x := by
     have hpt : ∀ P ∈ T.Cs, |(X.D.it A.L (A.J + 1) (mQ T P) (X.FQ P) : E3 → ℝ) x| ≤ 288 * n1 X.D.ρ * Ce * (A.L : ℝ) ^ 2 * 4 ^ N *
@@ -418,7 +426,9 @@ theorem Ok.Er_zero (x : E3) : |(X.Er S σ : E3 → ℝ) x| ≤ CZ (n1 X.D.ρ) Ce
   have y4 := mul_le_mul_of_nonneg_right z4 (by linarith : (0 : ℝ) ≤ ϱ)
   linarith
 
--- Constant in the fourth-power integral bound.
+/-! ### 四次方的积分 -/
+
+/-- 四次方的积分的常数。 -/
 noncomputable def C4 (Z L : ℝ) : ℝ := 64 * Z ^ 4 * (16 + (8 * L ^ 9) * L ^ 3 * 128 + (3 * L) ^ 9 * (3 * L) ^ 3)
 
 lemma C4_arith {Z L ϱ v U1 U2 U3 I J1 J2 : ℝ} (hZ : 0 ≤ Z) (hL : 0 ≤ L) (hv : 0 ≤ v) (h1 : 0 ≤ U1) (h2 : 0 ≤ U2) (h3 : 0 ≤ U3) (hϱ : 1 ≤ ϱ)
@@ -433,7 +443,7 @@ lemma C4_arith {Z L ϱ v U1 U2 U3 I J1 J2 : ℝ} (hZ : 0 ≤ Z) (hL : 0 ≤ L) (
     _ = _ := by unfold C4; ring
 
 include O in
-
+/-- 胞腔的阶梯函数。 -/
 lemma Ok.bump_L4 (E : Finset A.C) (f : A.C → ℝ) : Integrable (fun x : E3 => (∑ c ∈ E, (Sq A.L c.1).indicator (fun _ => f c) x) ^ 4) ∧
     ∫ x : E3, (∑ c ∈ E, (Sq A.L c.1).indicator (fun _ => f c) x) ^ 4 ≤ 8 * (A.L : ℝ) ^ 9 * (A.L : ℝ) ^ 3 * ∑ c ∈ E, (8 * (A.L : ℝ) ^ 3) ^ c.1.lev * f c ^ 4 := by
   have hL := Lpos (A := A)
@@ -463,6 +473,7 @@ lemma Ok.bump_L4 (E : Finset A.C) (f : A.C → ℝ) : Integrable (fun x : E3 => 
         have e2 : ((2 : ℝ)⁻¹ ^ c.1.lev)⁻¹ ^ 3 = 8 ^ c.1.lev := by rw [← inv_pow, inv_inv, ← pow_mul, mul_comm, pow_mul]; norm_num
         rw [e2, mul_pow, mul_pow, ← pow_mul, ← pow_mul, mul_comm c.1.lev 3]; ring
 
+/-- 最粗的场的阶梯函数。 -/
 lemma bumpP_L4 (Cs' : Finset Blk) (hC : Cs' ⊆ T.Cs) (f : Blk → ℝ) : Integrable (fun x : E3 => (∑ P ∈ Cs', (Nb A P).indicator (fun _ => f P) x) ^ 4) ∧
     ∫ x : E3, (∑ P ∈ Cs', (Nb A P).indicator (fun _ => f P) x) ^ 4 ≤ (3 * (A.L : ℝ)) ^ 9 * (3 * (A.L : ℝ)) ^ 3 * ∑ P ∈ Cs', ((A.L : ℝ) ^ A.J) ^ 3 * f P ^ 4 := by
   have hL := Lpos (A := A)
@@ -489,10 +500,10 @@ lemma bumpP_L4 (Cs' : Finset Blk) (hC : Cs' ⊆ T.Cs) (f : Blk → ℝ) : Integr
   calc _ ≤ (1 : ℝ)⁻¹ ^ 3 * f P ^ 4 * (3 * A.L * (A.L : ℝ) ^ A.J) ^ 3 := mul_le_mul_of_nonneg_left h5 (by positivity)
     _ = _ := by ring
 
--- Cells whose support meets the indicated region.
+/-- 碰到 `Y` 的胞腔。 -/
 noncomputable def near (S : Strat A.C) (σ : A.C → Yc) (Y : Set E3) : Finset A.C := (Ef S σ).filter fun c => (Sq A.L c.1 ∩ Y).Nonempty
 
--- Top blocks near the indicated region.
+/-- 碰到 `Y` 的 `L^J`-块。 -/
 noncomputable def nearP (T : A.Sta) (Y : Set E3) : Finset Blk := T.Cs.filter fun P => (Nb A P ∩ Y).Nonempty
 
 lemma bump_near {Y : Set E3} (f : A.C → ℝ) {x : E3} (hx : x ∈ Y) : bump S σ f x = ∑ c ∈ near S σ Y, (Sq A.L c.1).indicator (fun _ => f c) x := by
@@ -510,7 +521,7 @@ lemma bumpP_near {Y : Set E3} (f : Blk → ℝ) {x : E3} (hx : x ∈ Y) : bumpP 
   · exact indicator_of_notMem (fun h1 => h ⟨x, h1, hx⟩) _
 
 include O in
-
+/-- `hG` 的四次方：`(ω^G)⁶ 1_{ω^G > ϱ}`。 -/
 lemma Ok.hG_four (hΔ2 : 7 / 10 ≤ X.D.Δ) (c : A.C) (y : Yc) : (8 * (A.L : ℝ) ^ 3) ^ c.1.lev * X.hG N ϱ c y ^ 4 ≤
     if ϱ < X.D.om A.L (N + 2) c.1 y.2 then X.D.om A.L (N + 2) c.1 y.2 ^ 6 else 0 := by
   have hL := Lpos (A := A)
@@ -526,7 +537,7 @@ lemma Ok.hG_four (hΔ2 : 7 / 10 ≤ X.D.Δ) (c : A.C) (y : Yc) : (8 * (A.L : ℝ
     rw [if_pos h1]
     have hW1 : 1 ≤ W := by linarith
     have h2 : (A.L : ℝ) ^ (1 / 2 * (i : ℝ)) ≤ W := by nlinarith
-
+    -- `8 L^{3-4Δ} ≤ L`
     have h3 : (8 : ℝ) ≤ (A.L : ℝ) ^ (4 / 5 : ℝ) := by
       have h4 : ((32 : ℝ)) ^ (4 / 5 : ℝ) = 16 := by
         rw [show (32 : ℝ) = 2 ^ (5 : ℝ) by norm_num, ← Real.rpow_mul (by norm_num)]; norm_num
@@ -554,7 +565,7 @@ lemma Ok.hG_four (hΔ2 : 7 / 10 ≤ X.D.Δ) (c : A.C) (y : Yc) : (8 * (A.L : ℝ
   · rw [if_neg h, zero_pow (by norm_num), mul_zero]; split_ifs <;> positivity
 
 include O in
-
+/-- `hF` 的四次方，(15.15)。 -/
 lemma Ok.hF_four (c : A.C) (y : Yc) : (8 * (A.L : ℝ) ^ 3) ^ c.1.lev * X.hF N w c y ^ 4 ≤
     if X.Rg c.1 then w⁻¹ ^ 4 * ((A.L : ℝ) ^ (3 * c.1.lev))⁻¹ * X.D.om A.L (N + 2) c.1 y.1 ^ 4 else 0 := by
   have hL := Lpos (A := A)
@@ -576,7 +587,7 @@ lemma Ok.hF_four (c : A.C) (y : Yc) : (8 * (A.L : ℝ) ^ 3) ^ c.1.lev * X.hF N w
   · rw [zero_pow (by norm_num), mul_zero]
 
 include O in
-
+/-- `hP` 的四次方。 -/
 lemma Ok.hP_four (P : Blk) : ((A.L : ℝ) ^ A.J) ^ 3 * X.hP bQ P ^ 4 ≤ if X.FQ P ≠ 0 then (((A.L : ℝ) ^ A.J) ^ 7)⁻¹ * bQ P ^ 4 else 0 := by
   have hL := Lpos (A := A)
   have ht : (0 : ℝ) < (A.L : ℝ) ^ A.J := by positivity
@@ -590,7 +601,7 @@ lemma Ok.hP_four (P : Blk) : ((A.L : ℝ) ^ A.J) ^ 3 * X.hP bQ P ^ 4 ≤ if X.FQ
   · rw [zero_pow (by norm_num), mul_zero]
 
 include O in
-
+/-- **竞争者的场的四次方的积分。** -/
 theorem Ok.zero_L4 {Y : Set E3} (hY : MeasurableSet Y) (hYv : volume Y ≠ ⊤) (hI : IntegrableOn (fun x : E3 => ((X.a : E3 → ℝ) x * (X.Phi S σ : E3 → ℝ) x) ^ 4) Y)
     (hI' : IntegrableOn (fun x : E3 => (X.Phi' S σ : E3 → ℝ) x ^ 4) Y) :
     ∫ x in Y, (X.Phi' S σ : E3 → ℝ) x ^ 4 ≤ 64 * (∫ x in Y, ((X.a : E3 → ℝ) x * (X.Phi S σ : E3 → ℝ) x) ^ 4) +
@@ -656,7 +667,7 @@ theorem Ok.zero_L4 {Y : Set E3} (hY : MeasurableSet Y) (hYv : volume Y ≠ ⊤) 
   refine (le_of_eq e1).trans ?_
   have k1 : ∫ x in Y, F1 x ^ 4 ≤ ∫ x, F1 x ^ 4 := setIntegral_le_integral i1 (ae_of_all _ fun x => by positivity)
   have k2 : ∫ x in Y, F2 x ^ 4 ≤ ∫ x, F2 x ^ 4 := setIntegral_le_integral i2 (ae_of_all _ fun x => by positivity)
-
+  -- 胞腔的四次和
   have k3 : ∑ c ∈ near S σ Y, (8 * (A.L : ℝ) ^ 3) ^ c.1.lev * (2 * X.hG N ϱ c (σ c) + X.hF N w c (σ c)) ^ 4 ≤
       128 * (∑ c ∈ near S σ Y, (if X.Rg c.1 then w⁻¹ ^ 4 * ((A.L : ℝ) ^ (3 * c.1.lev))⁻¹ * X.D.om A.L (N + 2) c.1 (σ c).1 ^ 4 else 0) +
         ∑ c ∈ near S σ Y, (if ϱ < X.D.om A.L (N + 2) c.1 (σ c).2 then X.D.om A.L (N + 2) c.1 (σ c).2 ^ 6 else 0)) := by

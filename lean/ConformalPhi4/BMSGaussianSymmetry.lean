@@ -1,7 +1,8 @@
-/- Gaussian symmetry in the renormalization group. See `FluctuationLaw.measurePreserving_reflectSmooth`. -/
 import ConformalPhi4.BMSEstimates
 import Mathlib.MeasureTheory.Constructions.Projective
 import Mathlib.Probability.Distributions.Gaussian.CharFun
+
+/-! Invariance of the fluctuation law under covariance-preserving changes of coordinates. -/
 
 open Finset MeasureTheory ProbabilityTheory
 open scoped ContDiff
@@ -47,6 +48,7 @@ private theorem centeredGaussianVector_ext {ι : Type*} [Fintype ι]
     rw [hs A, hs B]
     simp only [map_sum, map_smul, ContinuousLinearMap.sum_apply, ContinuousLinearMap.smul_apply, hpr]
 
+/-- The finite dimensional centered Gaussian laws determine the measure on smooth fields. -/
 theorem centeredGaussianSm_ext {μ ν : Measure Sm}
     (hμ : IsGaussianProcess (fun (x : E3) (φ : Sm) => (φ : E3 → ℝ) x) μ)
     (hν : IsGaussianProcess (fun (x : E3) (φ : Sm) => (φ : E3 → ℝ) x) ν)
@@ -82,10 +84,11 @@ theorem centeredGaussianSm_ext {μ ν : Measure Sm}
   obtain ⟨B, hB, rfl⟩ := hA
   rw [← Measure.map_apply hev hB, heq, Measure.map_apply hev hB]
 
--- Composition of a smooth field with a change of coordinates.
+/-- Pullback of a smooth field by a smooth coordinate map. -/
 def composeSmooth (θ : E3 → E3) (hθ : ContDiff ℝ ∞ θ) (φ : Sm) : Sm :=
   ⟨(φ : E3 → ℝ) ∘ θ, (sm φ).comp hθ⟩
 
+/-- A smooth spatial symmetry of the covariance preserves the fluctuation law. -/
 theorem FluctuationLaw.measurePreserving_composeSmooth {K₁ ε : ℝ} {σ L : ℕ}
     {D : CovarianceData K₁ σ L ε} (M : FluctuationLaw D) (θ : E3 → E3) (hθ : ContDiff ℝ ∞ θ)
     (hc : ∀ x y, (D.Γ : E3 → ℝ) (θ x - θ y) = (D.Γ : E3 → ℝ) (x - y)) :
@@ -107,7 +110,8 @@ theorem FluctuationLaw.measurePreserving_composeSmooth {K₁ ε : ℝ} {σ L : �
     rw [integral_map hm.aemeasurable hxy.aestronglyMeasurable]
     exact (M.covariance (θ x) (θ y)).trans ((hc x y).trans (M.covariance x y).symm)
 
--- Translation acting on smooth fields.
+
+/-- Translation on smooth fields, with the inverse shift in the argument. -/
 def shiftSmooth (a : E3) (φ : Sm) : Sm :=
   composeSmooth (fun z => z - a) (contDiff_id.sub contDiff_const) φ
 
@@ -139,7 +143,7 @@ theorem FluctuationLaw.measurePreserving_shiftSmooth {K₁ ε : ℝ} {σ L : ℕ
   congr 1
   abel
 
--- Reflection as a continuous linear map.
+
 private noncomputable def reflectLinear (i : Fin 3) : E3 →L[ℝ] E3 :=
   ContinuousLinearMap.pi fun j => if j = i then -ContinuousLinearMap.proj j else ContinuousLinearMap.proj j
 
@@ -151,7 +155,7 @@ private theorem reflectLinear_eq (i : Fin 3) : ⇑(reflectLinear i) = reflectE i
   rw [reflectE_apply]
   by_cases h : j = i <;> simp [reflectLinear, h]
 
--- Pullback of a smooth field under coordinate reflection.
+/-- Reflect one spatial coordinate of a smooth field. -/
 noncomputable def reflectSmooth (i : Fin 3) (φ : Sm) : Sm :=
   composeSmooth (reflectE i) (reflectLinear_eq i ▸ (reflectLinear i).contDiff) φ
 

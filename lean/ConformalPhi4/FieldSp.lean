@@ -1,4 +1,10 @@
-/- The field space and its measurable structure. See `cexp_sub_le`. -/
+/-
+具体的场空间：取值、求导，以及块上的局部四次多项式泛函（引理 14.2(b) 用）。
+
+`FSp F` 在 `Fld F` 上加进取值 `ev y φ = φ(y)`、求导 `dv ν y φ = ∂_ν φ(y)`（第 0 层的坐标）。
+第 `j` 层的场是 `L^{j[φ]} φ(L^j ·)`，即附录 B 的 `φ_{L^{-1}}(x) = L^{-[φ]} φ(x / L)`。
+`p x φ` 控制块 `x` 上（以其边长为单位）的场值与一阶导数除以 `h`。
+-/
 import ConformalPhi4.Shape
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
@@ -12,10 +18,10 @@ namespace Flow
 
 open Tiling JetN PolFun
 
--- Three-dimensional coordinate space.
+/-- 三维空间。 -/
 abbrev E3 := Fin 3 → ℝ
 
--- Cube at a block in the units of its layer.
+/-- 块 `x` 的立方体（以 `x` 的层的单位为坐标）。 -/
 def cb (x : Blk) : Set E3 := {y | ∀ k, (x.pos k : ℝ) - 1 / 2 ≤ y k ∧ y k < (x.pos k : ℝ) + 1 / 2}
 
 lemma cb_eq (x : Blk) : cb x =
@@ -36,15 +42,15 @@ instance cb_prob (x : Blk) : IsProbabilityMeasure ((volume : Measure E3).restric
 
 variable {𝔽 : Type*} [AddCommGroup 𝔽] [Module ℝ 𝔽] [MeasurableSpace 𝔽] {L : ℕ}
 
--- Field space with evaluation and derivative maps.
+/-- 具体的场空间。 -/
 structure FSp (F : Fld 𝔽 L) where
   h : ℝ
   h_pos : 0 < h
-
+  /-- 场的标度 `[φ] = (3 - ε) / 4` -/
   dφ : ℝ
-
+  /-- 场在一点的值 -/
   ev : E3 → 𝔽 →ₗ[ℝ] ℝ
-
+  /-- 一阶导数 -/
   dv : Fin 3 → E3 → 𝔽 →ₗ[ℝ] ℝ
   ev_meas : Measurable fun q : 𝔽 × E3 => ev q.2 q.1
   dv_meas : ∀ ν, Measurable fun q : 𝔽 × E3 => dv ν q.2 q.1
@@ -52,21 +58,21 @@ structure FSp (F : Fld 𝔽 L) where
     |(L : ℝ) ^ ((x.lev : ℝ) * dφ) * ev ((L : ℝ) ^ x.lev • y) φ| ≤ h * F.p x φ
   dv_le : ∀ (x : Blk) (y : E3) (ν : Fin 3), y ∈ cb x → ∀ φ,
     |(L : ℝ) ^ ((x.lev : ℝ) * (dφ + 1)) * dv ν ((L : ℝ) ^ x.lev • y) φ| ≤ h * F.p x φ
-
+  /-- 在接触的块上场是 Lipschitz 的 -/
   lip : ∀ (x x' : Blk) (y y' : E3), x.lev = x'.lev → Tch L x x' → y ∈ cb x → y' ∈ cb x' → ∀ φ,
     |(L : ℝ) ^ ((x.lev : ℝ) * dφ) * (ev ((L : ℝ) ^ x.lev • y) φ - ev ((L : ℝ) ^ x.lev • y') φ)| ≤
       6 * h * ‖y - y'‖ * (F.p x φ + F.p x' φ)
-
+  /-- 调节子的指数是二次型 -/
   Q_hom : ∀ x (t : ℝ) φ, F.Q x (t • φ) = t ^ 2 * F.Q x φ
 
 namespace FSp
 
 variable {F : Fld 𝔽 L} (E : FSp F)
 
--- Value of the rescaled field.
+/-- 第 `j` 层的场值。 -/
 noncomputable def evj (j : ℕ) (y : E3) : 𝔽 →ₗ[ℝ] ℝ := ((L : ℝ) ^ ((j : ℝ) * E.dφ)) • E.ev ((L : ℝ) ^ j • y)
 
--- Coordinate derivative of the rescaled field.
+/-- 第 `j` 层的场的导数。 -/
 noncomputable def dvj (j : ℕ) (ν : Fin 3) (y : E3) : 𝔽 →ₗ[ℝ] ℝ :=
   ((L : ℝ) ^ ((j : ℝ) * (E.dφ + 1))) • E.dv ν ((L : ℝ) ^ j • y)
 
@@ -89,13 +95,13 @@ lemma dvj_meas (j : ℕ) (ν : Fin 3) : Measurable fun q : 𝔽 × E3 => E.dvj j
       measurable_snd.const_smul ((L : ℝ) ^ j))
   exact ((E.dv_meas ν).comp h1).const_mul _
 
--- Normalized integral of the fourth power.
+/-- `h^{-4} ∫_x φ⁴`。 -/
 noncomputable def q (x : Blk) (φ : 𝔽) : ℝ := E.h⁻¹ ^ 4 * ∫ y in cb x, E.evj x.lev y φ ^ 4
 
 lemma q_nonneg (x : Blk) (φ : 𝔽) : 0 ≤ E.q x φ :=
   mul_nonneg (by have := E.h_pos; positivity) (integral_nonneg fun y => by positivity)
 
--- Pointwise bound on the field on a small polymer.
+/-- 附录 B 的 B2(ii)（`Z` 是一个块，`j = 2`）。 -/
 def B2 : Prop := ∀ γ > 0, ∃ K, 0 ≤ K ∧ ∀ x φ, F.p x φ ^ 2 ≤ K * Real.exp (γ * E.q x φ + F.Q x φ)
 
 variable {E}
@@ -105,6 +111,7 @@ lemma q_hom (x : Blk) (t : ℝ) (φ : 𝔽) : E.q x (t • φ) = t ^ 4 * E.q x �
   simp only [map_smul, smul_eq_mul, mul_pow]
   rw [integral_const_mul]; ring
 
+/-- 由 B2(ii) 按标度得到的 Sobolev 型不等式。 -/
 theorem B2.sob (hB : E.B2) : ∃ K, 0 ≤ K ∧ ∀ x φ, F.p x φ ^ 2 ≤ K * (1 + F.Q x φ + E.q x φ) := by
   obtain ⟨K, hK, h⟩ := hB 1 one_pos
   refine ⟨K * Real.exp 2, by positivity, fun x φ => ?_⟩
@@ -129,6 +136,7 @@ theorem B2.sob (hB : E.B2) : ∃ K, 0 ≤ K ∧ ∀ x φ, F.p x φ ^ 2 ≤ K * (
   rw [inv_mul_le_iff₀ hs0] at h3
   linarith
 
+/-- **多项式被指数吸收。** -/
 theorem B2.absorb (hB : E.B2) (d : ℕ) {η : ℝ} (hη : 0 < η) : ∃ C, 0 ≤ C ∧ ∀ x φ,
     (1 + F.p x φ) ^ d ≤ C * Real.exp (η * (F.Q x φ + E.q x φ)) := by
   obtain ⟨K, hK, h⟩ := hB.sob
@@ -155,6 +163,7 @@ theorem B2.absorb (hB : E.B2) (d : ℕ) {η : ℝ} (hη : 0 < η) : ∃ C, 0 ≤
 
 end FSp
 
+/-- `|e^a - e^b| ≤ e^{max Re} |a - b|`。 -/
 lemma cexp_sub_le {a b : ℂ} {r : ℝ} (ha : a.re ≤ r) (hb : b.re ≤ r) :
     ‖Complex.exp a - Complex.exp b‖ ≤ Real.exp r * ‖a - b‖ := by
   have hc : Convex ℝ {z : ℂ | z.re ≤ r} := convex_halfSpace_le (𝕜 := ℝ) (f := Complex.re)

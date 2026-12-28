@@ -1,4 +1,6 @@
-/- The Fourier representation of the covariance. See `cvv_sq`. -/
+/-
+协方差的尺度分解在频率空间的验证：`∫_0^∞ dτ τ^{-2Δ-d-1} ‖h ⋆ G(·/τ)‖² = κ_G C_{-∞}(h, h)`。
+-/
 import ConformalPhi4.FracGauss2
 import Mathlib.Analysis.Fourier.Convolution
 
@@ -16,12 +18,13 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 namespace FourCov
 
--- Dilation of the reference bump.
+/-- 伸缩 `G(·/τ)`。 -/
 noncomputable def sc {τ : ℝ} (hτ : τ ≠ 0) (G : 𝓢(E, ℝ)) : 𝓢(E, ℝ) :=
   SchwartzMap.compCLMOfContinuousLinearEquiv ℝ (ContinuousLinearEquiv.smulLeft (Units.mk0 τ⁻¹ (inv_ne_zero hτ))) G
 
 lemma sc_apply {τ : ℝ} (hτ : τ ≠ 0) (G : 𝓢(E, ℝ)) (x : E) : sc hτ G x = G (τ⁻¹ • x) := rfl
 
+/-- 伸缩后的 Fourier 变换。 -/
 lemma sc_ft {τ : ℝ} (hτ : 0 < τ) (G : 𝓢(E, ℝ)) (k : E) : FT E (sc hτ.ne' G) k = (τ ^ Module.finrank ℝ E : ℝ) * FT E G (τ • k) := by
   rw [FT_apply, FT_apply, SchwartzMap.fourier_coe, SchwartzMap.fourier_coe, Real.fourier_eq', Real.fourier_eq']
   have h1 := Measure.integral_comp_inv_smul (volume : Measure E) (fun v => Complex.exp (((-2 * Real.pi * ⟪v, τ • k⟫ : ℝ) : ℂ) * Complex.I) • (toC G v)) τ
@@ -34,9 +37,10 @@ lemma sc_ft {τ : ℝ} (hτ : 0 < τ) (G : 𝓢(E, ℝ)) (k : E) : FT E (sc hτ.
   rw [← mul_assoc τ⁻¹ τ, inv_mul_cancel₀ hτ.ne', one_mul]
   rfl
 
--- Convolution of a test with the scaled bump.
+/-- `(h ⋆ G_τ)(z) = ∫ h(w) G((w - z)/τ) dw`。 -/
 noncomputable def cvv (τ : ℝ) (h G : 𝓢(E, ℝ)) (z : E) : ℝ := ∫ w, h w * G (τ⁻¹ • (w - z))
 
+/-- **Plancherel。** -/
 theorem cvv_sq {τ : ℝ} (hτ : 0 < τ) (h G : 𝓢(E, ℝ)) (hG : ∀ x, G (-x) = G x) :
     (∫ k, ‖FT E h k‖ ^ 2 * (τ ^ (2 * Module.finrank ℝ E) * ‖FT E G (τ • k)‖ ^ 2) = ∫ z, cvv τ h G z ^ 2) ∧ Integrable fun z => cvv τ h G z ^ 2 := by
   set B : ℂ →L[ℂ] ℂ →L[ℂ] ℂ := ContinuousLinearMap.mul ℂ ℂ with hB

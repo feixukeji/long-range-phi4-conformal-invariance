@@ -1,4 +1,6 @@
-/- Truncation of the field. See `integral`. -/
+/-
+成对的数 `(a, a')`：`|a|, |a'| ≤ M`，`|a - a'| ≤ M δ`。加、乘、求和、指数、积分。
+-/
 import ConformalPhi4.QShape
 
 open Finset MeasureTheory Filter Topology
@@ -9,7 +11,7 @@ namespace ConformalPhi4
 
 namespace Flow
 
--- Paired bounds used for truncation.
+/-- 成对的界。 -/
 structure Cl (δ M a a' : ℝ) : Prop where
   l : |a| ≤ M
   r : |a'| ≤ M
@@ -91,6 +93,7 @@ lemma sum {β : Type*} (s : Finset β) {a a' : β → ℝ} (h : ∀ i ∈ s, Cl 
   refine ⟨hb fun i hi => (h i hi).l, hb fun i hi => (h i hi).r, ?_⟩
   rw [← sum_sub_distrib, mul_assoc]; exact hb fun i hi => (h i hi).d
 
+/-- 有限测度集上的积分。 -/
 lemma integral {α : Type*} [MeasurableSpace α] {m : Measure α} [IsFiniteMeasure m] {f f' : α → ℝ} {V : ℝ}
     (hV : m.real Set.univ ≤ V) (hM : 0 ≤ M) (hδ : 0 ≤ δ) (hf : AEStronglyMeasurable f m) (hf' : AEStronglyMeasurable f' m)
     (h : ∀ᵐ x ∂m, Cl δ M (f x) (f' x)) : Cl δ (V * M) (∫ x, f x ∂m) (∫ x, f' x ∂m) := by

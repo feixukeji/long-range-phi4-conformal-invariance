@@ -1,6 +1,7 @@
-/- Verification of the covariance and flow hypotheses. See `normalizedNzFull_covariance`. -/
 import ConformalPhi4.PremiseNoiseJoint
 import ConformalPhi4.BMSEstimates
+
+/-! The local finite noise sums assembled into a smooth Gaussian field. -/
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open scoped ContDiff
@@ -9,7 +10,6 @@ namespace ConformalPhi4.Flow.FC
 
 open Tiling ConformalPhi4.Lattice Reveal
 
--- Block chosen for the evaluation point.
 noncomputable def pointBlock (i : ℕ) (x : E3) : Blk :=
   ⟨i, fun j => ⌊x j + 1 / 2⌋⟩
 
@@ -39,7 +39,6 @@ private theorem near_pointBlock {i : ℕ} {x y : E3} (hy : y ∈ Metric.ball x 1
 
 variable (D : CD) (P : CPar) {L : ℕ} (hL : Odd L) (h180 : 180 ≤ L) (i : ℕ)
 
--- Random field value contributed by a layer.
 private noncomputable def NzValue (sample : (Nz D P hL h180 i).Ω) (x : E3) : ℝ :=
   let N := Nz D P hL h180 i
   let r := (L : ℝ) ^ i
@@ -71,7 +70,7 @@ private theorem NzValue_eq_of_subset (sample : (Nz D P hL h180 i).Ω) (x : E3) (
     ((L : ℝ) ^ i) ^ D.Δ * (N.fs A sample : E3 → ℝ) ((L : ℝ) ^ i • x)
   exact congrArg (((L : ℝ) ^ i) ^ D.Δ * ·) heq.symm
 
--- Locally finite sum of the normalized cell fields.
+/-- The locally finite sum of cells is a globally smooth field in normalized coordinates. -/
 noncomputable def normalizedNzFull (sample : (Nz D P hL h180 i).Ω) : Sm :=
   ⟨NzValue D P hL h180 i sample, by
     classical
@@ -118,7 +117,7 @@ theorem normalizedNzFull_centered (x : E3) :
   rw [integral_const_mul]
   exact mul_eq_zero_of_right _ (Nz_integral_eval D P hL h180 i _ _)
 
--- Covariance of a full fluctuation layer.
+/-- The layer covariance in its normalized coordinates, including the first shell. -/
 noncomputable def noiseGamma (D : CD) (L i : ℕ) (z : E3) : ℝ :=
   let r := (L : ℝ) ^ i
   r ^ (2 * D.Δ) * ∫ τ in CD.Tl L i, ∫ y : E3,
@@ -161,7 +160,7 @@ theorem normalizedNzFull_covariance (x y : E3) :
   simp only [sub_zero, zero_sub] at hz
   exact hxy.trans hz.symm
 
--- Smooth Gaussian law furnished by the noise realization.
+/-- The normalized smooth noise law at all layers. -/
 noncomputable def fluctuationLawOfNoise {K₁ ε : ℝ} {σ : ℕ} (C : BMS.CovarianceData K₁ σ L ε)
     (hC : ∀ x, (C.Γ : E3 → ℝ) x = noiseGamma D L i x) : BMS.FluctuationLaw C := by
   let N := Nz D P hL h180 i

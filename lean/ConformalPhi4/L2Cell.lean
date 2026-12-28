@@ -1,4 +1,8 @@
-/- Noise kernels in the Hilbert space of the white noise. See `cm`. -/
+/-
+高斯胞腔，平移的方向是平方可和的序列（`stdCell` 只允许有限支的序列）。
+
+`⟨g, ξ⟩ = Σ_n g_n ξ_n` 沿一个子列几乎处处收敛；Cameron–Martin 公式由有限支的情形取极限。
+-/
 import ConformalPhi4.ProdCell
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -10,7 +14,7 @@ namespace ConformalPhi4
 
 namespace Reveal
 
--- Space of square-summable coordinate sequences.
+/-- 平方可和的序列。 -/
 structure LS where
   c : ℕ → ℝ
   sum : Summable fun n => c n ^ 2
@@ -19,7 +23,7 @@ namespace LS
 
 variable (g : LS)
 
--- Squared norm of the translation direction.
+/-- `|g|²`。 -/
 noncomputable def S : ℝ := ∑' n, g.c n ^ 2
 
 noncomputable instance : Norm LS := ⟨fun g => √g.S⟩
@@ -28,7 +32,7 @@ lemma S_nonneg : 0 ≤ g.S := tsum_nonneg fun _ => sq_nonneg _
 
 lemma norm_sq : ‖g‖ ^ 2 = g.S := Real.sq_sqrt g.S_nonneg
 
--- Truncated sum of the squared coordinates.
+/-- 部分和 `Σ_{i<n} g_i²`。 -/
 noncomputable def s (n : ℕ) : ℝ := ∑ i ∈ Finset.range n, g.c i ^ 2
 
 lemma s_le (n : ℕ) : g.s n ≤ g.S := g.sum.sum_le_tsum _ fun _ _ => sq_nonneg _
@@ -38,7 +42,7 @@ lemma s_lim : Tendsto g.s atTop (𝓝 g.S) := g.sum.hasSum.tendsto_sum_nat
 
 lemma s0 : g.s 0 = 0 := by simp [s]
 
--- Restriction to an interval of indices.
+/-- `[m, n)` 上的一段。 -/
 noncomputable def ic (m n : ℕ) : FS ℕ := ⟨fun i => if i ∈ Finset.Ico m n then g.c i else 0, Finset.Ico m n, fun _ h => if_neg h⟩
 
 lemma ic_norm (m n : ℕ) : ‖g.ic m n‖ ^ 2 = ∑ i ∈ Finset.Ico m n, g.c i ^ 2 := by
@@ -47,7 +51,7 @@ lemma ic_norm (m n : ℕ) : ‖g.ic m n‖ ^ 2 = ∑ i ∈ Finset.Ico m n, g.c i
 lemma ic_norm' {m n : ℕ} (h : m ≤ n) : ‖g.ic m n‖ ^ 2 = g.s n - g.s m := by
   rw [ic_norm, s, s, Finset.sum_Ico_eq_sub _ h]
 
--- Partial sum of the Gaussian pairing.
+/-- 部分和 `Σ_{i<n} g_i ξ_i`。 -/
 noncomputable def p (n : ℕ) (x : ℕ → ℝ) : ℝ := ∑ i ∈ Finset.range n, g.c i * x i
 
 lemma p_eq (n : ℕ) (x : ℕ → ℝ) : (g.ic 0 n).lin x = g.p n x := by
@@ -65,6 +69,7 @@ lemma p_exp (n : ℕ) (t : ℝ) : Integrable (fun x => Real.exp (t * g.p n x)) (
   have h0 : g.s 0 = 0 := by simp [s]
   rwa [h0, sub_zero] at h
 
+/-- `E|⟨g, ξ⟩| ≤ 4 δ`，`|g| ≤ δ`，`δ > 0`。 -/
 lemma _root_.ConformalPhi4.Reveal.FS.abs_le (g : FS ℕ) {δ : ℝ} (hδ : 0 < δ) (h : ‖g‖ ^ 2 ≤ δ ^ 2) : ∫⁻ x, ‖g.lin x‖ₑ ∂(stdγ ℕ) ≤ ENNReal.ofReal (4 * δ) := by
   have hm := g.lin_meas
   have hE : ∀ t, ∫⁻ x, ENNReal.ofReal (Real.exp (t * g.lin x)) ∂(stdγ ℕ) = ENNReal.ofReal (Real.exp (t ^ 2 * ‖g‖ ^ 2 / 2)) := fun t => by
@@ -97,6 +102,7 @@ lemma _root_.ConformalPhi4.Reveal.FS.abs_le (g : FS ℕ) {δ : ℝ} (hδ : 0 < �
         rw [show (2 : ℝ≥0∞) = ENNReal.ofReal 2 by simp, ← ENNReal.ofReal_mul (by norm_num), ← ENNReal.ofReal_mul hδ.le]
         congr 1; ring
 
+/-- 子列。 -/
 lemma ex_sub : ∃ N : ℕ → ℕ, StrictMono N ∧ ∀ j, g.S - g.s (N j) ≤ ((2 : ℝ)⁻¹ ^ j) ^ 2 := by
   refine extraction_forall_of_eventually (P := fun j n => g.S - g.s n ≤ ((2 : ℝ)⁻¹ ^ j) ^ 2) fun j => ?_
   have h1 : Tendsto (fun n => g.S - g.s n) atTop (𝓝 0) := by
@@ -104,17 +110,16 @@ lemma ex_sub : ∃ N : ℕ → ℕ, StrictMono N ∧ ∀ j, g.S - g.s (N j) ≤ 
     rwa [sub_self] at this
   exact (h1.eventually (gt_mem_nhds (by positivity : (0 : ℝ) < ((2 : ℝ)⁻¹ ^ j) ^ 2))).mono fun n h => h.le
 
--- Index cutoff for the partial sums.
 noncomputable def N : ℕ → ℕ := g.ex_sub.choose
 lemma N_mono : StrictMono g.N := g.ex_sub.choose_spec.1
 lemma N_spec (j : ℕ) : g.S - g.s (g.N j) ≤ ((2 : ℝ)⁻¹ ^ j) ^ 2 := g.ex_sub.choose_spec.2 j
 
--- Increment between two partial sums.
+/-- 增量。 -/
 noncomputable def dl (j : ℕ) (x : ℕ → ℝ) : ℝ := g.p (g.N (j + 1)) x - g.p (g.N j) x
 
 lemma dl_meas (j : ℕ) : Measurable (g.dl j) := (g.p_meas _).sub (g.p_meas _)
 
--- Set on which the Gaussian pairing converges.
+/-- 收敛的集合。 -/
 def Con : Set (ℕ → ℝ) := {x | ∑' j, ‖g.dl j x‖ₑ ≠ ⊤}
 
 lemma Con_meas : MeasurableSet g.Con := by
@@ -137,8 +142,7 @@ lemma ae_Con : ∀ᵐ x ∂(stdγ ℕ), x ∈ g.Con := by
   exact (ae_lt_top (Measurable.tsum fun j => (g.dl_meas j).enorm) h1).mono fun x h => h.ne
 
 open Classical in
-
--- Limit pairing of the noise with a square-summable direction.
+/-- **`⟨g, ξ⟩`。** -/
 noncomputable def lin (x : ℕ → ℝ) : ℝ := if x ∈ g.Con then g.p (g.N 0) x + ∑' j, g.dl j x else 0
 
 lemma dl_sum {x : ℕ → ℝ} (h : x ∈ g.Con) : Summable fun j => g.dl j x := by
@@ -187,12 +191,15 @@ lemma lin_add {x : ℕ → ℝ} (h : x ∈ g.Con) : g.lin (x + g.c) = g.lin x + 
   simp only [p_shift, norm_sq]
   exact (g.lin_lim h).add (g.s_lim.comp g.N_mono.tendsto_atTop)
 
+/-! ### 指数的收敛 -/
+
+/-- `L²` 距离。 -/
 lemma exp_L2 (t : ℝ) {j k : ℕ} (hjk : j ≤ k) :
     ∫⁻ x, ENNReal.ofReal ((Real.exp (t * g.p (g.N k) x) - Real.exp (t * g.p (g.N j) x)) ^ 2) ∂(stdγ ℕ) ≤
       ENNReal.ofReal (2 * (Real.exp (2 * t ^ 2 * g.S) - Real.exp (2 * t ^ 2 * g.s (g.N j)))) := by
   obtain ⟨a1, a2⟩ := g.p_exp (g.N k) (2 * t)
   obtain ⟨b1, b2⟩ := g.p_exp (g.N j) (2 * t)
-
+  -- 交叉项
   have hN := g.N_mono.monotone hjk
   set q : FS ℕ := ⟨fun i => if i < g.N j then 2 * g.c i else if i < g.N k then g.c i else 0, Finset.range (g.N k), fun i hi => by
     rw [Finset.mem_range, not_lt] at hi
@@ -251,6 +258,7 @@ lemma exp_L2 (t : ℝ) {j k : ℕ} (hjk : j ≤ k) :
     Real.exp_le_exp.2 (by nlinarith [mul_le_mul_of_nonneg_left (g.s_le (g.N j)) (sq_nonneg t)])
   rw [h2]; linarith
 
+/-- `e^{t p_j} → e^{t ⟨g, ξ⟩}` 于 `L¹`。 -/
 lemma exp_L1 (t : ℝ) : Tendsto (fun j => ∫⁻ x, ‖Real.exp (t * g.lin x) - Real.exp (t * g.p (g.N j) x)‖ₑ ∂(stdγ ℕ)) atTop (𝓝 0) := by
   set D : ℕ → ℝ := fun j => 2 * (Real.exp (2 * t ^ 2 * g.S) - Real.exp (2 * t ^ 2 * g.s (g.N j))) with hD
   have hD0 : Tendsto D atTop (𝓝 0) := by
@@ -258,7 +266,7 @@ lemma exp_L1 (t : ℝ) : Tendsto (fun j => ∫⁻ x, ‖Real.exp (t * g.lin x) -
       (Real.continuous_exp.tendsto _).comp ((g.s_lim.comp g.N_mono.tendsto_atTop).const_mul _)
     have := (tendsto_const_nhds (x := Real.exp (2 * t ^ 2 * g.S))).sub h1
     simpa using this.const_mul 2
-
+  -- Fatou
   have hL2 : ∀ j, ∫⁻ x, ENNReal.ofReal ((Real.exp (t * g.lin x) - Real.exp (t * g.p (g.N j) x)) ^ 2) ∂(stdγ ℕ) ≤ ENNReal.ofReal (D j) := fun j => by
     have h1 : ∀ᵐ x ∂(stdγ ℕ), ENNReal.ofReal ((Real.exp (t * g.lin x) - Real.exp (t * g.p (g.N j) x)) ^ 2) =
         liminf (fun k => ENNReal.ofReal ((Real.exp (t * g.p (g.N k) x) - Real.exp (t * g.p (g.N j) x)) ^ 2)) atTop := by
@@ -301,6 +309,7 @@ lemma exp_L1 (t : ℝ) : Tendsto (fun j => ∫⁻ x, ‖Real.exp (t * g.lin x) -
         congr 1; rw [hδ]; field_simp; ring
     _ = ε := ENNReal.ofReal_toReal hεt
 
+/-- 指数矩。 -/
 theorem gau (t : ℝ) : Integrable (fun x => Real.exp (t * g.lin x)) (stdγ ℕ) ∧ ∫ x, Real.exp (t * g.lin x) ∂(stdγ ℕ) = Real.exp (t ^ 2 * ‖g‖ ^ 2 / 2) := by
   have hml := g.lin_meas
   have hm : ∀ j, Measurable fun x => Real.exp (t * g.lin x) - Real.exp (t * g.p (g.N j) x) := fun j => by
@@ -321,6 +330,7 @@ theorem gau (t : ℝ) : Integrable (fun x => Real.exp (t * g.lin x)) (stdγ ℕ)
   simp only [(g.p_exp _ t).2, norm_sq]
   exact (Real.continuous_exp.tendsto _).comp (((g.s_lim.comp g.N_mono.tendsto_atTop).const_mul (t ^ 2)).div_const 2)
 
+/-- 均值为零。 -/
 theorem mean : Integrable g.lin (stdγ ℕ) ∧ ∫ x, g.lin x ∂(stdγ ℕ) = 0 := by
   have hml := g.lin_meas
   have hI : Integrable g.lin (stdγ ℕ) := by
@@ -330,7 +340,7 @@ theorem mean : Integrable g.lin (stdγ ℕ) ∧ ∫ x, g.lin x ∂(stdγ ℕ) = 
     · linarith [Real.add_one_le_exp (1 * g.lin x), Real.exp_pos (-1 * g.lin x)]
     · linarith [Real.add_one_le_exp (-1 * g.lin x), Real.exp_pos (1 * g.lin x)]
   refine ⟨hI, ?_⟩
-
+  -- `t ↦ E e^{t X} ≥ 1 + t E X`
   set m := ∫ x, g.lin x ∂(stdγ ℕ) with hm
   have h1 : ∀ t : ℝ, 1 + t * m ≤ Real.exp (t ^ 2 * ‖g‖ ^ 2 / 2) := fun t => by
     rw [← (g.gau t).2, hm]
@@ -340,7 +350,7 @@ theorem mean : Integrable g.lin (stdγ ℕ) ∧ ∫ x, g.lin x ∂(stdγ ℕ) = 
     exact integral_mono ((integrable_const 1).add (hI.const_mul t)) (g.gau t).1 fun x => by
       have := Real.add_one_le_exp (t * g.lin x); show 1 + t * g.lin x ≤ _; linarith
   by_contra hne
-
+  -- 取小的 `t = s m`
   have h3 : ∀ s : ℝ, 0 < s → s ≤ 1 → s * m ^ 2 ≤ s ^ 2 * (m ^ 2 * ‖g‖ ^ 2 / 2) * Real.exp (m ^ 2 * ‖g‖ ^ 2 / 2) := fun s hs hs1 => by
     have h4 := h1 (s * m)
     set u := (s * m) ^ 2 * ‖g‖ ^ 2 / 2 with hu
@@ -370,6 +380,8 @@ theorem mean : Integrable g.lin (stdγ ℕ) ∧ ∫ x, g.lin x ∂(stdγ ℕ) = 
     rwa [← hs₀, le_div_iff₀ (by positivity)] at this
   nlinarith [mul_pos hs0 hs0, mul_nonneg hs0.le hK0]
 
+/-! ### Cameron–Martin 公式 -/
+
 theorem cm (F : (ℕ → ℝ) → ℝ≥0∞) (hF : Measurable F) :
     ∫⁻ x, F (x + g.c) ∂(stdγ ℕ) = ∫⁻ x, F x * ENNReal.ofReal (Real.exp (g.lin x - ‖g‖ ^ 2 / 2)) ∂(stdγ ℕ) := by
   classical
@@ -385,7 +397,7 @@ theorem cm (F : (ℕ → ℝ) → ℝ≥0∞) (hF : Measurable F) :
     set A : Set (ℕ → ℝ) := Set.pi (s : Set ℕ) t with hA
     have hms : MeasurableSet A := .pi s.countable_toSet fun _ _ => ht _
     rw [withDensity_apply _ hms]
-
+    -- 有限支的情形
     have h3 : ∀ j, ∫⁻ x in A, ENNReal.ofReal (Real.exp (g.p (g.N j) x)) ∂(stdγ ℕ) =
         ENNReal.ofReal (Real.exp (g.s (g.N j) / 2)) * ∏ i ∈ s, gaussianReal ((g.ic 0 (g.N j)).c i) 1 (t i) := fun j => by
       have h4 := cm_std (g.ic 0 (g.N j)) (A.indicator 1) (measurable_one.indicator hms)
@@ -402,7 +414,7 @@ theorem cm (F : (ℕ → ℝ) → ℝ≥0∞) (hF : Measurable F) :
         · rw [indicator_of_notMem hx, indicator_of_notMem hx, zero_mul, mul_zero]
       · have := (g.ic 0 (g.N j)).lin_meas
         exact (measurable_one.indicator hms).mul (by fun_prop)
-
+    -- 取极限
     have h4 : Tendsto (fun j => ∫⁻ x in A, ENNReal.ofReal (Real.exp (g.p (g.N j) x)) ∂(stdγ ℕ)) atTop
         (𝓝 (∫⁻ x in A, ENNReal.ofReal (Real.exp (g.lin x)) ∂(stdγ ℕ))) := by
       have i1 := (g.gau 1).1; simp only [one_mul] at i1
@@ -439,7 +451,7 @@ theorem cm (F : (ℕ → ℝ) → ℝ≥0∞) (hF : Measurable F) :
 
 end LS
 
--- Gaussian cell with Cameron--Martin space of square-summable sequences.
+/-- **高斯胞腔，平移的方向是平方可和的序列。** -/
 noncomputable def lsCell : GCell (ℕ → ℝ) LS where
   γ := stdγ ℕ
   prob := inferInstance

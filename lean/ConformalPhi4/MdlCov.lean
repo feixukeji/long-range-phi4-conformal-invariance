@@ -1,4 +1,6 @@
-/- The Gaussian model. See `N_le`. -/
+/-
+模型的协方差：胞腔与 `τ > T` 覆盖 `|x| < R_g` 处的场所需的全部噪声；`X₁` 的平移为零。
+-/
 import ConformalPhi4.Mdl
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -32,6 +34,7 @@ lemma cel_disj {L : ℕ} (hL : 1 < L) {c c' : Blk} (h : c ≠ c') : Disjoint (ce
   · exact Set.disjoint_prod.2 (Or.inr (Qh_disj hl (by omega) h))
   · exact Set.disjoint_prod.2 (Or.inl (Tl_disj hL hl))
 
+/-- 每个 `τ ∈ (0, L^{J+1}]` 属于唯一一层。 -/
 lemma ex_lev {L : ℕ} (hL : 1 < L) {J : ℕ} {τ : ℝ} (h0 : 0 < τ) (h : τ ≤ (L : ℝ) ^ (J + 1)) : ∃ i ≤ J, τ ∈ Tl L i := by
   induction J with
   | zero => exact ⟨0, le_rfl, by unfold Tl; rw [if_pos rfl]; exact ⟨h0, by simpa using h⟩⟩
@@ -51,7 +54,7 @@ variable (m : Md)
 
 lemma L1' : 1 < m.s.L := by have := m.s.large; omega
 
--- Full domain of the white noise.
+/-- 全部噪声所在的集合。 -/
 def U : Set (ℝ × E3) := (⋃ c : m.C, CD.cel m.s.L c.1) ∪ {p : ℝ × E3 | m.K.T < p.1}
 
 lemma cel_T (c : m.C) : Disjoint (CD.cel m.s.L c.1) {p : ℝ × E3 | m.K.T < p.1} := by
@@ -62,11 +65,13 @@ lemma cel_T (c : m.C) : Disjoint (CD.cel m.s.L c.1) {p : ℝ × E3 | m.K.T < p.1
   have h5 : (m.s.L : ℝ) ^ (c.1.lev + 1) ≤ (m.s.L : ℝ) ^ (m.s.J + 1) := pow_le_pow_right₀ m.s.L1.le (by omega)
   rw [m.hT] at h2; linarith
 
+/-- 积分的分解。 -/
 theorem int_split {f : ℝ × E3 → ℝ} (hf : Integrable f volume) : (∑ c : m.C, ∫ p in CD.cel m.s.L c.1, f p) + ∫ p in {p : ℝ × E3 | m.K.T < p.1}, f p = ∫ p in m.U, f p := by
   have hd : Pairwise (Function.onFun Disjoint fun c : m.C => CD.cel m.s.L c.1) := fun c c' h => CD.cel_disj m.L1' fun h1 => h (Subtype.ext h1)
   rw [U, setIntegral_union (Set.disjoint_iUnion_left.2 fun c => m.cel_T c) (CD.gtT_meas _) hf.integrableOn hf.integrableOn,
     integral_iUnion (s := fun c : m.C => CD.cel m.s.L c.1) (fun c => CD.cel_meas c.1) hd hf.integrableOn, tsum_fintype]
 
+/-- 覆盖。 -/
 theorem U_cov (l : List (Fin 3)) {x : E3} (hx : ‖x‖ < m.Rg) {p : ℝ × E3} (hp : p ∉ m.U) : m.s.D.kS l x p = 0 := by
   by_contra h
   apply hp
@@ -96,6 +101,7 @@ theorem U_cov (l : List (Fin 3)) {x : E3} (hx : ‖x‖ < m.Rg) {p : ℝ × E3} 
       linarith
     exact_mod_cast h10
 
+/-- 平移后的场在 `x` 处的改变。 -/
 theorem shift_val (v : CD.HW) {x : E3} (hx : ‖x‖ < m.Rg) :
     (((m.s.D.GB m.K).K.tst (m.rT v) + ∑ c, (m.s.D.GG m.s.L c.1).K.tst (m.rc c v) : Sm) : E3 → ℝ) x = ⟪v, m.s.D.kv [] x⟫ := by
   have hi : Integrable (fun p => (v : ℝ × E3 → ℝ) p * (m.s.D.kv [] x : ℝ × E3 → ℝ) p) volume := (Lp.memLp v).integrable_mul (Lp.memLp _)
@@ -116,6 +122,7 @@ theorem shift_val (v : CD.HW) {x : E3} (hx : ‖x‖ < m.Rg) :
   · rw [indicator_of_mem h, real_inner_eq_re_inner ℝ]; simp [mul_comm]
   · rw [indicator_of_notMem h, hp', m.U_cov [] hx h]; simp
 
+/-- 方差不超过范数。 -/
 theorem N_le (v : CD.HW) : m.N v ≤ ‖v‖ ^ 2 := by
   have hi : Integrable (fun p => (v : ℝ × E3 → ℝ) p * (v : ℝ × E3 → ℝ) p) volume := (Lp.memLp v).integrable_mul (Lp.memLp _)
   have hn : ‖v‖ ^ 2 = ∫ p, (v : ℝ × E3 → ℝ) p * (v : ℝ × E3 → ℝ) p := by

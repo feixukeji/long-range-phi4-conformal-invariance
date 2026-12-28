@@ -1,7 +1,7 @@
-/- Integral jet in the renormalization group. See `linear`. -/
 import ConformalPhi4.BMSActivity
 import Mathlib.MeasureTheory.Function.Holder
 
+/-! 把有限测度上的有界被积函数放入 L∞，连续双线性乘法和 L¹ 配对给出 Fréchet 光滑性。 -/
 open MeasureTheory
 open scoped ENNReal
 namespace ConformalPhi4.BMS
@@ -9,7 +9,6 @@ noncomputable section
 
 variable {E α : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace α]
 
--- Smooth integrands with a common bound on their derivatives.
 def SmoothBounded (μ : Measure α) (f : E → α → ℂ) : Prop :=
   ∃ F : E → Lp ℂ ∞ μ, ContDiff ℝ 9 F ∧ ∀ x, (F x : α → ℂ) =ᵐ[μ] f x
 

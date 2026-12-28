@@ -1,7 +1,8 @@
-/- Verification of the covariance and flow hypotheses. See `noiseCovariance_pos_eq_Ck`. -/
 import ConformalPhi4.PremiseCovarianceSeries
 import ConformalPhi4.PremiseCovarianceReflection
 import ConformalPhi4.PremiseBareCovariance
+
+/-! Concrete covariance data for the appendix B interface. -/
 
 open MeasureTheory Finset Set Filter Topology
 
@@ -9,7 +10,6 @@ namespace ConformalPhi4.Flow.FC
 
 open BMS
 
--- Uniform constant in the derivative and support estimates for the shells.
 private noncomputable def shellBound (ρ₀ G : Sm) (M : ℝ) (l : List (Fin 3)) : ℝ :=
   CD.supAbs (pw l ρ₀) * (M * CD.n1 G) + CD.n1 ρ₀ * (M * CD.supAbs (pw l G))
 
@@ -49,6 +49,7 @@ private theorem wd_length_add_ge_two {a b : MultiIndex} (ha : a ≠ 0) (hb : b �
   have hb' := hnonzero b hb
   omega
 
+/-- On positive layers the concrete shell is the shell used in Cov141. -/
 theorem noiseGamma_eq_Gk (D : CD) {L : ℕ} (hL : 1 ≤ L) {i : ℕ} (hi : i ≠ 0) (x : E3) :
     noiseGamma D L i x = Cov141.Gk volume (2 * D.Δ) (Cov141.cv volume (D.g : E3 → ℝ))
       (Cov141.cv volume (D.ρ : E3 → ℝ)) L ((L : ℝ) ^ i)⁻¹ x := by
@@ -60,7 +61,8 @@ theorem noiseGamma_eq_Gk (D : CD) {L : ℕ} (hL : 1 ≤ L) {i : ℕ} (hi : i ≠
 
 set_option maxHeartbeats 1500000 in
 open Classical in
-
+/-- Fixing the mollifier, reference bump, and amplitude bound fixes a common C1–C5 constant
+for all normalized noise layers. -/
 theorem exists_covarianceData_uniform (σ : ℕ) (ρ₀ G : Sm) (hρ₀ : Cs ρ₀) (hG : Cs G)
     (M : ℝ) (hM : 0 ≤ M) :
     ∃ K₁ > 0, ∀ (D : CD) (P : CPar) (ρ : Mollifier R3) (ℓ t ε : ℝ) (L : ℕ)
@@ -155,6 +157,9 @@ theorem exists_covarianceData_uniform (σ : ℕ) (ρ₀ G : Sm) (hρ₀ : Cs ρ�
           (Real.rpow_nonneg (norm_nonneg _) _))
   exact ⟨data, rfl, hC, hCp, ⟨fluctuationLawOfNoise D P hL h180 i data (fun _ => rfl)⟩⟩
 
+
+/-- The normalized mollifier construction supplies one covariance constant before selecting
+ε, L, and the layer. -/
 theorem exists_normalized_covariance_family (ρ : Mollifier R3) (σ : ℕ) :
     ∃ ℓ > 0, ∃ K₁ > 0, ∀ ε ∈ Set.Ioc (0 : ℝ) (1 / 5),
       ∃ D : CD, D.Δ = scalingDimension ε ∧ RhoOf D ρ ℓ ∧ D.Nrm ∧ Rad (D.g : E3 → ℝ) ∧
@@ -178,6 +183,8 @@ theorem exists_normalized_covariance_family (ρ : Mollifier R3) (σ : ℕ) :
   exact hcov D P ρ ℓ t ε L hL h180 hρ hr hρ' hg (hGmin.le.trans hlow') hhigh'
     (hd.symm ▸ hΔ.1) hd (hd.symm ▸ hΔ.2)
 
+
+/-- The positive-layer Wick covariances are the smoothed covariances of Cov141. -/
 theorem noiseCovariance_pos_eq_Ck (D : CD) (P : CPar) {L : ℕ} (hL : Odd L) (h180 : 180 ≤ L)
     (hΔ₁ : (7 / 10 : ℝ) ≤ D.Δ) (hΔ₂ : D.Δ ≤ 3 / 4) {K W : ℝ}
     (hu : Cov141.UOk (Cov141.cv volume (D.g : E3 → ℝ)) K) (hw : Cov141.WOk volume (Cov141.cv volume (D.ρ : E3 → ℝ)) W)

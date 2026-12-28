@@ -1,7 +1,7 @@
-/- Critical family in the renormalization group. See `criticalFamily_of_BMS`. -/
 import ConformalPhi4.BMSPlan
 import ConformalPhi4.ExpDiff
 
+/-! 以 B0–B12 为唯一分析前提，选取与紫外长度无关的规范临界轨道。 -/
 open Filter Topology Set
 namespace ConformalPhi4.BMS
 open Flow Flow.FC
@@ -11,19 +11,14 @@ variable {ρ : Mollifier R3} {N : NoiseBasis ρ}
 
 namespace Plan
 variable (P : Plan N)
--- Uniform upper bound for the critical estimates.
 abbrev cap := N.drift P.L P.K₀
--- Constant in the orbit inequalities.
 abbrev K := orbitK N.hi P.K₀ N.K₁
--- Bound on the perturbation of the recursion.
 abbrev C := orbitC N.hi P.K₀ N.K₁ P.cap
--- Reference coefficient of the quartic term.
 abbrev coeff (_P : Plan N) := 1 + 3*N.hi/2 * (1 + 6*N.K₁ + 3*N.K₁^2) + N.K₁
 
 theorem L180 : 180 ≤ P.L := by exact_mod_cast (by linarith [P.large] : (180:ℝ) ≤ P.L)
 theorem L1 : 1 < (P.L:ℝ) := by linarith [P.large]
 
--- Conditions on the range of epsilon.
 structure Small (e : ℝ) : Prop where
   range : e ∈ Ioc 0 (1/5)
   bms : e ≤ P.emax
@@ -50,7 +45,6 @@ theorem eventually_small : ∀ᶠ e in 𝓝[>] 0, P.Small e := by
 
 end Plan
 
--- Parameters and analytic estimates at one epsilon.
 structure Stage (P : Plan N) (e : ℝ) where
   D : CD
   M : N.Model e D
@@ -58,7 +52,6 @@ structure Stage (P : Plan N) (e : ℝ) where
 
 namespace Stage
 variable {P : Plan N} {e : ℝ} (S : Stage P e)
--- Center of the quartic interval.
 abbrev gbar := NoiseBasis.gbar S.D P.L e
 
 theorem qmax (h : P.Small e) : (P.L:ℝ) ^ e ≤ 2 :=
@@ -72,7 +65,6 @@ theorem upper : S.gbar ≤ N.hi * e :=
 
 theorem pos : 0 < S.gbar := (mul_pos N.lo_pos S.sm.range.1).trans_le S.lower
 
--- Concrete transformation at this epsilon.
 def rg : RG := ⟨6, by decide, P.L, P.odd, e, S.sm.range.1, S.gbar, S.pos, N.K₁, P.K₀, P.CL,
   P.A, P.κ, P.κ', P.c, P.cL, P.es, P.er, 0, P.cw, P.wp⟩
 
@@ -91,7 +83,6 @@ theorem width : 30 ≤ S.rg.h := by
   exact (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow S.pos.le S.upper (by norm_num)) (by norm_num)).trans
     S.sm.h30
 
--- Parameters for the field and the block scale.
 def par : CPar := ⟨S.rg.h, scalingDimension e, 6, P.κ, fluctuationStrength P.L e P.κ',
   S.width, by unfold scalingDimension; linarith [S.sm.range.2], P.κp.le,
   mul_nonneg P.κ'p.le (Real.rpow_nonneg (Nat.cast_nonneg _) _)⟩
@@ -106,11 +97,9 @@ theorem shells : ∃ J : ℕ → S.rg.Shell, RG.Normalized J S.D := by
       exact ⟨hh.1,hh.2.1⟩)
   exact ⟨J,S.M.delta,fun i => (h i).1,fun i => (h i).2.1,fun i => (h i).2.2⟩
 
--- Orbit from prescribed bare couplings.
 abbrev path (J : ℕ → S.rg.Shell) (g m : ℝ) :=
   NonAuto.orb (fun k => (J k).flow.f) (N.ℓ ^ e * g - S.gbar, N.ℓ ^ ((3 + e)/2) * m, 0, 0)
 
--- Bounds defining a tuned path.
 structure Critical (J : ℕ → S.rg.Shell) (g m : ℝ) : Prop where
   box : ∀ k, S.rg.size (S.path J g m k) ≤ 1/4
   quartic : ∀ k, |(S.path J g m k).1| ≤ 1/16 * S.rg.a
@@ -126,7 +115,7 @@ theorem critical {J : ℕ → S.rg.Shell} (hn : RG.Normalized J S.D) :
 
 end Stage
 
--- Choose critical data uniformly over ultraviolet lengths.
+/-- 按同一选择顺序得到整个临界族，初值在缩放后的裸坐标中。 -/
 theorem criticalFamily_of_BMS (H : BMSEstimates) (ρ : Mollifier R3) :
     ∃ (N : NoiseBasis ρ) (P : Plan N), ∀ᶠ e in 𝓝[>] 0,
       ∃ (S : Stage P e) (J : ℕ → S.rg.Shell), RG.Normalized J S.D ∧

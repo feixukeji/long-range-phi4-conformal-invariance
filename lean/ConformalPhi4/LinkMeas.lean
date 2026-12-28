@@ -1,4 +1,6 @@
-/- Identification of the cutoff law. See `link_law`. -/
+/-
+[1] 的截断测度与有限区域的临界测度给出相同的分布。
+-/
 import ConformalPhi4.LinkAct
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -23,6 +25,7 @@ variable {m : Md} {v : VB m.s} {θ : E3 → ℝ} {g μ₀ c : ℝ}
 open Classical in
 lemma Bx_Bxk (s : SD) : s.Bx.image (Blk.mk 0) = Bxk s.M := rfl
 
+/-- 总的权。 -/
 lemma Gu_eq (hθ : Continuous θ) (hs : ∀ y, (m.s.M : ℝ) < ‖y‖ → θ y = 0) (hV : ∀ x, v.V0 x = Vw v.P m.s.odd θ g μ₀ c x) (φ : Sm) :
     v.Gu φ = Real.exp (-∫ y, θ y * qf g μ₀ c ((φ : E3 → ℝ) y)) := by
   rw [VB.Gu, ← Real.exp_sum, Finset.sum_neg_distrib, ← Vw_sum v.P m.s.odd hθ hs φ]
@@ -30,6 +33,7 @@ lemma Gu_eq (hθ : Continuous θ) (hs : ∀ y, (m.s.M : ℝ) < ‖y‖ → θ y 
   refine Finset.sum_congr ?_ fun x _ => by rw [hV]
   ext x; simp only [Finset.mem_image, Bxk, SD.Bx]
 
+/-- 倾斜测度下的线性泛函。 -/
 lemma tilted_lin {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {A : Ω → ℝ} (hA : Measurable A) (hi : Integrable (fun x => Real.exp (-A x)) μ) [NeZero μ] {F : Ω → ℝ≥0∞} (hF : Measurable F) :
     ∫⁻ x, F x ∂(μ.tilted fun x => -A x) = (∫⁻ x, ENNReal.ofReal (Real.exp (-A x)) ∂μ)⁻¹ * ∫⁻ x, ENNReal.ofReal (Real.exp (-A x)) * F x ∂μ := by
   have hZ : 0 < ∫ x, Real.exp (-A x) ∂μ := integral_exp_pos hi
@@ -44,6 +48,7 @@ lemma tilted_lin {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {A : Ω →
 
 variable {F : E3 → ℝ → ℝ} {K : Set E3}
 
+/-- **两边的期望相同。** `𝒜` 是作用量，`O` 是积分型泛函。 -/
 theorem link_lin (hD : m.s.D = D) (hρ : RhoOf D ρ ℓ) (hℓ : 0 < ℓ) (hr : Rad (D.g : E3 → ℝ)) (hn : D.Nrm) {μ : Measure (Field R3)} (hμ : IsFractionalGaussian D.Δ μ)
     (hR : (m.s.M : ℝ) < m.Rg) (hθ : Continuous θ) (hs : ∀ y, (m.s.M : ℝ) < ‖y‖ → θ y = 0) (hV : ∀ x, v.V0 x = Vw v.P m.s.odd θ g μ₀ c x)
     {A : Field R3 → ℝ} (hAm : Measurable A) (hAi : Integrable (fun φ => Real.exp (-A φ)) μ) (hA : ∀ φ, A φ = ∫ y, θ y * qf g μ₀ c (Xm ha D ρ ℓ φ y))
@@ -51,7 +56,7 @@ theorem link_lin (hD : m.s.D = D) (hρ : RhoOf D ρ ℓ) (hℓ : 0 < ℓ) (hr : 
     {H : ℝ → ℝ≥0∞} (hH : Measurable H) :
     ∫⁻ φ, H (∫ y, F y (Xm ha D ρ ℓ φ y)) ∂(μ.tilted fun φ => -A φ) = ∫⁻ φ, H (∫ y, F y ((φ : E3 → ℝ) y)) ∂(Md.gib v) := by
   have := hμ.1
-
+  -- 二元的积分型泛函
   let F2 : E3 → ℝ → ℝ × ℝ := fun y t => (F y t, θ y * qf g μ₀ c t)
   have hF2 : Continuous (Function.uncurry F2) := hF.prodMk ((hθ.comp continuous_fst).mul ((qf_cont g μ₀ c).comp continuous_snd))
   set K2 := K ∪ Metric.closedBall (0 : E3) m.s.M with hK2
@@ -67,7 +72,7 @@ theorem link_lin (hD : m.s.D = D) (hρ : RhoOf D ρ ℓ) (hℓ : 0 < ℓ) (hr : 
     · exact hKR x hx
     · rw [mem_closedBall_zero_iff] at hx; exact hx.trans_lt hR
   have law := obs_law ha hD hρ hℓ hr hn hμ hF2 hK2c hFK2 hKR2
-
+  -- 分量
   have int2 : ∀ f : E3 → ℝ, Continuous f → ∫ y, F2 y (f y) = (∫ y, F y (f y), ∫ y, θ y * qf g μ₀ c (f y)) := fun f hf => by
     have c1 : Continuous fun y => F y (f y) := hF.comp (continuous_id.prodMk hf)
     have c2 : Continuous fun y => θ y * qf g μ₀ c (f y) := hθ.mul ((qf_cont g μ₀ c).comp hf)
@@ -109,6 +114,7 @@ theorem link_lin (hD : m.s.D = D) (hρ : RhoOf D ρ ℓ) (hℓ : 0 < ℓ) (hr : 
   calc I⁻¹ * N = ((ENNReal.ofReal v.κc)⁻¹ * ENNReal.ofReal v.κc) * (I⁻¹ * N) := by rw [ENNReal.inv_mul_cancel hκ0 ENNReal.ofReal_ne_top, one_mul]
     _ = _ := by ring
 
+/-- 归一化常数的比较。 -/
 theorem link_Z (hD : m.s.D = D) (hρ : RhoOf D ρ ℓ) (hℓ : 0 < ℓ) (hr : Rad (D.g : E3 → ℝ)) (hn : D.Nrm) {μ : Measure (Field R3)} (hμ : IsFractionalGaussian D.Δ μ)
     (hR : (m.s.M : ℝ) < m.Rg) (hθ : Continuous θ) (hs : ∀ y, (m.s.M : ℝ) < ‖y‖ → θ y = 0) (hV : ∀ x, v.V0 x = Vw v.P m.s.odd θ g μ₀ c x)
     {A : Field R3 → ℝ} (hAm : Measurable A) (hAi : Integrable (fun φ => Real.exp (-A φ)) μ) (hA : ∀ φ, A φ = ∫ y, θ y * qf g μ₀ c (Xm ha D ρ ℓ φ y)) :
@@ -133,6 +139,7 @@ theorem link_Z (hD : m.s.D = D) (hρ : RhoOf D ρ ℓ) (hℓ : 0 < ℓ) (hr : Ra
   unfold VB.κc
   exact Real.exp_le_one_iff.2 (neg_nonpos.2 (mul_nonneg v.cV0 (Nat.cast_nonneg _)))
 
+/-- **两边的分布相同。** -/
 theorem link_law (hD : m.s.D = D) (hρ : RhoOf D ρ ℓ) (hℓ : 0 < ℓ) (hr : Rad (D.g : E3 → ℝ)) (hn : D.Nrm) {μ : Measure (Field R3)} (hμ : IsFractionalGaussian D.Δ μ)
     (hR : (m.s.M : ℝ) < m.Rg) (hθ : Continuous θ) (hs : ∀ y, (m.s.M : ℝ) < ‖y‖ → θ y = 0) (hV : ∀ x, v.V0 x = Vw v.P m.s.odd θ g μ₀ c x)
     {A : Field R3 → ℝ} (hAm : Measurable A) (hAi : Integrable (fun φ => Real.exp (-A φ)) μ) (hA : ∀ φ, A φ = ∫ y, θ y * qf g μ₀ c (Xm ha D ρ ℓ φ y))

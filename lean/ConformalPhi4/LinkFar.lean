@@ -1,4 +1,6 @@
-/- Identification of the cutoff law. See `Xm_exp`. -/
+/-
+远处的矩：倾斜的 Gauss 测度下 `E|X(y)|` 对 `y` 一致的粗界。
+-/
 import ConformalPhi4.LinkMeas
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -16,6 +18,7 @@ open Tiling ConformalPhi4.Lattice Reveal Reveal.Alg CD Cpt Cluster FourCov FracG
 
 lemma covForm_nonneg (Δ : ℝ) (f : 𝓢(R3, ℝ)) : 0 ≤ covForm Δ f := integral_nonneg fun k => by have := Real.pi_pos; positivity
 
+/-- 二次型平移不变。 -/
 lemma covForm_tr (Δ : ℝ) (x : R3) (f : 𝓢(R3, ℝ)) : covForm Δ (tr x f) = covForm Δ f := by
   unfold covForm
   refine integral_congr_ae (ae_of_all _ fun k => ?_)
@@ -28,6 +31,7 @@ lemma covForm_tr (Δ : ℝ) (x : R3) (f : 𝓢(R3, ℝ)) : covForm Δ (tr x f) =
   have h3 : ∀ g : R3 → ℂ, 𝓕 g k = VectorFourier.fourierIntegral Real.fourierChar volume (innerₗ R3) g k := fun g => rfl
   rw [h3, h3, h2, Circle.norm_smul]
 
+/-- 一个试验函数处的分布。 -/
 lemma law_one {Δ : ℝ} {μ : Measure (Field R3)} (hμ : IsFractionalGaussian Δ μ) (f : 𝓢(R3, ℝ)) : μ.map (fun φ : Field R3 => φ f) = gaussianReal 0 (Real.toNNReal (covForm Δ f)) := by
   have := hμ.1
   have hm : Measurable fun φ : Field R3 => φ f := (FieldBorel.cont_ev f).measurable
@@ -41,6 +45,7 @@ lemma law_one {Δ : ℝ} {μ : Measure (Field R3)} (hμ : IsFractionalGaussian �
   · beta_reduce; rw [map_smul, smul_eq_mul]; push_cast; congr 1; ring
   · congr 1; push_cast; ring
 
+/-- 指数矩。 -/
 lemma exp_abs {Δ : ℝ} {μ : Measure (Field R3)} (hμ : IsFractionalGaussian Δ μ) (f : 𝓢(R3, ℝ)) : ∫⁻ φ, ENNReal.ofReal (Real.exp |φ f|) ∂μ ≤ ENNReal.ofReal (2 * Real.exp (covForm Δ f / 2)) := by
   have hm : Measurable fun φ : Field R3 => φ f := (FieldBorel.cont_ev f).measurable
   have h0 := covForm_nonneg Δ f
@@ -63,6 +68,7 @@ lemma exp_abs {Δ : ℝ} {μ : Measure (Field R3)} (hμ : IsFractionalGaussian �
         rw [lintegral_add_left (by fun_prop), h1, h1, ← ENNReal.ofReal_add (Real.exp_pos _).le (Real.exp_pos _).le]
         congr 1; norm_num; ring
 
+/-- 熵的不等式：密度 `≤ e^Λ` 时。 -/
 lemma ent_abs {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ] {A X : Ω → ℝ} (hA : Measurable A) (hi : Integrable (fun x => Real.exp (-A x)) μ) (hX : Measurable X)
     {Λ Z₀ : ℝ} (hΛ : 0 ≤ Λ) (hZ₀ : 0 < Z₀) (hZ : Z₀ ≤ ∫ x, Real.exp (-A x) ∂μ) (hΛA : ∀ x, Real.exp (-A x) ≤ Real.exp Λ * Z₀) :
     ∫⁻ x, ENNReal.ofReal |X x| ∂(μ.tilted fun x => -A x) ≤ ENNReal.ofReal Λ + ∫⁻ x, ENNReal.ofReal (Real.exp |X x|) ∂μ := by
@@ -97,6 +103,7 @@ lemma ent_abs {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbability
 
 variable {D : CD} {ρ : Mollifier R3} {ℓ : ℝ} {a : ℝ} (ha : 0 < a)
 
+/-- 单位尺度的场在一点的指数矩，与点无关。 -/
 lemma Xm_exp {μ : Measure (Field R3)} (hμ : IsFractionalGaussian D.Δ μ)  (y : E3) : ∫⁻ φ, ENNReal.ofReal (Real.exp |Xm ha D ρ ℓ φ y|) ∂μ ≤ ENNReal.ofReal (2 * Real.exp (((a * ℓ) ^ D.Δ) ^ 2 * covForm D.Δ (r0 ρ ha) / 2)) := by
   have e : ∀ φ : Field R3, Xm ha D ρ ℓ φ y = φ ((a * ℓ) ^ D.Δ • tr ((a * ℓ) • WithLp.toLp 2 y) (r0 ρ ha)) := fun φ => by
     rw [map_smul, Xm, smear_eq]; rfl

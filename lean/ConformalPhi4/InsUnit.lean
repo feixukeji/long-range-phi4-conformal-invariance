@@ -1,4 +1,9 @@
-/- Transport of a local insertion. See `corrF_bd`. -/
+/-
+归并公式 (9.1)：`e^{-V'(Z₀)} 1_{Z₀}` 与单位之差。
+
+* `unitF Z₀`：由第 `i` 层的 `𝖪_i` 得到的单位活动度，`InsZ_unit`：它的插入就是配分函数 `𝒵_i`；
+* `corrF Z₀`：单位减去 `e^{-V(Z₀)} 1_{Z₀}`，`corrF_bd` 是范数的界，`corr_sum` 是加权和，`O(β)`。
+-/
 import ConformalPhi4.InsMain
 import ConformalPhi4.Prop155
 
@@ -18,15 +23,16 @@ section
 variable {𝔽 : Type*} [AddCommGroup 𝔽] [Module ℝ 𝔽] [MeasurableSpace 𝔽] [MeasurableAdd₂ 𝔽]
   [MeasurableNeg 𝔽] {L : ℕ} {F : Fld 𝔽 L}
 
--- Nonempty families touching the marked region.
+/-- 与 `Z₀` 接触的非空族。 -/
 noncomputable def cf (L : ℕ) (Om : ℕ → Finset (Fin 3 → ℤ)) (i : ℕ) (Z₀ X : Finset Blk) :
     Finset (Finset (Finset Blk)) :=
   (fat (Tch L) (tl L Om i) Z₀).filter fun 𝒜 => Z₀ ∪ U 𝒜 = X ∧ 𝒜.Nonempty
 
--- Bound on the correction to the unit.
+/-- `corrF` 的数值界。 -/
 noncomputable def cn (L : ℕ) (Om : ℕ → Finset (Fin 3 → ℤ)) (i : ℕ) (k : Finset Blk → ℝ)
     (Z₀ X : Finset Blk) : ℝ := ∑ 𝒜 ∈ cf L Om i Z₀ X, 8 ^ Z₀.card * ∏ Y ∈ 𝒜, k Y
 
+/-- 并集上的和。 -/
 lemma sum_biUnion_le' {α ι : Type*} [DecidableEq α] [DecidableEq ι] {g : ι → ℝ} (hg : ∀ Y, 0 ≤ g Y)
     (A : Finset α) (t : α → Finset ι) : ∑ Y ∈ A.biUnion t, g Y ≤ ∑ a ∈ A, ∑ Y ∈ t a, g Y := by
   induction A using Finset.induction_on with
@@ -51,6 +57,7 @@ lemma cf_mem {Z₀ X : Finset Blk} {𝒜 : Finset (Finset Blk)} (h : 𝒜 ∈ cf
 lemma cn_nonneg (hk : ∀ X, 0 ≤ k X) (Z₀ X : Finset Blk) : 0 ≤ cn L Om i k Z₀ X :=
   sum_nonneg fun _ _ => mul_nonneg (by positivity) (prod_nonneg fun Y _ => hk Y)
 
+/-- 含第 0 层的块时为零。 -/
 lemma cn_lev0 (hk0 : ∀ Y ⊆ tl L Om i, ∀ x ∈ Y, x.lev = 0 → k Y = 0) {Z₀ X : Finset Blk}
     (hZ : ∀ l ∈ Z₀, 1 ≤ l.lev) {x : Blk} (hx : x ∈ X) (hx0 : x.lev = 0) : cn L Om i k Z₀ X = 0 := by
   refine sum_eq_zero fun 𝒜 h𝒜 => ?_
@@ -61,6 +68,7 @@ lemma cn_lev0 (hk0 : ∀ Y ⊆ tl L Om i, ∀ x ∈ Y, x.lev = 0 → k Y = 0) {Z
   · obtain ⟨Y, hY, hxY⟩ := mem_U.1 h3
     rw [prod_eq_zero hY (hk0 Y (mem_polys.1 (h1 Y hY).1).1 x hxY hx0), mul_zero]
 
+/-- 不连通时为零。 -/
 lemma cf_conn {M : Type*} [CommRing M] {g : Finset Blk → M}
     (hg : ∀ Y, ¬ Conn (Tch L) Y → g Y = 0) {Z₀ X : Finset Blk} (hZ : Conn (Tch L) Z₀)
     (hX : ¬ Conn (Tch L) X) {𝒜 : Finset (Finset Blk)} (h𝒜 : 𝒜 ∈ cf L Om i Z₀ X) :
@@ -92,6 +100,7 @@ lemma cf_conn {M : Type*} [CommRing M] {g : Finset Blk → M}
 
 attribute [local irreducible] Dg
 
+/-- **`corrF` 的加权和。** -/
 theorem corr_sum (h : Levels L Om) {γ : Blk → ℝ} (hγ : ∀ x, 1 ≤ γ x) (hk : ∀ X, 0 ≤ k X) {β : ℝ}
     (hβ : 0 ≤ β) (hsum : ∀ x, ∑ X ∈ (tl L Om i).powerset.filter (fun X => x ∈ X), gw γ X * k X ≤ β)
     (hDβ : 16 * Dg L * β ≤ 1) {Z₀ : Finset Blk} (hZ : Z₀ ⊆ tl L Om i) (h8 : Z₀.card ≤ 8)
@@ -127,7 +136,7 @@ theorem corr_sum (h : Levels L Om) {γ : Blk → ℝ} (hγ : ∀ x, 1 ≤ γ x) 
           (mul_nonneg (mul_nonneg (by norm_num) (Nat.cast_nonneg _)) hβ)
       _ = _ := by ring
   have hS1 : 0 ≤ ∑ Y ∈ 𝒯, g Y := sum_nonneg fun Y _ => hg0 Y
-
+  -- 非空族之和
   have h1 : ∑ 𝒜 ∈ 𝒯.powerset.filter Finset.Nonempty, ∏ Y ∈ 𝒜, g Y ≤ 32 * Dg L * β := by
     have h2 := prod_one_add (f := g) 𝒯
     have h3 : 𝒯.powerset = insert ∅ (𝒯.powerset.filter Finset.Nonempty) := by
@@ -187,11 +196,11 @@ namespace Bulk
 
 variable (B : Bulk F) (Om : ℕ → Finset (Fin 3 → ℤ)) (V0 : Blk → 𝔽 → ℝ) (x₀ : Blk)
 
--- Unit represented as a marked activity.
+/-- 单位活动度。 -/
 noncomputable def unitF (i : ℕ) (Z₀ X : Finset Blk) (φ : 𝔽) : ℝ :=
   unitA (Tch L) (tl L Om i) (fun x => Real.exp (-B.Vv V0 x φ)) (fun Y => B.Kv Om V0 i Y φ) Z₀ X
 
--- Part of the unit with at least one ordinary polymer.
+/-- 单位活动度中至少有一个聚合物的部分。 -/
 noncomputable def corrF (i : ℕ) (Z₀ X : Finset Blk) (φ : 𝔽) : ℝ :=
   ∑ 𝒜 ∈ cf L Om i Z₀ X, (∏ l ∈ Z₀ \ U 𝒜, Real.exp (-B.Vv V0 l φ)) * ∏ Y ∈ 𝒜, B.Kv Om V0 i Y φ
 
@@ -202,6 +211,7 @@ lemma unitF_split (i : ℕ) (Z₀ X : Finset Blk) (φ : 𝔽) :
       (if X = Z₀ then ∏ l ∈ Z₀, Real.exp (-B.Vv V0 l φ) else 0) + B.corrF Om V0 i Z₀ X φ :=
   unitA_split _ _ _ _ _
 
+/-- 插入的配分函数写成 `∑ w(X) 𝒵(𝕋 ∖ X)`。 -/
 lemma InsZ_eq (h : Levels L Om) (h0 : x₀ ∈ act Om 0) (i : ℕ) (w : Finset Blk → 𝔽 → ℝ) (φ : 𝔽) :
     B.InsZ Om V0 x₀ i w φ = ∑ X ∈ (polys (tl L Om i)).filter (fun X => yv L Om x₀ i ∈ X),
       w X φ * gOut (Tch L) (tl L Om i) (fun x => Real.exp (-B.Vv V0 x φ))
@@ -215,6 +225,7 @@ lemma InsZ_eq (h : Levels L Om) (h0 : x₀ ∈ act Om 0) (i : ℕ) (w : Finset B
     fun Y _ hd => ?_
   rw [Kh, if_neg fun h2 => disjoint_left.1 hd h1 h2]
 
+/-- **单位的插入是配分函数。** -/
 lemma InsZ_unit (h : Levels L Om) (h0 : x₀ ∈ act Om 0) (i : ℕ) {Z₀ : Finset Blk}
     (hZ : Z₀ ⊆ tl L Om i) (hy : yv L Om x₀ i ∈ Z₀) (φ : 𝔽) :
     B.InsZ Om V0 x₀ i (B.unitF Om V0 i Z₀) φ = B.ZZ Om V0 i φ := by
@@ -225,6 +236,7 @@ lemma InsZ_unit (h : Levels L Om) (h0 : x₀ ∈ act Om 0) (i : ℕ) {Z₀ : Fin
     exact mem_filter.2 ⟨hX, (mem_filter.1 h𝒜).2 ▸ mem_union_left _ hy⟩
   exact mul_eq_zero_of_left h1 _
 
+/-- 新的权的范数。 -/
 lemma expV_bd (hE : B.Est κ₀ cP R) (hR : 2 < R) {l : Blk} (hl : 1 ≤ l.lev) :
     F.Bd {l} (fun φ => Real.exp (-B.V l φ)) 8 := by
   refine ⟨(B.nice_V l).neg.exp, fun φ f hf => ?_⟩
@@ -257,6 +269,7 @@ lemma expV_bd (hE : B.Est κ₀ cP R) (hR : 2 < R) {l : Blk} (hl : 1 ≤ l.lev) 
     _ ≤ 2 * (4 * F.G l φ) := mul_le_mul h4 h1 (J_nonneg _ _) (by norm_num)
     _ = _ := by ring
 
+/-- **`corrF` 的范数**。 -/
 theorem corrF_bd (hE : B.Est κ₀ cP R) (hR : 2 < R) (h : Levels L Om) {k : Finset Blk → ℝ}
     (hk : ∀ X, 0 ≤ k X) (hK : ∀ X ∈ polys (tl L Om i), F.Bd X (B.Kv Om V0 i X) (k X))
     {Z₀ : Finset Blk} (hZ : ∀ l ∈ Z₀, 1 ≤ l.lev) (X : Finset Blk) :

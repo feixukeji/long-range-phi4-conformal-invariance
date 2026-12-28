@@ -1,4 +1,10 @@
-/- Connected components and polymer sums. See `sum_regroup`. -/
+/-
+有限集按连通分支分解的求和恒等式（第 9.1 节与 [2] 第 3 节反复使用的组合事实）。
+
+  * `sum_powerset_eq_sum_clusters`：若 `Φ` 在互不接触的并上可乘，则 `∑_{𝒞 ⊆ S} h(𝒞) Φ(𝒞)` 等于对
+    互不接触的连通族 `𝒦` 求 `h(⋃𝒦) ∏_{𝒜 ∈ 𝒦} Φ(𝒜)` 之和；
+  * `sum_regroup`：把对象按“支集”归并成聚合物。
+-/
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Data.Fintype.Powerset
@@ -19,17 +25,17 @@ section
 
 variable {α R : Type*} [DecidableEq α] [CommRing R] (r : α → α → Prop)
 
--- No contact between two sets.
+/-- 两个集合之间没有接触。 -/
 def Far (𝒜 ℬ : Finset α) : Prop := ∀ a ∈ 𝒜, ∀ b ∈ ℬ, ¬ r a b
 
--- No contact with the complement inside the family.
+/-- `𝒜` 在 `𝒞` 中是闭的：`𝒜` 与 `𝒞 ∖ 𝒜` 不接触。 -/
 def Closed (𝒞 𝒜 : Finset α) : Prop := ∀ x ∈ 𝒜, ∀ y ∈ 𝒞, y ∉ 𝒜 → ¬ r x y
 
--- Nonempty family admitting no proper nonempty closed part.
+/-- 连通：非空，且没有非空的真闭子集。 -/
 def Conn (𝒞 : Finset α) : Prop :=
   𝒞.Nonempty ∧ ∀ 𝒜 ⊆ 𝒞, 𝒜.Nonempty → Closed r 𝒞 𝒜 → 𝒜 = 𝒞
 
--- Component containing a given element.
+/-- `a` 的连通分支：含 `a` 的一切闭子集之交。 -/
 noncomputable def comp (𝒞 : Finset α) (a : α) : Finset α :=
   𝒞.filter fun b => ∀ 𝒜 ⊆ 𝒞, a ∈ 𝒜 → Closed r 𝒞 𝒜 → b ∈ 𝒜
 
@@ -73,6 +79,7 @@ lemma conn_comp (hs : ∀ x y, r x y → r y x) {𝒞 : Finset α} {a : α} (ha 
       (mem_sdiff.2 ⟨mem_comp_self ha, ha𝒜⟩) h1
     exact (mem_sdiff.1 (h2 (h𝒜 hx))).2 hx
 
+/-- 两个连通分支或相同，或不接触。 -/
 lemma comp_far (hs : ∀ x y, r x y → r y x) {𝒞 : Finset α} {a b : α} (ha : a ∈ 𝒞) (hb : b ∈ 𝒞)
     (hne : comp r 𝒞 a ≠ comp r 𝒞 b) : Far r (comp r 𝒞 a) (comp r 𝒞 b) := by
   intro x hx y hy hxy
@@ -89,7 +96,7 @@ lemma comp_far (hs : ∀ x y, r x y → r y x) {𝒞 : Finset α} {a b : α} (ha
     exact closed_comp 𝒞 d u (mem_inter.1 hu).2 v (comp_subset _ _ hv) h huv
   rw [← key a b ha hya hy, inter_comm, key b a hb hy hya]
 
--- Collections of mutually separated connected components.
+/-- 两两不接触的连通族，成员含于 `S`。 -/
 noncomputable def clusters (r : α → α → Prop) (S : Finset α) : Finset (Finset (Finset α)) :=
   S.powerset.powerset.filter fun 𝒦 =>
     (∀ 𝒜 ∈ 𝒦, Conn r 𝒜) ∧ ∀ 𝒜 ∈ 𝒦, ∀ ℬ ∈ 𝒦, 𝒜 ≠ ℬ → Far r 𝒜 ℬ
@@ -101,6 +108,7 @@ lemma mem_clusters {S : Finset α} {𝒦 : Finset (Finset α)} : 𝒦 ∈ cluste
   refine and_congr_left fun _ => ⟨fun h 𝒜 h𝒜 => mem_powerset.1 (h h𝒜), fun h 𝒜 h𝒜 =>
     mem_powerset.2 (h 𝒜 h𝒜)⟩
 
+/-- 族 `𝒦` 的并里，`𝒜 ∈ 𝒦` 的点的连通分支就是 `𝒜`。 -/
 lemma comp_biUnion {𝒦 : Finset (Finset α)} (hc : ∀ 𝒜 ∈ 𝒦, Conn r 𝒜)
     (hf : ∀ 𝒜 ∈ 𝒦, ∀ ℬ ∈ 𝒦, 𝒜 ≠ ℬ → Far r 𝒜 ℬ) {𝒜 : Finset α} (h𝒜 : 𝒜 ∈ 𝒦) {a : α}
     (ha : a ∈ 𝒜) : comp r (𝒦.biUnion id) a = 𝒜 := by
@@ -114,6 +122,7 @@ lemma comp_biUnion {𝒦 : Finset (Finset α)} (hc : ∀ 𝒜 ∈ 𝒦, Conn r �
   refine (hc 𝒜 h𝒜).2 _ h1 ⟨a, mem_comp_self (hsub ha)⟩ fun x hx y hy hyn => ?_
   exact closed_comp _ _ x hx y (hsub hy) hyn
 
+/-- 可乘函数在族上的值。 -/
 lemma map_biUnion_eq_prod {Φ : Finset α → R} (h0 : Φ ∅ = 1)
     (hΦ : ∀ 𝒜 ℬ, Far r 𝒜 ℬ → Φ (𝒜 ∪ ℬ) = Φ 𝒜 * Φ ℬ) (𝒦 : Finset (Finset α))
     (hf : ∀ 𝒜 ∈ 𝒦, ∀ ℬ ∈ 𝒦, 𝒜 ≠ ℬ → Far r 𝒜 ℬ) :
@@ -127,6 +136,7 @@ lemma map_biUnion_eq_prod {Φ : Finset α → R} (h0 : Φ ∅ = 1)
     obtain ⟨ℬ, hℬ, hbℬ⟩ := mem_biUnion.1 hb
     exact hf 𝒜 (mem_insert_self _ _) ℬ (mem_insert_of_mem hℬ) (fun h => hn (h ▸ hℬ)) a ha b hbℬ
 
+/-- **按连通分支分解。** -/
 theorem sum_powerset_eq_sum_clusters (hs : ∀ x y, r x y → r y x)
     {Φ : Finset α → R} (h0 : Φ ∅ = 1) (hΦ : ∀ 𝒜 ℬ, Far r 𝒜 ℬ → Φ (𝒜 ∪ ℬ) = Φ 𝒜 * Φ ℬ)
     (S : Finset α) (h : Finset α → R) : ∑ 𝒞 ∈ S.powerset, h 𝒞 * Φ 𝒞 =
@@ -174,10 +184,12 @@ theorem sum_powerset_eq_sum_clusters (hs : ∀ x y, r x y → r y x)
       · exact fun hx => ⟨_, ⟨x, hx, rfl⟩, mem_comp_self hx⟩
     rw [← map_biUnion_eq_prod h0 hΦ _ h𝒦, hU]
 
--- Pairwise compatibility of the family.
+/-- 两两相容。 -/
 def PW {β κ : Type*} (ok : κ → κ → Prop) (u : β → κ) (𝒦 : Finset β) : Prop :=
   ∀ b ∈ 𝒦, ∀ b' ∈ 𝒦, b ≠ b' → ok (u b) (u b')
 
+/-- **按支集归并。** 对象 `b ∈ B` 有支集 `u b`；相容性 `ok` 只看支集，且支集相同的两个不同对象不相容。
+则相容对象族的和等于相容支集族上归并后的和。 -/
 theorem sum_regroup {β κ : Type*} [DecidableEq β] [DecidableEq κ] (B : Finset β) (u : β → κ) (ok : κ → κ → Prop)
     (hok : ∀ k, ¬ ok k k) (g : β → R) (h : Finset κ → R) :
     ∑ 𝒦 ∈ B.powerset.filter (PW ok u),

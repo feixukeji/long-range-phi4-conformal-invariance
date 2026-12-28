@@ -1,5 +1,6 @@
-/- Activity algebra in the renormalization group. See `fieldNorm_smul_le`. -/
 import ConformalPhi4.BMSActivity
+
+/-! Linear operations and extended norms for B0 activities. -/
 
 open Finset Filter Topology
 open scoped ENNReal
@@ -43,7 +44,7 @@ private theorem jet_smul (A : Activity σ hσ X) (a : 𝕂) {j : ℕ} (hj : j �
     iteratedFDeriv ℝ j (fun ψ => a • A ψ) φ = a • iteratedFDeriv ℝ j A φ :=
   iteratedFDeriv_const_smul_apply' ((A.smooth.of_le (by exact_mod_cast hj)).contDiffAt)
 
--- Sum of two activities with their field derivatives.
+/-- The sum of two B0 activities is again an activity. -/
 noncomputable def Activity.add (A B : Activity σ hσ X) : Activity σ hσ X where
   toFun := fun ψ => A ψ + B ψ
   smooth := A.smooth.add B.smooth
@@ -64,7 +65,7 @@ noncomputable def Activity.add (A B : Activity σ hσ X) : Activity σ hσ X whe
         (iteratedFDeriv ℝ j B ψ - iteratedFDeriv ℝ j B φ) by abel]
     exact sharp_add_le p _ _
 
--- Scalar multiplication in the complex activity space.
+/-- Scalar multiplication of a B0 activity. -/
 noncomputable def Activity.smul (a : 𝕂) (A : Activity σ hσ X) : Activity σ hσ X where
   toFun := fun ψ => a • A ψ
   smooth := A.smooth.const_smul a

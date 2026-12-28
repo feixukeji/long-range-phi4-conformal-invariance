@@ -1,4 +1,6 @@
-/- Estimates for the Riesz kernel. See `Kc_dec`. -/
+/-
+幂函数核 `|z|₂^{-a}` 与光滑紧支函数的卷积 `Kc a κ`：光滑，导数落在 `κ` 上，`|∂^l (Kc a κ)(x)| ≤ C (1+‖x‖)^{-a-|l|}`。
+-/
 import ConformalPhi4.Newton
 
 open MeasureTheory Filter Topology Set
@@ -12,7 +14,7 @@ namespace Flow
 
 namespace FC
 
--- Multiplication by a coordinate.
+/-- 乘以坐标。 -/
 noncomputable def mx (ν : Fin 3) : Sm →ₗ[ℝ] Sm where
   toFun f := ⟨fun x => x ν * (f : E3 → ℝ) x, (sm (crdS ν)).mul (sm f)⟩
   map_add' f g := by ext x; show x ν * ((f : E3 → ℝ) x + (g : E3 → ℝ) x) = _; rw [mul_add]; rfl
@@ -31,7 +33,7 @@ lemma pd_mx (i ν : Fin 3) (f : Sm) : pd i (mx ν f) = mx ν (pd i f) + if i = �
   · subst h; simp
   · simp [h, Pi.single_apply, Ne.symm h]
 
--- Deletion of one differentiation index.
+/-- 去掉一个字母 `ν`。 -/
 def der (ν : Fin 3) : List (Fin 3) → List (List (Fin 3))
   | [] => []
   | i :: l => (if i = ν then [l] else []) ++ (der ν l).map (i :: ·)
@@ -84,6 +86,7 @@ lemma list_abs {ι : Type*} (L : List ι) (F : ι → Sm) (x : E3) {B : ℝ} (h 
     refine (abs_add_le _ _).trans ?_
     push_cast; linarith
 
+/-- `|∂^l (|x|²+a²)^p| ≤ C (|x|²+a²)^{p-|l|/2}`，`C` 与 `a` 无关。 -/
 theorem Rp_bd : ∀ (n : ℕ) (l : List (Fin 3)), l.length = n → ∀ p : ℝ, ∃ C : ℝ, 0 ≤ C ∧ ∀ (a : ℝ) (ha : 0 < a) (x : E3),
     |(pw l (Rp a p ha) : E3 → ℝ) x| ≤ C * (r2 x + a ^ 2) ^ (p - n / 2) := by
   intro n
@@ -126,7 +129,9 @@ theorem Rp_bd : ∀ (n : ℕ) (l : List (Fin 3)), l.length = n → ∀ p : ℝ, 
             mul_le_mul_of_nonneg_left ((abs_add_le _ _).trans (add_le_add k1 k2)) (by positivity)
         _ = _ := by ring
 
--- Integral operator with a radial power kernel.
+/-! ### 卷积 -/
+
+/-- `(Kc a κ)(x) = ∫ |z|^{-a} κ(x - z) dz`，`κ` 光滑紧支，`0 ≤ a < 3`。 -/
 noncomputable def Kc (a : ℝ) (κ : Sm) : Sm :=
   open Classical in if h : Cs κ ∧ 0 ≤ a ∧ a < 3 then
     ⟨(fun z : E3 => eu z ^ (-a)) ⋆[ContinuousLinearMap.mul ℝ ℝ, volume] (κ : E3 → ℝ),
@@ -161,6 +166,7 @@ lemma pw_Kc (h : Cs κ) (h0 : 0 ≤ a) (h3 : a < 3) (l : List (Fin 3)) : pw l (K
   | nil => rfl
   | cons ν l ih => rw [pw_cons, ih, pd_Kc (pw_cpt h l) h0 h3, pw_cons]
 
+/-- 正则化的极限。 -/
 lemma Kc_lim (h : Cs κ) (h0 : 0 ≤ a) (h3 : a < 3) (x : E3) :
     Tendsto (fun δ : ℝ => ∫ z, (κ : E3 → ℝ) z * (r2 (x - z) + δ ^ 2) ^ (-(a / 2))) (𝓝[>] 0) (𝓝 ((Kc a κ : E3 → ℝ) x)) := by
   rw [Kc_apply' h h0 h3]
@@ -191,6 +197,7 @@ lemma Kc_lim (h : Cs κ) (h0 : 0 ≤ a) (h3 : a < 3) (x : E3) :
     refine Tendsto.const_mul _ (Tendsto.rpow_const (tendsto_nhdsWithin_of_tendsto_nhds ?_) (Or.inl (by simpa using k1.ne')))
     exact (continuous_const.add (continuous_id.pow 2)).tendsto 0
 
+/-- **衰减**。 -/
 theorem Kc_dec (h : Cs κ) (h0 : 0 ≤ a) (h3 : a < 3) (l : List (Fin 3)) : ∃ C : ℝ, 0 ≤ C ∧ ∀ x : E3,
     |(pw l (Kc a κ) : E3 → ℝ) x| ≤ C * (1 + ‖x‖) ^ (-(a + l.length)) := by
   obtain ⟨C1, hC1, h1⟩ := Rp_bd l.length l rfl (-(a / 2))
@@ -203,7 +210,7 @@ theorem Kc_dec (h : Cs κ) (h0 : 0 ≤ a) (h3 : a < 3) (l : List (Fin 3)) : ∃ 
     exact this.trans (le_max_left _ _)
   set I := ∫ z, |(κ : E3 → ℝ) z| with hI
   have hI0 : 0 ≤ I := integral_nonneg fun _ => abs_nonneg _
-
+  -- 远处
   have far : ∀ x : E3, 4 * R ≤ ‖x‖ → |(pw l (Kc a κ) : E3 → ℝ) x| ≤ C1 * I * (4 : ℝ) ^ (a + l.length) * (1 + ‖x‖) ^ (-(a + l.length)) := by
     intro x hx
     have hs : 0 ≤ a + l.length := by positivity
@@ -226,7 +233,7 @@ theorem Kc_dec (h : Cs κ) (h0 : 0 ≤ a) (h3 : a < 3) (l : List (Fin 3)) : ∃ 
           rw [← Real.rpow_natCast _ 2, ← Real.rpow_mul (by positivity)]; congr 1; push_cast; ring
       _ = _ := by
           rw [Real.div_rpow (by positivity) (by norm_num), Real.rpow_neg (by norm_num : (0 : ℝ) ≤ 4), div_inv_eq_mul, mul_comm]
-
+  -- 近处
   obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : E3) (4 * R)).exists_bound_of_continuousOn (sm_cont (pw l (Kc a κ))).continuousOn
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0 (by simp; linarith))
   refine ⟨C1 * I * (4 : ℝ) ^ (a + l.length) + M * (1 + 4 * R) ^ (a + l.length), by positivity, fun x => ?_⟩

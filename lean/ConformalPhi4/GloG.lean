@@ -1,4 +1,6 @@
-/- Global energy bounds for the infrared limit. See `orth_sq`. -/
+/-
+两个一般的界：与场正交的线性泛函（平移为零），以及由 `𝒲 ≤ 1` 得到的粗界。
+-/
 import ConformalPhi4.GloF
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -14,6 +16,7 @@ namespace FC
 
 open Tiling ConformalPhi4.Lattice Reveal Reveal.Alg CD Cpt Cluster
 
+/-- 由指数矩得平方的指数矩。 -/
 lemma sub_sq {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [SFinite P] {X : Ω → ℝ} (hX : Measurable X) {N : ℝ} (hN : 0 < N)
     (h : ∀ a : ℝ, ∫⁻ u, ENNReal.ofReal (Real.exp (a * X u)) ∂P ≤ ENNReal.ofReal (Real.exp (a ^ 2 * N / 2))) :
     ∫⁻ u, ENNReal.ofReal (Real.exp (X u ^ 2 / (4 * N))) ∂P ≤ 2 := by
@@ -43,6 +46,7 @@ section
 
 variable {m : Md} {v : VB m.s} {𝒲 : m.Om → ℝ≥0∞} (G : m.GW v 𝒲)
 
+/-- 线性泛函的指数矩。 -/
 lemma X_expa (w : CD.HW) {N : ℝ} (hN : ‖w‖ ^ 2 ≤ N) (a : ℝ) : ∫⁻ u, ENNReal.ofReal (Real.exp (a * m.X w u)) ∂m.P ≤ ENNReal.ofReal (Real.exp (a ^ 2 * N / 2)) := by
   have h1 := m.X_exp (a • w + (0 : ℝ) • w)
   have h2 : ∫⁻ u, ENNReal.ofReal (Real.exp (a * m.X w u)) ∂m.P = ∫⁻ u, ENNReal.ofReal (Real.exp (m.X (a • w + (0 : ℝ) • w) u)) ∂m.P := by
@@ -58,7 +62,7 @@ lemma X_expa (w : CD.HW) {N : ℝ} (hN : ‖w‖ ^ 2 ≤ N) (a : ℝ) : ∫⁻ u
   linarith
 
 include G in
-
+/-- **由 `𝒲 ≤ 1` 得到的粗界**：`E_Q[X²] ≤ 4N ln(2/Z)`。 -/
 theorem far_sq (w : CD.HW) {N : ℝ} (hN : ‖w‖ ^ 2 ≤ N) (hN0 : 0 < N) :
     ∫⁻ u, ENNReal.ofReal (m.X w u ^ 2) * 𝒲 u ∂m.P ≤ ENNReal.ofReal (4 * N * Real.log (2 / ZZ 𝒲) * ZZ 𝒲) := by
   have hXm := m.X_meas w
@@ -93,6 +97,7 @@ theorem far_sq (w : CD.HW) {N : ℝ} (hN : ‖w‖ ^ 2 ≤ N) (hN0 : 0 < N) :
   refine (mul_le_mul_right h5 _).trans (le_of_eq ?_)
   rw [← ENNReal.ofReal_mul hl, ← ENNReal.ofReal_mul (by positivity)]; congr 1; ring
 
+/-- 与场正交的平移不改变相互作用。 -/
 lemma WW₀_shv (hR : (m.s.M : ℝ) + 1 ≤ m.Rg) (w : CD.HW) (hw : ∀ x : E3, ⟪w, m.s.D.kv [] x⟫ = 0) : ∀ᵐ u ∂m.P, m.WW₀ v (m.shv w u) = m.WW₀ v u := by
   filter_upwards [m.φ_sh w] with u hu
   unfold WW₀ VB.Gu
@@ -119,6 +124,7 @@ lemma WW₀_shv (hR : (m.s.M : ℝ) + 1 ≤ m.Rg) (w : CD.HW) (hw : ∀ x : E3, 
     simp only [pow_zero] at h1
     linarith
 
+/-- 与场正交的线性泛函的指数矩。 -/
 lemma orth_exp (hR : (m.s.M : ℝ) + 1 ≤ m.Rg) (w : CD.HW) (hw : ∀ x : E3, ⟪w, m.s.D.kv [] x⟫ = 0) :
     ∫⁻ u, ENNReal.ofReal (Real.exp (m.X w u)) * m.WW₀ v u ∂m.P ≤ ENNReal.ofReal (Real.exp (‖w‖ ^ 2 / 2)) * ENNReal.ofReal (ZZ (m.WW₀ v)) := by
   have h1 := m.cm w (m.WW₀_gw v).meas
@@ -130,7 +136,7 @@ lemma orth_exp (hR : (m.s.M : ℝ) + 1 ≤ m.Rg) (w : CD.HW) (hw : ∀ x : E3, �
   exact mul_le_mul_left (ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 (by linarith [m.N_le w]))) _
 
 include G in
-
+/-- **与场正交的线性泛函的二阶矩**：`E_Q[X²] ≤ 2K² + 32 e^{-K/2} e^{N/2} e^δ`。 -/
 theorem orth_sq (hR : (m.s.M : ℝ) + 1 ≤ m.Rg) (w : CD.HW) (hw : ∀ x : E3, ⟪w, m.s.D.kv [] x⟫ = 0) {K : ℝ} (hK : 0 ≤ K) :
     ∫⁻ u, ENNReal.ofReal (m.X w u ^ 2) * 𝒲 u ∂m.P ≤ ENNReal.ofReal (2 * K ^ 2 * ZZ 𝒲) + ENNReal.ofReal (32 * Real.exp (-K / 2) * Real.exp (‖w‖ ^ 2 / 2)) * ENNReal.ofReal (ZZ (m.WW₀ v)) := by
   have hXm := m.X_meas w

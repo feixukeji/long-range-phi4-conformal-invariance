@@ -1,5 +1,6 @@
-/- Budget in the renormalization group. See `rem`. -/
 import ConformalPhi4.BMSUniformDrift
+
+/-! 临界轨道中的小量预算。所有阈值只依赖选定的常数。 -/
 
 open Filter Topology
 namespace ConformalPhi4.BMS
@@ -17,12 +18,9 @@ theorem eventually_power_le (A : ℝ) {B p q : ℝ} (hb : 0 < B) (hp : q < p) :
   refine le_trans ?_ (mul_le_mul_of_nonneg_right he' (Real.rpow_nonneg he0.le q))
   rw [mul_assoc, ← Real.rpow_add he0, sub_add_cancel]
 
--- Loss in the remainder exponent.
 abbrev ηB : ℝ := 1/64
--- Exponent of the zero-field remainder.
 abbrev rB : ℝ := 11/4 - ηB
 
--- Smallness tests for the critical box.
 def smallBoxCost (lo hi CL D : ℝ) (L : ℕ) (e : ℝ) : Prop :=
   2 * e ^ (3/2 : ℝ) ≤ (lo/2) * e ^ (1:ℝ) ∧
   CL * hi ^ (9/4 : ℝ) * e ^ (9/4 : ℝ) ≤ 1 * e ^ (2:ℝ) ∧
@@ -44,7 +42,6 @@ theorem eventually_smallBoxCost {lo : ℝ} (hl : 0 < lo) (hi CL D : ℝ)
 namespace RG
 variable (s : RG)
 
--- Uniform scales satisfying the box inequalities.
 structure Scales (lo hi D : ℝ) : Prop where
   lo_pos : 0 < lo
   lower : lo * s.ε ≤ s.gbar

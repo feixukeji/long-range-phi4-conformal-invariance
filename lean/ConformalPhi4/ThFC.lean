@@ -1,4 +1,6 @@
-/- Removal of the infrared cutoff. See `fix_O`. -/
+/-
+定理 F：固定最粗的场，对全部噪声积分。
+-/
 import ConformalPhi4.ThFB
 import ConformalPhi4.EnX
 import ConformalPhi4.Lemma157
@@ -21,7 +23,7 @@ section
 
 variable {s : SD} {v : VB s} {b : Sm}
 
--- Conditional expectation bound from a marked activity.
+/-- 引理 15.7 的结论：`𝒪` 的条件期望趋于 `c`。 -/
 structure InsP (v : VB s) (𝒪 : Sm → ℝ) (So : Finset Blk) (c C θ : ℝ) : Prop where
   c0 : 0 ≤ c
   C0 : 0 ≤ C
@@ -30,15 +32,13 @@ structure InsP (v : VB s) (𝒪 : Sm → ℝ) (So : Finset Blk) (c C θ : ℝ) :
     ∀ Φ, v.B.Reg v.C₁ (tl s.L Om j) Φ → 0 < v.B.Zi Om V0 j Φ ∧ |v.B.ZO Om V0 𝒪 j Φ / v.B.Zi Om V0 j Φ - c| ≤ C * θ ^ K
 
 variable (s) in
-
--- Cutoff of sufficient width for the regularity bound.
+/-- 足够宽的截断（只用来引用正则性）。 -/
 noncomputable def KF : SD.Cut s := K1 s 0 (by rw [norm_zero]; exact Nat.cast_nonneg _) (max ((s.L : ℝ) ^ (s.J + 1)) (s1 s * (s.L : ℝ) ^ s.J)) (le_max_left _ _)
 
 lemma KF_H (S : SM v) : EH v (KF s) := ⟨S.N1, S.Am0, le_max_right _ _, S.hC⟩
 
 variable (b) in
-
--- Indicator that the protected level is too low.
+/-- 停止水平低的事件，`E` 为已揭示的胞腔。 -/
 noncomputable def indE (p : Pos) (K : ℕ) (E : Finset (s.alg b).C) (σ : (s.alg b).C → Yc) : ℝ≥0∞ := if (up (L := s.L))^[K] ⟨0, p⟩ ∈ act ((s.alg b).Ω E σ) K then 0 else 1
 
 lemma indE_meas (p : Pos) (K : ℕ) (E : Finset (s.alg b).C) : Measurable (indE b p K E) := by
@@ -51,6 +51,7 @@ lemma indE_meas (p : Pos) (K : ℕ) (E : Finset (s.alg b).C) : Measurable (indE 
 lemma indE_dep (p : Pos) (K : ℕ) (E : Finset (s.alg b).C) {σ τ : (s.alg b).C → Yc} (h : ∀ c ∈ E, σ c = τ c) : indE b p K E σ = indE b p K E τ := by
   unfold indE Alg.Ω; rw [bad_dep h]
 
+/-- 条件期望再积分。 -/
 lemma tow_ind (S : Strat (s.alg b).C) (p : Pos) (K : ℕ) {W : ((s.alg b).C → Yc) → ℝ≥0∞} (hW : Measurable W) {a e : ℝ≥0∞} (ha : a ≠ ⊤) (he : e ≠ ⊤) :
     ∫⁻ σ, (a + e * indE b p K (Ef S σ) σ) * (∫⋯∫⁻_(Ef S σ)ᶜ, W ∂fun _ => γY) σ ∂(Measure.pi fun _ => γY) = ∫⁻ σ, (a + e * indE b p K (Ef S σ) σ) * W σ ∂(Measure.pi fun _ => γY) := by
   have h1 := tower (S := S) (G := fun A σ => (a + e * indE b p K A σ) * W σ) (fun A => (((indE_meas p K A).const_mul e).const_add a).mul hW) (Fintype.card (s.alg b).C) ∅
@@ -63,13 +64,13 @@ lemma tow_ind (S : Strat (s.alg b).C) (p : Pos) (K : ℕ) {W : ((s.alg b).C → 
     rw [Function.updateFinset, dif_neg (by simpa using hc)]]
 
 variable (v b) in
-
--- Observable times the Boltzmann weight.
+/-- 插入与权的乘积。 -/
 noncomputable def WO (𝒪 : Sm → ℝ) (σ : (s.alg b).C → Yc) : ℝ≥0∞ := ENNReal.ofReal (v.κc * (𝒪 (b + ∑ c, s.D.Ic s.L c.1 (σ c).1) * v.Gu (b + ∑ c, s.D.Ic s.L c.1 (σ c).1)))
 
 lemma WO_meas {𝒪 : Sm → ℝ} (hO : Measurable 𝒪) : Measurable (WO v b 𝒪) :=
   (((hO.mul v.Gu_meas).comp (VB.sum_meas b)).const_mul _).ennreal_ofReal
 
+/-- 一个构形处的条件期望。 -/
 lemma cond_O (S : SM v) {𝒪 : Sm → ℝ} (hO : Measurable 𝒪) (h0 : ∀ φ, 0 ≤ 𝒪 φ) (h1 : ∀ φ, 𝒪 φ ≤ 1) {So : Finset Blk} {c C θ : ℝ} (I : InsP v 𝒪 So c C θ)
     {p : Pos} (hp : (⟨0, p⟩ : Blk) ∈ So) {K : ℕ} (hK : 2 ≤ K) (hKJ : K ≤ s.J) (hSo : ∀ x ∈ So, x.lev = 0 ∧ ∀ i, |x.pos i - p i| ≤ (s.L : ℤ) ^ K) (σ : (s.alg b).C → Yc) :
     (∫⋯∫⁻_(Ef (St b (KF s)) σ)ᶜ, WO v b 𝒪 ∂fun _ => γY) σ ≤ (ENNReal.ofReal (c + C * θ ^ K) + 1 * indE b p K (Ef (St b (KF s)) σ) σ) * (∫⋯∫⁻_(Ef (St b (KF s)) σ)ᶜ, v.W0 b ∂fun _ => γY) σ ∧
@@ -83,7 +84,7 @@ lemma cond_O (S : SM v) {𝒪 : Sm → ℝ} (hO : Measurable 𝒪) (h0 : ∀ φ,
   have hε : 0 ≤ C * θ ^ K := by positivity
   have hle : LO ≤ LZ := lmarginal_mono (fun τ => ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left (mul_le_of_le_one_left (v.Gu_pos _).le (h1 _)) v.κ0.le)) σ
   by_cases hg : (up (L := s.L))^[K] ⟨0, p⟩ ∈ act ((s.alg b).Ω E σ) K
-  ·
+  · -- 好的情形
     have hi : indE b p K E σ = 0 := if_pos hg
     rw [hi, mul_zero, add_zero, mul_zero, add_zero]
     have hlev : Levels s.L (Ωf (St b (KF s)) σ) := lev_Ω E σ
@@ -122,10 +123,10 @@ lemma cond_O (S : SM v) {𝒪 : Sm → ℝ} (hO : Measurable 𝒪) (h0 : ∀ φ,
       exact le_add_self
 
 variable (v b) in
-
--- Unnormalized probability of insufficient depth.
+/-- 停止水平低的概率（未归一化）。 -/
 noncomputable def bdm (p : Pos) (K : ℕ) : ℝ≥0∞ := ∫⁻ σ, indE b p K (Ef (St b (KF s)) σ) σ * v.W0 b σ ∂(μC (s := s) b)
 
+/-- **固定最粗的场时的结论。** -/
 theorem fix_O (S : SM v) {𝒪 : Sm → ℝ} (hO : Measurable 𝒪) (h0 : ∀ φ, 0 ≤ 𝒪 φ) (h1 : ∀ φ, 𝒪 φ ≤ 1) {So : Finset Blk} {c C θ : ℝ} (I : InsP v 𝒪 So c C θ)
     {p : Pos} (hp : (⟨0, p⟩ : Blk) ∈ So) {K : ℕ} (hK : 2 ≤ K) (hKJ : K ≤ s.J) (hSo : ∀ x ∈ So, x.lev = 0 ∧ ∀ i, |x.pos i - p i| ≤ (s.L : ℤ) ^ K) :
     ∫⁻ σ, WO v b 𝒪 σ ∂(μC (s := s) b) ≤ ENNReal.ofReal (c + C * θ ^ K) * ∫⁻ σ, v.W0 b σ ∂(μC (s := s) b) + bdm v b p K ∧
@@ -135,7 +136,7 @@ theorem fix_O (S : SM v) {𝒪 : Sm → ℝ} (hO : Measurable 𝒪) (h0 : ∀ φ
   have t1 := tower (S := St b (KF s)) (G := fun _ => WO v b 𝒪) (fun _ => hWO) (Fintype.card (s.alg b).C) ∅
   have t2 := tower (S := St b (KF s)) (G := fun _ => v.W0 b) (fun _ => hW) (Fintype.card (s.alg b).C) ∅
   have key := fun σ => cond_O (b := b) S hO h0 h1 I hp hK hKJ hSo σ
-
+  -- 可测性
   have sp : ∀ {a e : ℝ≥0∞}, ∫⁻ σ, (a + e * indE b p K (Ef (St b (KF s)) σ) σ) * v.W0 b σ ∂(μC (s := s) b) ≤ a * ∫⁻ σ, v.W0 b σ ∂(μC (s := s) b) + e * bdm v b p K := fun {a e} => by
     have m1 : Measurable fun σ => a * v.W0 b σ := hW.const_mul a
     have e1 : ∀ σ, (a + e * indE b p K (Ef (St b (KF s)) σ) σ) * v.W0 b σ = a * v.W0 b σ + e * (indE b p K (Ef (St b (KF s)) σ) σ * v.W0 b σ) := fun σ => by ring

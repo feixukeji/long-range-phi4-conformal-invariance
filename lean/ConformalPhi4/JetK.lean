@@ -1,4 +1,9 @@
-/- Derivatives of polymer activities. See `J_integral_le`. -/
+/-
+活动度的范数所用的射流：六阶。名称与 `Jet`（二阶）平行，但定义在 `JetK` 中。
+
+提取 `1, φ², φ⁴` 之后要用六阶 Taylor 展开（引理 9.7(b)），所以活动度的范数取到六阶；[2] 的范数是九阶的，
+所以 [2] 的上界蕴涵这里的上界。
+-/
 import ConformalPhi4.JetAlt
 import ConformalPhi4.ParamInt
 
@@ -10,13 +15,13 @@ namespace JetK
 
 open JetN
 
--- Number of activity derivatives retained.
+/-- 范数的导数阶。 -/
 def nj : ℕ := 6
 
--- Differentiability at the indicated parameter through the required order.
+/-- 在 `t` 处 `nj` 次连续可导。 -/
 def D2at (g : ℝ → ℂ) (t : ℝ) : Prop := ContDiffAt ℝ nj g t
 
--- Weighted norm of the activity jet.
+/-- 射流的范数。 -/
 noncomputable def J (g : ℝ → ℂ) (t : ℝ) : ℝ := Jn nj g t
 
 variable {f g : ℝ → ℂ} {t : ℝ}
@@ -28,6 +33,7 @@ lemma D2at.le (h : D2at g t) {m : ℕ} (hm : m ≤ nj) : ContDiffAt ℝ m g t :=
 lemma D2at.diff (h : D2at g t) : DifferentiableAt ℝ g t :=
   h.differentiableAt (by simp [nj])
 
+/-- 与二阶射流的关系。 -/
 lemma D2at.two (h : D2at g t) : Jet.D2at g t := by
   have h2 : ContDiffAt ℝ 2 g t := h.le (m := 2) (by simp [nj])
   have h1 : ∀ᶠ s in 𝓝 t, ContDiffAt ℝ 2 g s := h2.eventually (by simp)
@@ -79,6 +85,7 @@ lemma J_add_le (hf : D2at f t) (hg : D2at g t) : J (fun s => f s + g s) t ≤ J 
 
 lemma D2at.mul (hf : D2at f t) (hg : D2at g t) : D2at (fun s => f s * g s) t := ContDiffAt.mul hf hg
 
+/-- 射流的范数次可乘。 -/
 lemma J_mul_le (hf : D2at f t) (hg : D2at g t) : J (fun s => f s * g s) t ≤ J f t * J g t := by
   set n := nj
   set a : ℕ → ℝ := fun m => ‖iteratedDeriv m f t‖ / (m.factorial : ℝ) with ha
@@ -166,10 +173,13 @@ lemma J_prod_le {β : Type*} (s : Finset β) {a : β → ℝ → ℂ} (h : ∀ i
 
 lemma D2at.cexp (hg : D2at g t) : D2at (fun s => Complex.exp (g s)) t := ContDiffAt.cexp hg
 
+/-! ### 伸缩 -/
+
 lemma D2at.scale {c : ℝ} (h : D2at g (c * t)) : D2at (fun s => g (c * s)) t := by
   have h1 : ContDiffAt ℝ nj (fun s : ℝ => c * s) t := contDiffAt_const.mul contDiffAt_id
   exact ContDiffAt.comp t h h1
 
+/-- 方向缩小 `λ` 倍时，`m` 阶导数缩小 `λ^m` 倍。 -/
 lemma iter_scale {c : ℝ} (h : ∀ t, D2at g t) {m : ℕ} (hm : m ≤ nj) :
     iteratedDeriv m (fun s => g (c * s)) 0 = (c : ℂ) ^ m * iteratedDeriv m g 0 := by
   have h1 : ContDiff ℝ m g := (smooth_iff.2 h).of_le (by exact_mod_cast hm)
@@ -177,6 +187,7 @@ lemma iter_scale {c : ℝ} (h : ∀ t, D2at g t) {m : ℕ} (hm : m ≤ nj) :
   rw [mul_zero] at h3
   rw [h3, Complex.real_smul]; push_cast; ring
 
+/-- 方向缩小 `λ` 倍时，射流中的导数部分缩小 `λ` 倍。 -/
 lemma J_scale {lam : ℝ} (h0 : 0 ≤ lam) (h1 : lam ≤ 1) (hg : ∀ t, D2at g t) :
     J (fun s => g (lam * s)) 0 ≤ ‖g 0‖ + lam * J g 0 := by
   have h2 : J (fun s => g (lam * s)) 0 = ∑ m ∈ range (nj + 1), lam ^ m * (‖iteratedDeriv m g 0‖ / m.factorial) := by
@@ -193,6 +204,8 @@ lemma J_scale {lam : ℝ} (h0 : 0 ≤ lam) (h1 : lam ≤ 1) (hg : ∀ t, D2at g 
   have h4 := mul_nonneg h0 (norm_nonneg (g 0))
   linarith
 
+/-! ### 抽取因子 -/
+
 section alt
 variable {κ α : Type*} [DecidableEq α] {K : Finset κ} {s0 : ℝ → ℂ} {s : κ → ℝ → ℂ}
 
@@ -208,6 +221,8 @@ theorem J_alt_exp (h0 : ∀ t, D2at s0 t) (h : ∀ k ∈ K, ∀ t, D2at (s k) t)
   rwa [h2] at h1
 
 end alt
+
+/-! ### 积分号下求导 -/
 
 section int
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}

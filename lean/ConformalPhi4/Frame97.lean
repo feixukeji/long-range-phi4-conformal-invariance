@@ -1,4 +1,9 @@
-/- Affine probes for local extraction. See `frm_sc`. -/
+/-
+真正的光滑场上，引理 9.7(b) 所需的标架与标度条件：`λ = L^{-Δ}`，`δ = 45/L`。
+
+在第 `i` 层的块 `y`（中心 `c`）处，以 `ψ = L^{iΔ} φ(L^i ·)` 表示场：`e φ = ψ(c)/h`，`d_μ φ = ∂_μψ(c)/h`，
+`1` 是 `ψ ≡ h`，`x_μ` 是 `ψ(u) = h (u_μ - c_μ)`。余项由新块内沿直线的二阶 Taylor 展开控制。
+-/
 import ConformalPhi4.FieldCInst
 import ConformalPhi4.RieszU
 import ConformalPhi4.Lemma97
@@ -15,6 +20,9 @@ namespace FC
 
 open Tiling ConformalPhi4.Lattice
 
+/-! ### 导数的初等性质 -/
+
+/-- 凸集上一阶导数有界，则函数 Lipschitz。 -/
 lemma grad_lip {D : Set E3} (hD : Convex ℝ D) (φ : Sm) {c : ℝ} (h0 : 0 ≤ c)
     (h : ∀ x ∈ D, ∀ ν, |(pd ν φ : E3 → ℝ) x| ≤ c) {y z : E3} (hy : y ∈ D) (hz : z ∈ D) :
     |(φ : E3 → ℝ) y - (φ : E3 → ℝ) z| ≤ 3 * c * ‖y - z‖ := by
@@ -34,6 +42,7 @@ lemma grad_lip {D : Set E3} (hD : Convex ℝ D) (φ : Sm) {c : ℝ} (h0 : 0 ≤ 
   have := hD.norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℝ) (fun x _ => sm_diff φ x) h1 hz hy
   rwa [Real.norm_eq_abs] at this
 
+/-- 不超过二阶的导数的分类。 -/
 lemma pa_cases {α : Fin 3 → ℕ} (hα : α 0 + α 1 + α 2 ≤ 2) (φ : Sm) :
     pa α φ = φ ∨ (∃ ν, pa α φ = pd ν φ) ∨ ∃ μ ν, pa α φ = pd μ (pd ν φ) := by
   have h : pa α φ = ((pd 0 : Module.End ℝ Sm) ^ α 0) (((pd 1 : Module.End ℝ Sm) ^ α 1)
@@ -71,7 +80,7 @@ lemma le_C2_two {a : Fin 3 → ℤ} (φ : Sm) (μ ν : Fin 3) {y : E3} (hy : y �
 
 @[simp] lemma crdF_apply (ν : Fin 3) (c : ℝ) (y : E3) : (crdF ν c : E3 → ℝ) y = y ν - c := rfl
 
--- First-order Taylor polynomial.
+/-- 一阶 Taylor 多项式。 -/
 noncomputable def aff (G : Sm) (y : E3) : Sm :=
   (G : E3 → ℝ) y • cst 1 + ∑ ν, (pd ν G : E3 → ℝ) y • crdF ν (y ν)
 
@@ -81,6 +90,7 @@ lemma pd_aff (G : Sm) (y : E3) (μ : Fin 3) : pd μ (aff G y) = cst ((pd μ G : 
   simp only [map_smul, pd_crd]
   fin_cases μ <;> simp [Fin.sum_univ_three]
 
+/-- 减去一阶 Taylor 多项式后的余项。 -/
 lemma tay97 {G : Sm} {D : Set E3} (hD : Convex ℝ D) {y : E3} (hy : y ∈ D) (hr : ∀ u ∈ D, ‖u - y‖ ≤ 15) {m : ℝ}
     (hm : 0 ≤ m) (h : ∀ u ∈ D, ∀ μ ν, |(pd μ (pd ν G) : E3 → ℝ) u| ≤ m) {u : E3} (hu : u ∈ D) :
     |(G - aff G y : Sm).1 u| ≤ 2025 * m ∧ (∀ μ, |(pd μ (G - aff G y) : E3 → ℝ) u| ≤ 45 * m) ∧
@@ -107,9 +117,11 @@ lemma tay97 {G : Sm} {D : Set E3} (hD : Convex ℝ D) {y : E3} (hy : y ∈ D) (h
     linarith
   · rw [e1, map_sub, pd_cst, sub_zero]; exact h u hu μ ν
 
+/-! ### 标架 -/
+
 variable (P : CPar) (L : ℕ)
 
--- Inverse change of units on fields.
+/-- `lv` 的逆。 -/
 noncomputable def ulv (j : ℕ) : Sm →ₗ[ℝ] Sm := scl ((L : ℝ) ^ ((j : ℝ) * P.dφ))⁻¹ ((L : ℝ) ^ j)⁻¹
 
 lemma lv_ulv (hL : 0 < L) (j : ℕ) (ψ : Sm) : lv P L j (ulv P L j ψ) = ψ := by
@@ -118,10 +130,10 @@ lemma lv_ulv (hL : 0 < L) (j : ℕ) (ψ : Sm) : lv P L j (ulv P L j ψ) = ψ := 
   rw [lv_apply, ulv, scl_apply, smul_smul, inv_mul_cancel₀ (by positivity), one_smul, ← mul_assoc,
     mul_inv_cancel₀ (by positivity), one_mul]
 
--- Block center in units of its side length.
+/-- 块的中心（以块的边长为单位）。 -/
 def ctr (y : Blk) : E3 := fun k => (y.pos k : ℝ)
 
--- Taylor probes for smooth fields.
+/-- 光滑场上的标架。 -/
 noncomputable def frm (hL : Odd L) (y : Blk) : Frame (fld P L hL) y where
   one := ulv P L y.lev (cst P.h)
   ξ ν := ulv P L y.lev (P.h • crdF ν (y.pos ν))
@@ -158,6 +170,7 @@ noncomputable def frm (hL : Odd L) (y : Blk) : Frame (fld P L hL) y where
     change P.h⁻¹ * (P.h * _) = _
     rw [← mul_assoc, inv_mul_cancel₀ (hpos P).ne', one_mul]; rfl
 
+/-- 下一层的场控制这一层的场：`|∂^α ψ_i(u)| ≤ L^{-Δ-|α|} ‖ψ_{i+1}‖_{C²}`。 -/
 lemma lv_down (hL : 0 < L) (i : ℕ) (f : Sm) {a : Fin 3 → ℤ} {u : E3} (hu : (L : ℝ)⁻¹ • u ∈ cube a) :
     |(lv P L i f : E3 → ℝ) u| ≤ ((L : ℝ) ^ P.dφ)⁻¹ * C2 a (lv P L (i + 1) f) ∧
       (∀ ν, |(pd ν (lv P L i f) : E3 → ℝ) u| ≤ ((L : ℝ) ^ P.dφ)⁻¹ * (L : ℝ)⁻¹ * C2 a (lv P L (i + 1) f)) ∧
@@ -183,6 +196,7 @@ lemma lv_down (hL : 0 < L) (i : ℕ) (f : Sm) {a : Fin 3 → ℤ} {u : E3} (hu :
     rw [← le_inv_mul_iff₀ hc2, mul_inv, mul_inv, mul_assoc (((L : ℝ) ^ P.dφ)⁻¹), ← pow_two] at h1
     exact h1
 
+/-- **标度条件成立**，`λ = L^{-Δ}`，`δ = 45/L`。 -/
 theorem frm_sc (hL : Odd L) {y x : Blk} (hmid : ∀ k, y.pos k = L * (up (L := L) y).pos k)
     (hx : x ∈ kids L {up (L := L) y}) (hd : ∀ k, |x.pos k - y.pos k| ≤ 14) :
     (frm P L hL y).Sc {x} (up (L := L) y) ((L : ℝ) ^ P.dφ)⁻¹ (45 / L) := by
@@ -196,7 +210,7 @@ theorem frm_sc (hL : Odd L) {y x : Blk} (hmid : ∀ k, y.pos k = L * (up (L := L
   have hlev : x.lev = y.lev := by
     have := congrArg Blk.lev hxu; simpa [hl, up] using this
   have hpx : par L x.pos = l.pos := congrArg Blk.pos hxu
-
+  -- `D`：新块内、离中心不超过 15 的点
   set D : Set E3 := {u | (L : ℝ)⁻¹ • u ∈ cube l.pos} ∩ Metric.closedBall (ctr y) 15 with hD
   have hDc : Convex ℝ D := by
     refine Convex.inter ?_ (convex_closedBall _ _)

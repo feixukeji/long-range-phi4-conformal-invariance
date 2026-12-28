@@ -1,4 +1,10 @@
-/- Local polynomial extraction. See `J6_bd`. -/
+/-
+提取 `1`、`φ²`、`φ∂φ`、`φ⁴`（引理 9.7(b) 中 `p_X` 的构造）。
+
+`Frame y`：块 `y` 处的常数场 `1`、线性场 `x_μ`，以及在 `y` 的一点求值、求导的泛函 `e`、`d_μ`。
+给定偶的 `b` 与 `W`（`W(0) ≠ 0`），`pol = c₀ + c₂ e² + ∑ c_{2μ} e d_μ + c₄ e⁴` 由下列条件唯一确定：
+`b - pol · W` 对 `1`、`(1,1)`、`(1,x_μ)`、`(1,1,1,1)` 的导数在 `φ = 0` 为零。
+-/
 import ConformalPhi4.Taylor6
 
 open Finset MeasureTheory Filter Topology
@@ -13,7 +19,7 @@ open Tiling Step JetK JetN
 
 variable {𝔽 : Type*} [AddCommGroup 𝔽] [Module ℝ 𝔽] [MeasurableSpace 𝔽] {L : ℕ} {F : Fld 𝔽 L}
 
--- Constant and affine probes at a specified block.
+/-- 块 `y` 处的标架。 -/
 structure Frame (F : Fld 𝔽 L) (y : Blk) where
   one : 𝔽
   ξ : Fin 3 → 𝔽
@@ -30,10 +36,12 @@ structure Frame (F : Fld 𝔽 L) (y : Blk) where
 
 namespace Fld
 
--- Repeated directional derivative at zero.
+/-! ### 实的导数 -/
+
+/-- 零点处沿 `v` 的 `j` 阶导数（实值）。 -/
 noncomputable def Dr (j : ℕ) (a : 𝔽 → ℝ) (v : 𝔽) : ℝ := iteratedDeriv j (fun s : ℝ => a (s • v)) 0
 
--- Polarization of the second derivative.
+/-- 实值的极化。 -/
 noncomputable def Br (a : 𝔽 → ℝ) (u v : 𝔽) : ℝ := Dr 2 a (u + v) - Dr 2 a u - Dr 2 a v
 
 variable {X : Finset Blk} {a b W : 𝔽 → ℝ} {y : Blk}
@@ -66,6 +74,7 @@ lemma Dr_le (ha : F.Nice X a) {B : ℝ}
   have h := Dj_le ha hB hj hμ hv
   rwa [Dj_eq ha hj, Complex.norm_real, Real.norm_eq_abs] at h
 
+/-- `s^m g(s)` 在零点的导数。 -/
 lemma iter_pow_mul {g : ℝ → ℝ} {n : ℕ} (hg : ContDiffAt ℝ n g 0) (m : ℕ) :
     iteratedDeriv n (fun s : ℝ => s ^ m * g s) 0 =
       if m ≤ n then (n.choose m : ℝ) * m.factorial * iteratedDeriv (n - m) g 0 else 0 := by
@@ -79,6 +88,7 @@ lemma iter_pow_mul {g : ℝ → ℝ} {n : ℕ} (hg : ContDiffAt ℝ n g 0) (m : 
     have : i ≠ m := by have := mem_range.1 hi; omega
     rw [if_neg this, Nat.cast_zero, mul_zero, zero_mul]
 
+/-- 多项式 `c₀ + κ s² + c₄ s⁴` 乘 `g` 的导数。 -/
 lemma iter_poly {g : ℝ → ℝ} (hg : ContDiff ℝ nj g) (c₀ κ c₄ : ℝ) :
     iteratedDeriv 2 (fun s : ℝ => (c₀ + κ * s ^ 2 + c₄ * s ^ 4) * g s) 0 =
         c₀ * iteratedDeriv 2 g 0 + 2 * κ * g 0 ∧
@@ -112,24 +122,24 @@ namespace Frame
 
 variable {X : Finset Blk} {y : Blk} (Fr : Frame F y) (b W : 𝔽 → ℝ)
 
--- Constant Taylor coefficient.
+/-- 常数项的系数。 -/
 noncomputable def c₀ (b W : 𝔽 → ℝ) : ℝ := b 0 / W 0
 
--- Coefficient of the square of the field.
+/-- `φ²` 的系数。 -/
 noncomputable def c₂ : ℝ := (Dr 2 b Fr.one - c₀ b W * Dr 2 W Fr.one) / (2 * W 0)
 
--- Mixed field and gradient coefficient.
+/-- `φ ∂_μ φ` 的系数。 -/
 noncomputable def cx (ν : Fin 3) : ℝ := (Br b Fr.one (Fr.ξ ν) - c₀ b W * Br W Fr.one (Fr.ξ ν)) / (2 * W 0)
 
--- Quartic Taylor coefficient.
+/-- `φ⁴` 的系数。 -/
 noncomputable def c₄ : ℝ :=
   (Dr 4 b Fr.one - c₀ b W * Dr 4 W Fr.one - 12 * Fr.c₂ b W * Dr 2 W Fr.one) / (24 * W 0)
 
--- Polynomial to be subtracted from the mark.
+/-- 提出的多项式 `p_X(φ)`。 -/
 noncomputable def pol (φ : 𝔽) : ℝ :=
   c₀ b W + (Fr.c₂ b W * Fr.e φ ^ 2 + ∑ ν, Fr.cx b W ν * (Fr.e φ * Fr.d ν φ)) + Fr.c₄ b W * Fr.e φ ^ 4
 
--- Activity after subtraction of the weighted polynomial.
+/-- 减去 `p_X W` 之后的活动度。 -/
 noncomputable def J6 (φ : 𝔽) : ℝ := b φ - Fr.pol b W φ * W φ
 
 variable {Fr b W}
@@ -185,6 +195,7 @@ lemma J6_even (hb : ∀ φ, b (-φ) = b φ) (hW : ∀ φ, W (-φ) = W φ) (φ : 
     Fr.J6 b W (-φ) = Fr.J6 b W φ := by
   rw [J6, J6, hb, hW, pol_even]
 
+/-- 减去 `p W` 之后沿 `v` 的二、四阶导数。 -/
 lemma Dr_J6 (hb : F.Nice X b) (hW : F.Nice X W) (v : 𝔽) :
     Dr 2 (Fr.J6 b W) v = Dr 2 b v - (c₀ b W * Dr 2 W v +
         2 * (Fr.c₂ b W * Fr.e v ^ 2 + ∑ ν, Fr.cx b W ν * (Fr.e v * Fr.d ν v)) * W 0) ∧
@@ -215,6 +226,7 @@ lemma Dr_J6 (hb : F.Nice X b) (hW : F.Nice X W) (v : 𝔽) :
   · rw [Dr, sub 2 (by norm_num [nj]), p2, zero_smul]; rfl
   · rw [Dr, sub 4 (by norm_num [nj]), p4, zero_smul]; rfl
 
+/-- **规范条件。** -/
 theorem J6_nrm (hy : y ∈ X) (hb : F.Nice X b) (hW : F.Nice X W) (h0 : W 0 ≠ 0) :
     Nrm0 (Fr.J6 b W) Fr.one Fr.ξ := by
   have hJ := nice_J6 (Fr := Fr) hy hb hW
@@ -250,6 +262,7 @@ theorem J6_nrm (hy : y ∈ X) (hb : F.Nice X b) (hW : F.Nice X W) (h0 : W 0 ≠ 
       rw [(Dr_J6 hb hW _).2, q1, Fr.e_one]; linarith
     rw [Dj_eq hJ (by norm_num [nj]), h1, Complex.ofReal_zero]
 
+/-- 系数是 `b` 的线性泛函。 -/
 theorem coef_lin {b' : 𝔽 → ℝ} (hb : F.Nice X b) (hb' : F.Nice X b') (t : ℝ) :
     c₀ (fun φ => t * b φ + b' φ) W = t * c₀ b W + c₀ b' W ∧
       Fr.c₂ (fun φ => t * b φ + b' φ) W = t * Fr.c₂ b W + Fr.c₂ b' W ∧
@@ -270,6 +283,9 @@ theorem coef_lin {b' : 𝔽 → ℝ} (hb : F.Nice X b) (hb' : F.Nice X b') (t : 
   · simp only [cx, e0, Br, hD n2]; ring
   · simp only [c₄, e0, e2, hD n4]; ring
 
+/-! ### 界 -/
+
+/-- 系数的界。 -/
 theorem coef_bd (hb : F.Nice X b) (hW : F.Nice X W) {B : ℝ} (hB : 0 ≤ B)
     (hbB : ∀ f, (∀ x ∈ X, F.p x f ≤ 1) → J (fun s : ℝ => ((b (s • f) : ℝ) : ℂ)) 0 ≤ B)
     (hWB : ∀ f, (∀ x ∈ X, F.p x f ≤ 1) → J (fun s : ℝ => ((W (s • f) : ℝ) : ℂ)) 0 ≤ 2 ^ 8)
@@ -332,6 +348,7 @@ theorem coef_bd (hb : F.Nice X b) (hW : F.Nice X W) {B : ℝ} (hB : 0 ≤ B)
     calc _ ≤ (24 * B + 2 ^ 8 * B * 6144 + 12 * (2 ^ 25 * B) * 512) * (|(24 : ℝ)⁻¹| * 2 ^ 8) := by gcongr
       _ ≤ _ := by norm_num; nlinarith
 
+/-- 线性泛函沿直线的射流。 -/
 lemma J_lin {ℓ : 𝔽 →ₗ[ℝ] ℝ} (hl : ∀ φ, |ℓ φ| ≤ F.p y φ) {φ f : 𝔽} (hf : F.p y f ≤ 1) :
     J (fun s : ℝ => ((ℓ (φ + s • f) : ℝ) : ℂ)) 0 ≤ 4 * (1 + F.p y φ) := by
   have h0 : 0 ≤ F.p y φ := apply_nonneg _ _
@@ -347,6 +364,7 @@ lemma J_lin {ℓ : 𝔽 →ₗ[ℝ] ℝ} (hl : ∀ φ, |ℓ φ| ≤ F.p y φ) {�
   rw [h2]
   exact h1.trans (by linarith)
 
+/-- **`b - p W` 的界。** -/
 theorem J6_bd (hy : y ∈ X) (hb : F.Nice X b) (hW : F.Nice X W) {B : ℝ} (hB : 0 ≤ B) {q : 𝔽 → ℝ}
     (hq : ∀ φ, 1 ≤ q φ) (hq0 : q 0 = 1)
     (hbB : ∀ φ f, (∀ x ∈ X, F.p x f ≤ 1) → J (fun s : ℝ => ((b (φ + s • f) : ℝ) : ℂ)) 0 ≤ B * q φ)
@@ -378,7 +396,7 @@ theorem J6_bd (hy : y ∈ X) (hb : F.Nice X b) (hW : F.Nice X W) {B : ℝ} (hB :
     intro a a' ha ha' A A' h2 h3
     simp only [Complex.ofReal_add]
     exact (J_add_le (ha.d2 φ f 0) (ha'.d2 φ f 0)).trans (add_le_add h2 h3)
-  have cm : ∀ {a : 𝔽 → ℝ}, F.Nice X a → ∀ {c C A : ℝ}, |c| ≤ C →
+  have cm : ∀ {a : 𝔽 → ℝ}, F.Nice X a → ∀ {c C A : ℝ}, |c| ≤ C → 
       J (fun s : ℝ => ((a (φ + s • f) : ℝ) : ℂ)) 0 ≤ A → J (fun s : ℝ => ((c * a (φ + s • f) : ℝ) : ℂ)) 0 ≤ C * A := by
     intro a ha c C A hc h2
     simp only [Complex.ofReal_mul]

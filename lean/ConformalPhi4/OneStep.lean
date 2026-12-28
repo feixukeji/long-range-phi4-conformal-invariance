@@ -1,4 +1,9 @@
-/- The one-step recursion for the couplings and the activity. -/
+/-
+附录 B 的 B12 的一步映射 `u = (g, μ, w, R) ↦ (g', μ', w', R')`，协方差 `(Γ, C, C⁺)` 任意。
+
+`E : FSp F` 是场空间；第 `0` 层的块是 `L⁻¹` 单位的块，第 `1` 层的块是单位块，`φ` 是第 `1` 层的场，
+第 `0` 层的取值就是 `φ_{L⁻¹}`。这里只有定义，逐条对应核实报告的 A11 与 B12。
+-/
 import ConformalPhi4.PairQ
 import ConformalPhi4.PairStep
 
@@ -17,12 +22,12 @@ section
 
 variable {𝔽 : Type*} [AddCommGroup 𝔽] [Module ℝ 𝔽] [MeasurableSpace 𝔽] {L : ℕ}
 
--- Wick covariances before and after the step.
+/-- 本步与下一步的 Wick 协方差。 -/
 structure Cov where
   C : E3 → ℝ
   Cp : E3 → ℝ
 
--- Coordinates entering the renormalization map.
+/-- 流的坐标 `u = (g, μ, w, R)`。 -/
 structure Ust (𝔽 : Type*) where
   g : ℝ
   μ : ℝ
@@ -31,10 +36,10 @@ structure Ust (𝔽 : Type*) where
   w3 : E3 → ℝ
   R : Finset Blk → 𝔽 → ℝ
 
--- Centroid of a polymer.
+/-- 块集的质心。 -/
 noncomputable def bar (X : Finset Blk) (ν : Fin 3) : ℝ := (∑ x ∈ X, (x.pos ν : ℝ)) / X.card
 
--- Constant and centered linear directions for local extraction.
+/-- 常数场与小集上的坐标场（以 `h` 为单位，范数 `≤ 1/2`，即 `h ≥ 16`）。 -/
 structure Crd {F : Fld 𝔽 L} (E : FSp F) where
   one : 𝔽
   xc : Finset Blk → Fin 3 → 𝔽
@@ -47,17 +52,17 @@ namespace FSp
 
 variable {F : Fld 𝔽 L} (E : FSp F) (T : Crd E)
 
--- Difference of powers of the scaled and next covariances.
+/-- `C_L^p - (C⁺)^p`，`C_L(x) = L^{2[φ]} C(L x)`。 -/
 noncomputable def vp (D : Cov) (p : ℕ) (x : E3) : ℝ :=
   ((L : ℝ) ^ (2 * E.dφ) * D.C ((L : ℝ) • x)) ^ p - D.Cp x ^ p
 
--- Variance for the averaged potential.
+/-- `(C⁺)_{L⁻¹}(0)`：`Ṽ` 的 Wick 常数。 -/
 noncomputable def ct (D : Cov) : ℝ := (L : ℝ) ^ (-(2 * E.dφ)) * D.Cp 0
 
--- Rescaled quartic coupling.
+/-- `g_L = L^ε g`，`ε = 3 - 4[φ]`。 -/
 noncomputable def gL (U : Ust 𝔽) : ℝ := (L : ℝ) ^ (3 - 4 * E.dφ) * U.g
 
--- Averaged remainder on the original polymer.
+/-- `R^♯(X, φ) = ∫ dμ_Γ(ζ) R(X, ζ + φ)`。 -/
 noncomputable def Rsh {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω) (ζ : Ω → 𝔽) (U : Ust 𝔽) (X : Finset Blk)
     (φ : 𝔽) : ℝ := ∫ ω, U.R X (ζ ω + φ) ∂P
 
@@ -65,37 +70,32 @@ section alpha
 
 variable {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω) (ζ : Ω → 𝔽) (U : Ust 𝔽) (D : Cov) (X : Finset Blk)
 
--- Directional derivative of the averaged remainder at zero.
+/-- `D^m R^♯(X, 0; f, …, f)`。 -/
 noncomputable def rj (f : 𝔽) (m : ℕ) : ℝ := (iteratedDeriv m (Fld.ln (Rsh P ζ U X) 0 f) 0).re
 
--- Value of the averaged potential at zero.
+/-- `Ṽ(X, 0)`、`V₂`、`V₄`。 -/
 noncomputable def V0 : ℝ := X.card * (3 * U.g * E.ct D ^ 2 - U.μ * E.ct D)
--- Second derivative in the constant direction.
 noncomputable def V2 : ℝ := 2 * X.card * (U.μ - 6 * U.g * E.ct D)
--- Fourth derivative in the constant direction.
 noncomputable def V4 : ℝ := 24 * X.card * U.g
 
 variable {E}
 
--- Constant extraction coefficient.
 noncomputable def al0 : ℝ := Real.exp (E.V0 U D X) * (X.card : ℝ)⁻¹ * rj P ζ U X T.one 0
 
--- Quadratic extraction coefficient.
 noncomputable def al2 : ℝ := Real.exp (E.V0 U D X) * (X.card : ℝ)⁻¹ * (1 / 2) *
   (rj P ζ U X T.one 2 + rj P ζ U X T.one 0 * E.V2 U D X)
 
--- Quartic extraction coefficient.
 noncomputable def al4 : ℝ := Real.exp (E.V0 U D X) * (X.card : ℝ)⁻¹ * (1 / 24) *
   (rj P ζ U X T.one 4 + 6 * rj P ζ U X T.one 2 * E.V2 U D X + rj P ζ U X T.one 0 * V4 U X +
     3 * rj P ζ U X T.one 0 * E.V2 U D X ^ 2)
 
--- Mixed derivative tested with the centered coordinate.
+/-- `D²R^♯(X, 0; 1, x_ν - x̄_ν)`，用极化写成沿直线的导数。 -/
 noncomputable def al1 (ν : Fin 3) : ℝ := Real.exp (E.V0 U D X) * (X.card : ℝ)⁻¹ * (1 / 2) *
   (rj P ζ U X (T.one + T.xc X ν) 2 - rj P ζ U X T.one 2 - rj P ζ U X (T.xc X ν) 2)
 
 end alpha
 
--- Small polymers with a specified coarse cover.
+/-- `L`-闭包等于 `W` 的小集。 -/
 noncomputable def clos (L : ℕ) (W : Finset Blk) : Finset (Finset Blk) :=
   (kids L W).powerset.filter fun X => IsPoly L 0 X ∧ X.card ≤ 8 ∧ X.image (up (L := L)) = W
 
@@ -105,17 +105,17 @@ variable {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω) (ζ : Ω → 𝔽) (
 
 variable {E}
 
--- Coefficients of the local subtraction from the remainder.
+/-- `F_R(W, ·)` 的系数（`φ⁴, φ², φ ∂_ν φ, 1`）。 -/
 noncomputable def aR (W : Finset Blk) (x : Blk) (i : Fin 6) : ℝ :=
   ∑ X ∈ (clos L W).filter (fun X => x ∈ X),
     ![al4 T P ζ U D X, al2 T P ζ U D X, al1 T P ζ U D X 0, al1 T P ζ U D X 1, al1 T P ζ U D X 2, al0 T P ζ U D X] i
 
 variable (E)
 
--- Integral of a covariance difference over a section of a pair domain.
+/-- `∫_{y : (x, y) ∈ W̃} v^{(p)}(x - y) dy`。 -/
 noncomputable def csec (p : ℕ) (W : Finset Blk) (x : E3) : ℝ := ∫ y in {y | (x, y) ∈ tX W}, E.vp D p (x - y)
 
--- Coefficients from the second-order Wick contractions.
+/-- `F_Q(W, ·)` 的系数：`g_L² {36 c₂ :φ⁴: + 48 c₃ :φ²: + 12 c₄}`，`:·:` 相对 `C⁺`。 -/
 noncomputable def aQ (W : Finset Blk) (x : E3) : Fin 6 → ℝ :=
   ![36 * E.gL U ^ 2 * E.csec D 2 W x,
     48 * E.gL U ^ 2 * E.csec D 3 W x - 6 * D.Cp 0 * (36 * E.gL U ^ 2 * E.csec D 2 W x), 0, 0, 0,
@@ -124,50 +124,49 @@ noncomputable def aQ (W : Finset Blk) (x : E3) : Fin 6 → ℝ :=
 
 variable {E}
 
--- Scalar part of the local subtraction.
+/-- `F₀(W, l)`：`F(W, l)` 写成 `C⁺`-Wick 幂之后的常数项。 -/
 noncomputable def F0 (W : Finset Blk) (l : Blk) : ℝ :=
   12 * E.gL U ^ 2 * (∫ x in cb l, E.csec D 4 W x) +
     ∑ X ∈ clos L W, ∑ _x ∈ X.filter (fun x => up (L := L) x = l),
       (al0 T P ζ U D X + E.ct D * al2 T P ζ U D X + 3 * E.ct D ^ 2 * al4 T P ζ U D X)
 
--- Total vacuum coefficient on a coarse block.
+/-- `V_{F₀}(l)`，`l` 是第 `1` 层的块。 -/
 noncomputable def E0 (l : Blk) : ℝ := if l.lev = 1 then ∑ W ∈ sm L l, F0 T P ζ U D W l else 0
 
--- Sum of local terms removed in extraction.
+/-- 抽取函数 `F(W, l) = F_Q + F_R = F₀ + F₁`，`l` 是第 `1` 层的块。 -/
 noncomputable def Fx (W : Finset Blk) (l : Blk) (φ : 𝔽) : ℝ :=
   if l.lev = 1 then E.Fl l (E.aQ U D W) (aR T P ζ U D W) φ else 0
 
 variable (E)
 
--- Input activity with quadratic part and remainder.
+/-- `K = Q(·; C, w, g) e^{-V} + R`。 -/
 noncomputable def Kf (X : Finset Blk) (φ : 𝔽) : ℝ :=
   E.QV 0 X ⟨D.C, U.w1, U.w2, U.w3⟩ U.g U.μ φ + U.R X φ
 
 variable {E}
 
--- Full activity after integrating and extracting.
+/-- `K' = ℰ(S(K), F₀, F₁)`；`nextK` 的抽取函数是 `F = F₀ + F₁`，再除以 `∏ e^{V_{F₀}}`。 -/
 noncomputable def Kn : Finset Blk → 𝔽 → ℝ :=
   nextK L P ζ (fun x => E.loc x (cV U.g U.μ (D.C 0))) (fun x => E.loc x (cV U.g U.μ (E.ct D)))
     (Fx T P ζ U D) (E0 T P ζ U D) (E.Kf U D)
 
--- Reference unit cube at the origin.
+/-- 原点处的单位块。 -/
 def Δ₀ : Blk := ⟨0, 0⟩
 
--- Sum of quartic coefficients including rescaling.
+/-- `α₄`、`α₂`。 -/
 noncomputable def A4 : ℝ := (L : ℝ) ^ (3 - 4 * E.dφ) * ∑ X ∈ sm L Δ₀, al4 T P ζ U D X
--- Sum of quadratic coefficients including rescaling.
 noncomputable def A2 : ℝ := (L : ℝ) ^ (3 - 2 * E.dφ) * ∑ X ∈ sm L Δ₀, al2 T P ζ U D X
 
--- Updated quartic coordinate.
+/-- `g' = L^ε g - L^{2ε} a g² - α₄`，`a = 36 ∫ v^{(2)}`。 -/
 noncomputable def gn : ℝ := E.gL U - 36 * (∫ x, E.vp D 2 x) * E.gL U ^ 2 - A4 T P ζ U D
 
--- Updated mass coordinate.
+/-- `μ' = L^{(3+ε)/2} μ - L^{2ε} b g² - α₂ - 6 C⁺(0) α₄`，`b = 48 ∫ v^{(3)}`。 -/
 noncomputable def μn : ℝ := (L : ℝ) ^ (3 - 2 * E.dφ) * U.μ - 48 * (∫ x, E.vp D 3 x) * E.gL U ^ 2 -
   A2 T P ζ U D - 6 * D.Cp 0 * A4 T P ζ U D
 
 variable (E)
 
--- Kernel recursion combining dilation and the new increment.
+/-- `w' = v + w_L`，与 `C⁺` 合写。 -/
 noncomputable def cwn : CW where
   C := D.Cp
   w1 := fun x => E.vp D 1 x + (L : ℝ) ^ (2 * E.dφ) * U.w1 ((L : ℝ) • x)
@@ -176,7 +175,7 @@ noncomputable def cwn : CW where
 
 variable {E}
 
--- Updated remainder after removing the new quadratic part.
+/-- `R' = K' - Q(·; C⁺, w', g') e^{-V'}`。 -/
 noncomputable def Rn (Z : Finset Blk) (φ : 𝔽) : ℝ :=
   Kn T P ζ U D Z φ - E.QV 1 Z (E.cwn U D) (gn T P ζ U D) (μn T P ζ U D) φ
 

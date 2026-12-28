@@ -1,4 +1,11 @@
-/- Connected components and polymer sums. See `pinned_linear_le`. -/
+/-
+引理 9.1(b)：连通族之和的界。
+
+设权 `w ≥ 0`、大小 `n`、对称关系 `r` 满足 `∑_{E' ~ E} w(E') e^{n(E')} ≤ τ n(E)`，`0 ≤ τ ≤ 1`。则对固定的 `X`，
+`∑ ∏_{E ∈ 𝒞} w(E) ≤ e^{τ n(X)}`，求和取遍使 `{X} ∪ 𝒞` 连通的有限集 `𝒞`。
+
+证明不用生成树：把 `𝒞` 分成连通分支，每个分支与 `X` 接触，对 `S` 的元素个数归纳。
+-/
 import ConformalPhi4.Cluster
 import Mathlib.Analysis.Complex.Exponential
 
@@ -23,10 +30,11 @@ lemma sum_le_of_injOn {β γ : Type*} {s : Finset β} {t : Finset γ} {f : β �
     _ = ∑ y ∈ s.image e, g y := (sum_image hinj).symm
     _ ≤ _ := sum_le_sum_of_subset_of_nonneg (image_subset_iff.2 he) fun y hy _ => hg y hy
 
--- Families that become connected on adding the distinguished root.
+/-- 使 `{X} ∪ 𝒞` 连通的 `𝒞 ⊆ S` 的权之和。 -/
 noncomputable def pinned (r : α → α → Prop) (w : α → ℝ) (S : Finset α) (X : α) : ℝ :=
   ∑ 𝒞 ∈ S.powerset.filter (fun 𝒞 => Conn r (insert X 𝒞)), ∏ E ∈ 𝒞, w E
 
+/-- `{X} ∪ 𝒞` 连通时，`𝒞` 的每个连通分支都与 `X` 接触。 -/
 lemma exists_touch (hs : ∀ x y, r x y → r y x) {𝒞 : Finset α} {X : α} (hX : X ∉ 𝒞)
     (hc : Conn r (insert X 𝒞)) {a : α} (ha : a ∈ 𝒞) : ∃ b ∈ comp r 𝒞 a, r X b := by
   by_contra hno
@@ -41,6 +49,7 @@ lemma exists_touch (hs : ∀ x y, r x y → r y x) {𝒞 : Finset α} {X : α} (
   have : X ∈ comp r 𝒞 a := h ▸ mem_insert_self _ _
   exact hX (comp_subset _ _ this)
 
+/-- **引理 9.1(b)**（`X ∉ S`；`S` 任意有限）。 -/
 theorem pinned_le (hs : ∀ x y, r x y → r y x) {w n : α → ℝ} (hw : ∀ E, 0 ≤ w E)
     (hn : ∀ E, 0 ≤ n E) {τ : ℝ} (hτ1 : τ ≤ 1) (S : Finset α)
     (hsum : ∀ E, ∑ E' ∈ S.filter (r E), w E' * Real.exp (n E') ≤ τ * n E) (X : α) (hX : X ∉ S) :
@@ -51,7 +60,7 @@ theorem pinned_le (hs : ∀ x y, r x y → r y x) {w n : α → ℝ} (hw : ∀ E
     set Φ : Finset α → ℝ := fun 𝒜 => ∏ E ∈ 𝒜, w E with hΦ
     have hΦ0 : ∀ 𝒜, 0 ≤ Φ 𝒜 := fun 𝒜 => prod_nonneg fun E _ => hw E
     set Q := (S.powerset.filter (Conn r)).filter (fun 𝒜 => ∃ b ∈ 𝒜, r X b) with hQ
-
+    -- 第一步：分成与 `X` 接触的连通分支
     have h1 : pinned r w S X ≤ ∑ 𝒦 ∈ Q.powerset, ∏ 𝒜 ∈ 𝒦, Φ 𝒜 := by
       rw [pinned]
       refine sum_le_of_injOn (fun 𝒞 => 𝒞.image (comp r 𝒞)) ?_ ?_ ?_ ?_
@@ -95,12 +104,12 @@ theorem pinned_le (hs : ∀ x y, r x y → r y x) {w n : α → ℝ} (hw : ∀ E
         constructor
         · exact fun hx => ⟨_, ⟨x, hx, rfl⟩, mem_comp_self hx⟩
         · rintro ⟨_, ⟨a, _, rfl⟩, hx⟩; exact comp_subset _ _ hx
-
+    -- 第二步：`∑_{𝒦 ⊆ Q} ∏ = ∏ (1 + Φ) ≤ exp ∑ Φ`
     have h2 : ∑ 𝒦 ∈ Q.powerset, ∏ 𝒜 ∈ 𝒦, Φ 𝒜 ≤ Real.exp (∑ 𝒜 ∈ Q, Φ 𝒜) := by
       rw [← prod_one_add, Real.exp_sum]
       refine prod_le_prod (fun 𝒜 _ => by linarith [hΦ0 𝒜]) fun 𝒜 _ => ?_
       linarith [Real.add_one_le_exp (Φ 𝒜)]
-
+    -- 第三步：每个 `𝒜 ∈ Q` 含一个与 `X` 接触的 `E'`
     have h3 : ∑ 𝒜 ∈ Q, Φ 𝒜 ≤ ∑ E' ∈ S.filter (r X), w E' * pinned r w (S.erase E') E' := by
       have h4 : ∀ E' ∈ S.filter (r X), w E' * pinned r w (S.erase E') E' =
           ∑ 𝒜 ∈ (S.powerset.filter (Conn r)).filter (fun 𝒜 => E' ∈ 𝒜), Φ 𝒜 := by
@@ -140,7 +149,7 @@ theorem pinned_le (hs : ∀ x y, r x y → r y x) {w n : α → ℝ} (hw : ∀ E
             refine sum_comm' fun 𝒜 E' => ?_
             simp only [mem_filter]
             tauto
-
+    -- 第四步：归纳假设
     have h5 : ∑ E' ∈ S.filter (r X), w E' * pinned r w (S.erase E') E' ≤ τ * n X := by
       refine le_trans (sum_le_sum fun E' hE' => ?_) (hsum X)
       have hE'S := (mem_filter.1 hE').1
@@ -152,6 +161,7 @@ theorem pinned_le (hs : ∀ x y, r x y → r y x) {w n : α → ℝ} (hw : ∀ E
       nlinarith [hn E']
     exact h1.trans (h2.trans (Real.exp_le_exp.2 (h3.trans h5)))
 
+/-- 非负权的乘积展开中，对 `t` 的一次项不超过整体。 -/
 lemma linear_le_prod {w v : α → ℝ} (hw : ∀ E, 0 ≤ w E) (hv : ∀ E, 0 ≤ v E) {t : ℝ} (ht : 0 ≤ t)
     (𝒞 : Finset α) : (∏ E ∈ 𝒞, w E) + t * ∑ E ∈ 𝒞, v E * ∏ E' ∈ 𝒞.erase E, w E' ≤
       ∏ E ∈ 𝒞, (w E + t * v E) := by
@@ -173,6 +183,8 @@ lemma linear_le_prod {w v : α → ℝ} (hw : ∀ E, 0 ≤ w E) (hv : ∀ E, 0 �
     have h4 := mul_le_mul_of_nonneg_left ih (add_nonneg (hw c) (mul_nonneg ht (hv c)))
     nlinarith [mul_nonneg (mul_nonneg ht (hv c)) (mul_nonneg ht h3)]
 
+/-- 引理 9.5(a) 用到的“钉住第二个插入”的树求和：`𝒞` 中恰有一个元素带权 `v`，其余带权 `w`。
+若 `w + t v`（`t > 0`）满足引理 9.1(b) 的条件，则和 `≤ t⁻¹ e^{τ n(X)}`。 -/
 theorem pinned_linear_le (hs : ∀ x y, r x y → r y x) {w v n : α → ℝ} (hw : ∀ E, 0 ≤ w E)
     (hv : ∀ E, 0 ≤ v E) (hn : ∀ E, 0 ≤ n E) {τ t : ℝ} (hτ1 : τ ≤ 1) (ht : 0 < t) (S : Finset α)
     (hsum : ∀ E, ∑ E' ∈ S.filter (r E), (w E' + t * v E') * Real.exp (n E') ≤ τ * n E) (X : α)

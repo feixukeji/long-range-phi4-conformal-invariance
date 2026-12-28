@@ -1,4 +1,10 @@
-/- Scalar inequalities for the induction. See `kb_sum`. -/
+/-
+引理 15.6，数值部分：体的临界流的活动度对任意大的基 `𝖬` 有
+`sup_Δ ∑_{X ∋ Δ} 𝖬^{|X|} ‖K_k(X)‖ ≤ a`，`a` 小。
+
+`kb i X` 是第 `i` 步活动度的界：`|X| ≤ 8` 时用 [2] 的界 `κ₀`（附录 B 的 B5、B12），`|X| ≥ 9` 时由递推
+`Step.kNew` 得到。取闭包使块数减少，`|X| ≥ 9` 的项有因子 `B⁹/𝖬`，`B = e⁴ C`。
+-/
 import ConformalPhi4.Bulk
 
 open Finset
@@ -16,10 +22,10 @@ section
 
 variable {L : ℕ}
 
--- Connected polymer in the indicated layer.
+/-- 第 `i` 层的聚合物。 -/
 def IsPoly (L i : ℕ) (Z : Finset Blk) : Prop := Conn (Tch L) Z ∧ ∀ l ∈ Z, l.lev = i
 
--- Majorant of the bulk activity after reblocking.
+/-- 体的活动度的数值界。 -/
 noncomputable def kb (L : ℕ) (κ₀ C p ρ : ℝ) : ℕ → Finset Blk → ℝ
   | 0, _ => 0
   | i + 1, Z => if IsPoly L (i + 1) Z then
@@ -50,6 +56,7 @@ lemma kb_zero {i : ℕ} {Z : Finset Blk} (h : ¬ IsPoly L i Z) : kb L κ₀ C p 
   | zero => rfl
   | succ i => rw [kb, if_neg h]
 
+/-- 不同区域算出的几何在 `Z` 上一致。 -/
 lemma agree_nb (hodd : Odd L) {i : ℕ} {Z A A' : Finset Blk} (hA : ∀ l ∈ A, l.lev = i + 1)
     (hA' : ∀ l ∈ A', l.lev = i + 1) (hZ : Z ⊆ A) (hZ' : Z ⊆ A') :
     AgreeG (up (L := L)) (up (L := L)) (kids L A) (kids L A') (SmA L A) (SmA L A') Z where
@@ -74,6 +81,7 @@ lemma kNew_nb (hodd : Odd L) {i : ℕ} {Z A : Finset Blk} (hA : ∀ l ∈ A, l.l
   · rw [image_kids hodd hn, image_kids hodd hA]
     exact ⟨fun _ => hZ hl, fun _ => self_nb Z hl⟩
 
+/-- 单个活动度取闭包后的权。 -/
 lemma weight_bulk (hodd : Odd L) (hL : 180 ≤ L) {M : ℝ} (hC : 1 ≤ C)
     (hM : (Real.exp 4 * C) ^ 9 ≤ M) {i : ℕ} {X : Finset Blk} (hX : IsPoly L i X)
     (h9 : 9 ≤ X.card) :
@@ -102,7 +110,7 @@ lemma weight_bulk (hodd : Odd L) (hL : 180 ≤ L) {M : ℝ} (hC : 1 ≤ C)
           _ = _ := mul_comm _ _
     _ = _ := by rw [hd, pow_add, pow_succ]; ring
 
--- Size restrictions for the enhanced polymer weight.
+/-- 小性条件。 -/
 structure Small156 (L : ℕ) (κ₀ C p ρ M a : ℝ) : Prop where
   κ_nonneg : 0 ≤ κ₀
   C_ge : 1 ≤ C
@@ -120,6 +128,7 @@ lemma one_le_Dg : (1 : ℝ) ≤ Dg L := by
   have : 1 ≤ Dg L := le_trans (Nat.one_le_two_pow) (Nat.le_add_left _ _)
   exact Nat.one_le_cast.2 this
 
+/-- 按像点求和不超过按原像点求和。 -/
 lemma sum_image_le (S : Finset Blk) (q : Blk → Blk) {g : Finset Blk → ℝ} (hg : ∀ X, 0 ≤ g X)
     (x : Blk) :
     ∑ X ∈ (polys S).filter (fun X => x ∈ X.image q), g X ≤
@@ -140,6 +149,7 @@ lemma sum_image_le (S : Finset Blk) (q : Blk → Blk) {g : Finset Blk → ℝ} (
 
 attribute [local irreducible] Dg
 
+/-- **引理 15.6，数值部分。** -/
 theorem kb_sum (hodd : Odd L) (hL : 180 ≤ L) {M a : ℝ} (hs : Small156 L κ₀ C p ρ M a) :
     ∀ (i : ℕ) (A : Finset Blk), (∀ l ∈ A, l.lev = i) → ∀ x : Blk,
       ∑ Z ∈ A.powerset.filter (fun Z => x ∈ Z), M ^ Z.card * kb L κ₀ C p ρ i Z ≤ a := by
@@ -154,7 +164,7 @@ theorem kb_sum (hodd : Odd L) (hL : 180 ≤ L) {M a : ℝ} (hs : Small156 L κ�
   have hEx : 0 ≤ Ex (Dg L) C p ρ M := by
     unfold Ex; have := hs.p_nonneg; have := hs.ρ_nonneg; positivity
   have hkn := kb_nonneg (L := L) hs.κ_nonneg hC0 hs.p_nonneg hs.ρ_nonneg
-
+  -- 小聚合物的个数
   have hcount : ∀ (i : ℕ) (S : Finset (Finset Blk)) (x : Blk),
       ((S.filter fun W => (IsPoly L i W ∧ W.card ≤ 8) ∧ x ∈ W).card : ℝ) ≤ Dg L := by
     intro i S x
@@ -173,7 +183,7 @@ theorem kb_sum (hodd : Odd L) (hL : 180 ≤ L) {M a : ℝ} (hs : Small156 L κ�
     set k := kb L κ₀ C p ρ i with hk
     have hkl : ∀ y ∈ kids L A, y.lev = i := fun y hy => by
       have := hA _ ((mem_kids hodd hA).1 hy); simpa [up] using this
-
+    -- 旧活动度经取闭包后的和
     have hMx : ∀ x, Mx (up (L := L)) (kids L A) ∅ C (fun _ => M) k x ≤
         Dg L * (Dg L * ((Real.exp 4 * M) ^ 8 * C ^ 8 * κ₀)) + 1 / 4 * a := by
       intro x
@@ -248,7 +258,7 @@ theorem kb_sum (hodd : Odd L) (hL : 180 ≤ L) {M a : ℝ} (hs : Small156 L κ�
             rw [← mul_assoc, mul_div_assoc']
             refine mul_le_mul_of_nonneg_right ?_ hs.a_nonneg
             rw [div_le_iff₀ hM0]; linarith [hs.M_ge]
-
+    -- 一步的数值界
     have hsum : Dg L * M ^ 8 * κ₀ ≤ 3 / 4 * a ∧
         Dg L * (Dg L * ((Real.exp 4 * M) ^ 8 * C ^ 8 * κ₀)) + 1 / 4 * a + Ex (Dg L) C p ρ M ≤
           a - Dg L * M ^ 8 * κ₀ := by

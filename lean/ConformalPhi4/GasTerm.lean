@@ -1,4 +1,6 @@
-/- The polymer partition function. See `sum_conn_le`. -/
+/-
+`ln Ξ_Λ = ∑_Y j_Y` 的每一项：支在连通的 `Y` 上，射流的界，钉住求和。
+-/
 import ConformalPhi4.GasLog
 import ConformalPhi4.ActBound
 
@@ -17,13 +19,15 @@ section
 
 variable {ι : Type*} {T : ι → ι → Prop} {Λ : Finset ι} {D : ℕ} {ζ : Finset ι → ℝ} {θ ρ : ℝ}
 
--- Connected term in the logarithm obtained by inclusion and exclusion.
+/-- `j_Y = ∑_{S ⊆ Y} (-1)^{|Y ∖ S|} ln Ξ_S`。 -/
 noncomputable def jj (T : ι → ι → Prop) (a : Finset ι → ℝ) (Y : Finset ι) : ℝ :=
   ∑ S ∈ Y.powerset, (-1) ^ (Y \ S).card * Real.log (Xi T a S)
 
+/-- `∑_{Y ⊆ Λ} j_Y = ln Ξ_Λ`。 -/
 theorem sum_jj (a : Finset ι → ℝ) (X : Finset ι) :
     ∑ Y ∈ X.powerset, jj T a Y = Real.log (Xi T a X) := moebius (fun S => Real.log (Xi T a S)) X
 
+/-- `j_Y = 0`，若 `Y` 含一个不进入聚合物的块。 -/
 lemma jj_zero_of (hrefl : ∀ x, T x x) (hsymm : ∀ x y, T x y → T y x) {a : Finset ι → ℝ}
     {Y : Finset ι} {b : ι} (hb : b ∈ Y) (h : ∀ Z ⊆ Y, b ∈ Z → a Z = 0) : jj T a Y = 0 := by
   refine alt_indep (g := fun S => Real.log (Xi T a S)) hb fun S hS => ?_
@@ -36,12 +40,13 @@ lemma jj_zero_of (hrefl : ∀ x, T x x) (hsymm : ∀ x y, T x y → T y x) {a : 
   · exact h Z h2 hbZ
   · rfl
 
+/-- `j_Y = 0`，若 `Y` 不连通（活动度支在连通的聚合物上，`Ξ > 0`）。 -/
 lemma jj_zero_nonconn (hrefl : ∀ x, T x x) (hsymm : ∀ x y, T x y → T y x) {a : Finset ι → ℝ}
     (ha : ∀ Z, ¬ Conn T Z → a Z = 0) {Y : Finset ι} (hpos : ∀ S ⊆ Y, 0 < Xi T a S)
     (hY : ¬ Conn T Y) : jj T a Y = 0 := by
   rcases Y.eq_empty_or_nonempty with rfl | hne
   · simp [jj, Xi_empty]
-
+  -- 分成两个不接触的部分
   obtain ⟨A, hA, hAne, hcl, hAY⟩ : ∃ A ⊆ Y, A.Nonempty ∧ Closed T Y A ∧ A ≠ Y := by
     by_contra h
     push Not at h
@@ -84,10 +89,13 @@ lemma jj_zero_nonconn (hrefl : ∀ x, T x x) (hsymm : ∀ x y, T x y → T y x) 
         sum_congr rfl fun S hS => by rw [hlog S (mem_powerset.1 hS), mul_add]
     _ = 0 := by rw [sum_add_distrib, h1, h2, add_zero]
 
+/-! ### 实值的情形 -/
+
 lemma Xi_ofReal (a : Finset ι → ℝ) (X : Finset ι) :
     ((Xi T a X : ℝ) : ℂ) = Xi T (fun Y => ((a Y : ℝ) : ℂ)) X := by
   unfold Xi; push_cast; rfl
 
+/-- 块权取示性函数，就是限制区域。 -/
 lemma Xi_ind (z : Finset ι → ℂ) (S X : Finset ι) :
     Xi T (fun Y => (∏ x ∈ Y, ind S x) * z Y) X = Xi T z (X ∩ S) := by
   have h1 : (fams T X).filter (fun 𝒴 => ∀ Y ∈ 𝒴, Y ⊆ S) = fams T (X ∩ S) := by
@@ -123,6 +131,7 @@ lemma one_ind_le {ρ : ℝ} (hρ : 1 < ρ) (S : Finset ι) (x : ι) : ‖ind S x
   · rw [norm_one]; exact hρ.le
   · rw [norm_zero]; linarith
 
+/-- 正性。 -/
 lemma Xi_pos (h : HypR T Λ D (fun Y s => ((a Y s : ℝ) : ℂ)) ζ θ ρ) (X : Finset ι) :
     X ⊆ Λ → 0 < Xi T (fun Y => a Y 0) X := by
   have hH : Hyp T Λ D (fun Y s => ((a Y s : ℝ) : ℂ)) ζ θ := by
@@ -147,6 +156,7 @@ lemma Xi_pos (h : HypR T Λ D (fun Y s => ((a Y s : ℝ) : ℂ)) ζ θ ρ) (X : 
     have h6 : 0 < Xi T (fun Y => a Y 0) (insert b X) * (Xi T (fun Y => a Y 0) X)⁻¹ := by linarith
     exact (pos_iff_pos_of_mul_pos h6).2 (inv_pos.2 h1)
 
+/-- **一项的界。** -/
 theorem jj_bound (h : HypR T Λ D (fun Y s => ((a Y s : ℝ) : ℂ)) ζ θ ρ) {Y : Finset ι} (hY : Y ⊆ Λ) :
     D2at (fun s => ((jj T (fun Z => a Z s) Y : ℝ) : ℂ)) 0 ∧
       J (fun s => ((jj T (fun Z => a Z s) Y : ℝ) : ℂ)) 0 ≤ 6 * θ * Y.card * (2 / ρ) ^ Y.card := by
@@ -156,7 +166,7 @@ theorem jj_bound (h : HypR T Λ D (fun Y s => ((a Y s : ℝ) : ℂ)) ζ θ ρ) {
   have hn : l.Nodup := nodup_toList Y
   have hlen : l.length = Y.card := length_toList Y
   set H : (ι → ℂ) → ℝ → ℂ := fun lam s => Lg (fun X => Xs T (wl lam z) X s) l with hH
-
+  -- 正性在 `0` 附近成立
   have hpos : ∀ᶠ s in 𝓝 (0 : ℝ), ∀ X ∈ Λ.powerset, 0 < Xi T (fun Z => a Z s) X := by
     refine (Filter.eventually_all_finset _).2 fun X hX => ?_
     have h1 : ContinuousAt (fun s => Xi T (fun Z => a Z s) X) 0 := by
@@ -211,6 +221,7 @@ theorem jj_bound (h : HypR T Λ D (fun Y s => ((a Y s : ℝ) : ℂ)) ζ θ ρ) {
   rw [h9]
   exact add_le_add (add_le_add b0 b1) (div_le_div_of_nonneg_right b2 (by norm_num))
 
+/-- 连通集的计数，写成钉住求和。 -/
 theorem sum_conn_le (hsymm : ∀ x y, T x y → T y x)
     (hdeg : ∀ x ∈ Λ, (Λ.filter (T x)).card ≤ D) {ε : ℝ} (hε : 0 ≤ ε)
     (hD : D * (ε * Real.exp 1) ≤ 1) (x : ι) :

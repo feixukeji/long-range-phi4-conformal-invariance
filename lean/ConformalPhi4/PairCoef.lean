@@ -1,4 +1,6 @@
-/- Comparison of two renormalization steps. See `aQ_meas`. -/
+/-
+引理 14.2(b)：抽取系数 `α̃_P`、`F` 的系数、`V_{F₀}`、`g'`、`μ'` 的两组之差。
+-/
 import ConformalPhi4.PairJet
 
 open Finset MeasureTheory Filter Topology
@@ -40,6 +42,7 @@ variable [MeasurableAdd₂ 𝔽] [MeasurableSMul₂ ℝ 𝔽]
 
 lemma dxδ (i : DX E T p) : 0 ≤ i.1.1.δ := i.1.1.δn
 
+/-- 小集上的各个量。 -/
 theorem uDX (hL : 0 < L) (hB2 : E.B2) (hp : p.Ok E K_S) :
     (∀ m ≤ 4, UC (fun i : DX E T p => i.1.1.δ) (fun i => rj i.1.1.P (i.1.1.ζ true) i.1.1.U i.1.2 T.one m)
       fun i => rj i.1.1.P (i.1.1.ζ false) i.1.1.U i.1.2 T.one m) ∧
@@ -60,6 +63,7 @@ theorem uDX (hL : 0 < L) (hB2 : E.B2) (hp : p.Ok E K_S) :
   have := T.xc_le i.1.2 i.2.1 i.2.2 x hx ν
   linarith
 
+/-- **`α̃_P` 的两组之差。** -/
 theorem uAl (hL : 0 < L) (hB2 : E.B2) (hp : p.Ok E K_S) :
     UC (fun i : DX E T p => i.1.1.δ) (fun i => al0 T i.1.1.P (i.1.1.ζ true) i.1.1.U (i.1.1.D true) i.1.2)
       (fun i => al0 T i.1.1.P (i.1.1.ζ false) i.1.1.U (i.1.1.D false) i.1.2) ∧
@@ -94,6 +98,7 @@ theorem uAl (hL : 0 < L) (hB2 : E.B2) (hp : p.Ok E K_S) :
 lemma clos_small {W X : Finset Blk} (h : X ∈ clos L W) : IsPoly L 0 X ∧ X.card ≤ 8 :=
   ⟨(mem_filter.1 h).2.1, (mem_filter.1 h).2.2.1⟩
 
+/-- **`F_R` 的系数的两组之差。** -/
 theorem uaR (hL : 0 < L) (hB2 : E.B2) (hp : p.Ok E K_S) :
     ∃ M : ℝ, 0 ≤ M ∧ ∀ (q : Dat E T p) (W : Finset Blk) (x : Blk) (i : Fin 6),
       Cl q.δ M (aR T q.P (q.ζ true) q.U (q.D true) W x i) (aR T q.P (q.ζ false) q.U (q.D false) W x i) := by
@@ -130,6 +135,7 @@ theorem uaR (hL : 0 < L) (hB2 : E.B2) (hp : p.Ok E K_S) :
   obtain ⟨h3, h4⟩ := clos_small (mem_filter.1 hX).1
   exact hM i ⟨(q, X), h3, h4⟩
 
+/-- `v^{(p)}` 的两组之差。 -/
 theorem uvp (hp : p.Ok E K_S) (k : ℕ) :
     UC (fun i : Dat E T p × E3 => i.1.δ) (fun i => E.vp (i.1.D true) k i.2) fun i => E.vp (i.1.D false) k i.2 := by
   have hδ : ∀ i : Dat E T p × E3, 0 ≤ i.1.δ := fun i => i.1.δn
@@ -143,7 +149,7 @@ lemma vp_meas (q : Dat E T p) (b : Bool) (k : ℕ) : Measurable (E.vp (q.D b) k)
   have h1 : Measurable fun x : E3 => (L : ℝ) • x := measurable_const_smul (L : ℝ)
   exact ((((q.h.ok b).Cm.comp h1).const_mul _).pow_const k).sub ((q.h.Cpm b).pow_const k)
 
--- Section of a two-point integration region.
+/-- 截面。 -/
 def sec (W : Finset Blk) (x : E3) : Set E3 := {y | (x, y) ∈ tX W}
 
 lemma sec_meas (W : Finset Blk) (x : E3) : MeasurableSet (sec W x) := measurable_prodMk_left (tX_meas W)
@@ -158,6 +164,7 @@ lemma sec_vol (W : Finset Blk) (x : E3) : (volume : Measure E3) (sec W x) ≤ 2 
     refine (measure_mono h1).trans ((cbU_vol W).trans ?_)
     exact_mod_cast (by omega : W.card ≤ 2)
 
+/-- 截面上的积分的两组之差。 -/
 theorem ucs (hp : p.Ok E K_S) (k : ℕ) : UC (fun i : Dat E T p × (Finset Blk × E3) => i.1.δ)
     (fun i => E.csec (i.1.D true) k i.2.1 i.2.2) fun i => E.csec (i.1.D false) k i.2.1 i.2.2 := by
   obtain ⟨M, hM⟩ := uvp (T := T) hp k
@@ -185,6 +192,7 @@ lemma csec_meas (q : Dat E T p) (b : Bool) (k : ℕ) (W : Finset Blk) : Measurab
     ((vp_meas q b k).comp (measurable_fst.sub measurable_snd)).indicator (tX_meas W)
   exact (h2.stronglyMeasurable.integral_prod_right' (ν := (volume : Measure E3))).measurable
 
+/-- **`F_Q` 的系数的两组之差。** -/
 theorem uaQ (hp : p.Ok E K_S) : ∃ M : ℝ, 0 ≤ M ∧ ∀ (q : Dat E T p) (W : Finset Blk) (x : E3) (i : Fin 6),
     Cl q.δ M (E.aQ q.U (q.D true) W x i) (E.aQ q.U (q.D false) W x i) := by
   have hδ : ∀ i : Dat E T p × (Finset Blk × E3), 0 ≤ i.1.δ := fun i => i.1.δn

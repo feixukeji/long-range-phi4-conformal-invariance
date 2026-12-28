@@ -1,4 +1,10 @@
-/- Estimates for the Riesz kernel. See `U0_NT`. -/
+/-
+最粗的场所需的核：`𝒩_T = T^{-3} 𝒩(·/T)`，
+
+  `∫ (∂^α 𝒩_T)(x₀ - x) C(y - x) dx = ∫_T^∞ (∂^α Q_τ)(x₀ - y) dτ`，`Q_τ = S_τ * S_τ`，`C = ∫_0^∞ Q_τ dτ`。
+
+也就是给定 `φ` 时 `∂^α B(x₀)` 的条件期望是 `∫ (∂^α 𝒩_T)(x₀ - x) φ(x) dx`。
+-/
 import ConformalPhi4.RieszU
 
 open MeasureTheory Filter Topology Set
@@ -27,7 +33,7 @@ lemma cvl_assoc {f h k : Sm} (hf : Cs f) (hh : Cs h) : cvl (cvl f h) k = cvl f (
   ext x
   rw [cvl_apply (cvl_cpt hf hh), cvl_apply hf]
   simp only [cvl_apply hf, cvl_apply hh]
-
+  -- 变量 (z, w) ↦ f(w) h(z-w) k(x-z)
   have hc : Continuous fun q : E3 × E3 => (f : E3 → ℝ) q.2 * (h : E3 → ℝ) (q.1 - q.2) * (k : E3 → ℝ) (x - q.1) :=
     (((sm_cont f).comp continuous_snd).mul ((sm_cont h).comp (continuous_fst.sub continuous_snd))).mul ((sm_cont k).comp (continuous_const.sub continuous_fst))
   have hs : HasCompactSupport fun q : E3 × E3 => (f : E3 → ℝ) q.2 * (h : E3 → ℝ) (q.1 - q.2) * (k : E3 → ℝ) (x - q.1) := by
@@ -79,7 +85,7 @@ namespace CD
 
 variable (D : CD)
 
--- Convolution square of the noise bump.
+/-- `u = 𝗀 * 𝗀`。 -/
 noncomputable def ug : Sm := cvl D.g D.g
 
 lemma ug_cs : Cs D.ug := cvl_cpt D.gc D.gc
@@ -100,12 +106,12 @@ lemma ug_zero : 0 < (D.ug : E3 → ℝ) 0 := by
   show HasCompactSupport fun z : E3 => (D.g : E3 → ℝ) z ^ 2
   rw [e2]; exact this
 
--- Convolution square of the mollifier.
+/-- `W = ρ * ρ`。 -/
 noncomputable def Wρ : Sm := cvl D.ρ D.ρ
 lemma Wρ_cs : Cs D.Wρ := cvl_cpt D.ρc D.ρc
 lemma Wρ_even (x : E3) : (D.Wρ : E3 → ℝ) (-x) = (D.Wρ : E3 → ℝ) x := cvl_even D.ρc D.ρe D.ρe x
 
--- Unsmoothed covariance density at one length.
+/-- `P_τ(x) = τ^{-2Δ-1} u(x/τ)`。 -/
 noncomputable def Pt (τ : ℝ) : Sm := scl (τ ^ (-(2 * D.Δ + 1))) τ⁻¹ D.ug
 
 lemma pw_Pt (l : List (Fin 3)) {τ : ℝ} (hτ : 0 < τ) (x : E3) : (pw l (D.Pt τ) : E3 → ℝ) x = τ ^ (-(2 * D.Δ + 1 + l.length)) * (pw l D.ug : E3 → ℝ) (τ⁻¹ • x) := by
@@ -125,7 +131,7 @@ lemma Pt_eq {τ : ℝ} (hτ : 0 < τ) : D.Pt τ = τ ^ (-(2 * D.Δ + 4)) • cvl
   congr 1
   rw [← Real.rpow_natCast τ 3, ← Real.rpow_add hτ]; congr 1; push_cast; ring
 
--- Convolution of the smoothed shell kernels.
+/-- `Q_τ = S_τ * S_τ`。 -/
 noncomputable def Qt (τ : ℝ) : Sm := cvl (D.S τ) (D.S τ)
 
 lemma Qt_eq {τ : ℝ} (hτ : 0 < τ) : D.Qt τ = cvl D.Wρ (D.Pt τ) := by
@@ -155,23 +161,23 @@ lemma b3 : 2 * D.Δ < 3 := by have := D.hΔ'; linarith
 
 lemma kdec : Dec (4 - 2 * D.Δ) (Kc (4 - 2 * D.Δ) D.ug) := Kc_dec D.ug_cs (by linarith [D.a1]) D.a3
 
--- Normalization of the Riesz kernel.
+/-- 归一化常数。 -/
 noncomputable def cR : ℝ := UU (2 * D.Δ) D.ug e1 * (cF (4 - 2 * D.Δ) (2 * D.Δ) * cN)
 
 lemma cR_pos : 0 < D.cR := mul_pos (UU_pos (by linarith [D.b1]) D.ug_cs D.ug_nonneg D.ug_zero)
   (mul_pos (cF_pos D.a1 D.a3 D.b1 D.b3 (by ring)) cN_pos)
 
--- Projection kernel at unit scale.
+/-- `𝒩`。 -/
 noncomputable def NN : Sm := (-(D.cR)⁻¹) • lap (HH D.a1 D.kdec)
 
--- Projection kernel rescaled to the coarse length.
+/-- `𝒩_T = T^{-3} 𝒩(·/T)`。 -/
 noncomputable def NT (T : ℝ) : Sm := scl (T⁻¹ ^ 3) T⁻¹ D.NN
 
 lemma pw_NT (l : List (Fin 3)) (T : ℝ) (x : E3) : (pw l (D.NT T) : E3 → ℝ) x = T⁻¹ ^ (3 + l.length) * (pw l D.NN : E3 → ℝ) (T⁻¹ • x) := by
   rw [NT, pw_scl, scl_apply, pow_add]
 
 include hrad in
-
+/-- **核的衰减。** -/
 theorem NN_dec : Dec (6 - 2 * D.Δ) D.NN := fun l => by
   have h1 := A_dec D.a1 D.a3 D.kdec (Kc_rad D.ug_cs (by linarith [D.a1]) D.a3 (D.ug_rad hrad)) l
   obtain ⟨C, hC, h2⟩ := h1
@@ -183,7 +189,7 @@ theorem NN_dec : Dec (6 - 2 * D.Δ) D.NN := fun l => by
   congr 2; ring
 
 include hrad in
-
+/-- `𝒩_T` 的导数的界。 -/
 theorem NT_bd (l : List (Fin 3)) : ∃ C : ℝ, 0 ≤ C ∧ ∀ T : ℝ, 0 < T → ∀ x : E3,
     |(pw l (D.NT T) : E3 → ℝ) x| ≤ C * T⁻¹ ^ (3 + l.length) * (1 + T⁻¹ * ‖x‖) ^ (-(6 - 2 * D.Δ)) := by
   obtain ⟨C, hC, h2⟩ := D.NN_dec hrad l
@@ -198,17 +204,17 @@ theorem NT_bd (l : List (Fin 3)) : ∃ C : ℝ, 0 ≤ C ∧ ∀ T : ℝ, 0 < T �
   calc _ ≤ T⁻¹ ^ (3 + l.length) * (C * (1 + T⁻¹ * ‖x‖) ^ (-(6 - 2 * D.Δ))) := mul_le_mul_of_nonneg_left (h3.trans (mul_le_mul_of_nonneg_left h4 hC)) (by positivity)
     _ = _ := by ring
 
--- Unsmoothed full covariance.
+/-- `𝒰(x) = ∫_0^∞ P_τ(x) dτ`。 -/
 noncomputable abbrev U0 (x : E3) : ℝ := UU (2 * D.Δ) D.ug x
 
 lemma U0_nonneg (x : E3) : 0 ≤ D.U0 x := setIntegral_nonneg measurableSet_Ioi fun τ (hτ : 0 < τ) => mul_nonneg (by positivity) (D.ug_nonneg _)
 
 include hrad in
-
+/-- `𝒰 * ∂^α 𝒩_T = ∫_T^∞ ∂^α P_σ dσ`。 -/
 theorem U0_NT (α : List (Fin 3)) {T : ℝ} (hT : 0 < T) (y : E3) :
     ∫ z, D.U0 (y - z) * (pw α (D.NT T) : E3 → ℝ) z = ∫ σ in Ioi T, (pw α (D.Pt σ) : E3 → ℝ) y := by
   have hae : ∀ y : E3, ∀ᵐ z : E3, z ≠ y := fun y => by simp [ae_iff, measure_singleton]
-
+  -- `T = 1`
   have h1 : ∀ y : E3, ∫ z, D.U0 (y - z) * (pw α D.NN : E3 → ℝ) z = ∫ τ in Ioi (1 : ℝ), τ ^ (-(2 * D.Δ + 1 + α.length)) * (pw α D.ug : E3 → ℝ) (τ⁻¹ • y) := by
     intro y
     have h2 := HH_inv D.a1 D.a3 D.b1 D.b3 (by ring) D.ug_cs D.kdec α y
@@ -223,7 +229,7 @@ theorem U0_NT (α : List (Fin 3)) {T : ℝ} (hT : 0 < T) (y : E3) :
     have hn := cN_pos.ne'
     rw [h3, integral_const_mul, h2, cR]
     field_simp
-
+  -- 缩放
   have h4 := Measure.integral_comp_smul (volume : Measure E3) (fun z => D.U0 (y - z) * (pw α (D.NT T) : E3 → ℝ) z) T
   rw [fr3, abs_of_pos (by positivity), smul_eq_mul] at h4
   have h5 : ∫ z, D.U0 (y - z) * (pw α (D.NT T) : E3 → ℝ) z = T ^ 3 * ∫ z, D.U0 (y - T • z) * (pw α (D.NT T) : E3 → ℝ) (T • z) := by

@@ -1,4 +1,6 @@
-/- Global energy bounds for the infrared limit. See `S_step`. -/
+/-
+推论 15.13：最粗的场的二阶矩的递推，`S(r - mar) ≤ ½ S(r) + E₀`。
+-/
 import ConformalPhi4.GloM
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -14,7 +16,7 @@ namespace FC
 
 open Tiling ConformalPhi4.Lattice Reveal Reveal.Alg CD Cpt Cluster
 
--- Constant from the local Sobolev bound and the integration volume.
+/-- Sobolev 不等式的常数，乘上体积与字的个数。 -/
 noncomputable def c0 (s : SD) : ℝ := 64 * (bn_sob s.D (s.N + 2)).choose * (wds (s.N + 5)).card
 
 lemma c0_pos (s : SD) : 0 < c0 s := by
@@ -30,8 +32,7 @@ section
 variable {m : Md} {v : VB m.s} {J : ℕ} {Ds : Finset Pos} {𝒲 : m.Om → ℝ≥0∞} (G : m.GW v 𝒲) {η : ℝ} {mw : ℕ} {r r' : ℤ} {S S₄ T₄ : ℝ}
 
 variable (J 𝒲) in
-
--- Squared derivative multiplied by the density.
+/-- 一点处的导数的平方乘权。 -/
 noncomputable def ptF (α : List (Fin 3)) (u : m.Om) (y : E3) : ℝ≥0∞ := ENNReal.ofReal ((m.s.D.lm ((m.s.L : ℝ) ^ J) α * (pw α (m.bJ J u) : E3 → ℝ) y) ^ 2) * 𝒲 u
 
 include G in
@@ -43,7 +44,7 @@ lemma ptF_meas1 (α : List (Fin 3)) (y : E3) : Measurable fun u => ptF J 𝒲 α
   (((((ev_meas_at y).comp ((pw_meas α).comp (m.bJ_meas J)))).const_mul _).pow_const 2).ennreal_ofReal.mul G.meas
 
 include G in
-
+/-- 由各点的二阶矩得到 `b_P` 的二阶矩。 -/
 theorem bQ_of_pt {P : Blk} {A : ℝ} (hA : 0 ≤ A) (h : ∀ x ∈ bx2 ((m.s.L : ℝ) ^ J) (ct m.s.L P), ∀ α : List (Fin 3), α.length ≤ m.s.N + 5 →
       ∫⁻ u, ENNReal.ofReal ((m.s.D.lm ((m.s.L : ℝ) ^ J) α * (pw α (m.bJ J u) : E3 → ℝ) x) ^ 2) * 𝒲 u ∂m.P ≤ ENNReal.ofReal (A * ZZ 𝒲)) :
     ∫⁻ u, ENNReal.ofReal ((m.lo J Ds).bQ (m.bJ J u) P ^ 2) * 𝒲 u ∂m.P ≤ ENNReal.ofReal (c0 m.s * A * ZZ 𝒲) := by
@@ -72,7 +73,7 @@ theorem bQ_of_pt {P : Blk} {A : ℝ} (hA : 0 ≤ A) (h : ∀ x ∈ bx2 ((m.s.L :
   congr 1
   rw [c0, ← hCd]; field_simp
 
--- Spatial margin consumed in one iteration.
+/-- 每步的边距。 -/
 noncomputable def mar (m : Md) (J mw k : ℕ) (d : ℝ) : ℤ := ⌈d⌉ + 5 * (m.s.L : ℤ) ^ J + (2 * m.s.L ^ (J + 1) + k * ((140 + Cn m.s * mw) * m.s.L ^ (J + 1)) : ℕ)
 
 lemma pt_reg {P : Blk} (hP : ∀ k, |ctr m.s.L P k| ≤ r') {x : E3} (hx : x ∈ bx2 ((m.s.L : ℝ) ^ J) (ct m.s.L P)) (i : Fin 3) : |x i| ≤ r' + 2 * (m.s.L : ℝ) ^ J := by
@@ -87,7 +88,7 @@ lemma pt_reg {P : Blk} (hP : ∀ k, |ctr m.s.L P k| ≤ r') {x : E3} (hx : x ∈
   linarith
 
 include G in
-
+/-- **一步。** -/
 theorem S_step (H : m.Hy J Ds 𝒲 (ww m J mw) η r S S₄ T₄) (hJ : J ≤ m.s.J) (Sm' : SM (v.low J Ds)) (M : SMw (v.low J Ds) η mw) (hr : 2 * (r + 1) ≤ m.s.ρ₀) (hρ : 0 ≤ m.s.ρ₀) (hR : (m.s.M : ℝ) + 1 ≤ m.Rg)
     (h : HΔ m.s) (hN : 2 ≤ m.s.N) (k : ℕ) {d : ℝ} (hd : Cdec m.s h (m.s.N + 5) * (m.s.L : ℝ) ^ J ≤ d) (hr' : r' + mar m J mw k d ≤ r) {κ : ℝ} (hκ : 0 < κ) :
     ∀ P ∈ (m.lo J Ds).Cs, (∀ i, |ctr m.s.L P i| ≤ r') → ∫⁻ u, ENNReal.ofReal ((m.lo J Ds).bQ (m.bJ J u) P ^ 2) * 𝒲 u ∂m.P ≤
@@ -103,7 +104,7 @@ theorem S_step (H : m.Hy J Ds 𝒲 (ww m J mw) η r S S₄ T₄) (hJ : J ≤ m.s
   have hPT : 0 ≤ PTd v J Ds 𝒲 h (m.s.N + 5) d κ (VBd v J Ds 𝒲 mw S S₄ T₄ k) := by
     have := NBd_nonneg (m := m) (v := v) (J := J) (Ds := Ds) (Cg := Cdec m.s h (m.s.N + 5) / Mc' m.s h (m.s.N + 5)) (K := 2 * δδ v 𝒲) hκ.le (VBd_nonneg G H hρ k)
     unfold PTd; positivity
-
+  -- 边距
   have hmr : ((r' : ℤ) : ℝ) + (d + 5 * t + (r1 (m.lo J Ds) + k * Dw (m.lo J Ds) mw : ℕ)) ≤ r := by
     have h1 : ((r' + mar m J mw k d : ℤ) : ℝ) ≤ r := by exact_mod_cast hr'
     have h2 : ((mar m J mw k d : ℤ) : ℝ) = (⌈d⌉ : ℤ) + 5 * t + (r1 (m.lo J Ds) + k * Dw (m.lo J Ds) mw : ℕ) := by

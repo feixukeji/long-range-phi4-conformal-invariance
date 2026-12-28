@@ -1,4 +1,9 @@
-/- Parameters of the multiscale decomposition. See `ok`. -/
+/-
+§15.3：揭示算法的具体数据。
+
+`p`：不正则的程度，使 `ω ≤ ϱ L^{5p/3}`、`ω^G ≤ ϱ L^{p/2}` 的最小的 `p`；
+`bn`：最粗的场在块附近的范数；`SD.alg`、`SD.sta`：算法的具体实例，依赖最粗的场 `B`。
+-/
 import ConformalPhi4.CompetG
 import ConformalPhi4.Cutoff
 
@@ -15,6 +20,8 @@ namespace FC
 
 open Tiling ConformalPhi4.Lattice Reveal Reveal.Alg CD
 
+/-! ### 最小的指数 -/
+
 lemma ex_pow {L ϱ s : ℝ} (hL : 1 < L) (hϱ : 0 < ϱ) (hs : 0 < s) (u : ℝ) : ∃ n : ℕ, u ≤ ϱ * L ^ (s * (n : ℝ)) := by
   obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (u / ϱ) (Real.one_lt_rpow hL hs)
   refine ⟨n, ?_⟩
@@ -22,8 +29,7 @@ lemma ex_pow {L ϱ s : ℝ} (hL : 1 < L) (hϱ : 0 < ϱ) (hs : 0 < s) (u : ℝ) :
   rw [div_lt_iff₀ hϱ] at hn; linarith
 
 open Classical in
-
--- First integer level satisfying the amplitude bound.
+/-- 使 `u ≤ ϱ L^{sn}` 的最小的 `n`。 -/
 noncomputable def lp (L ϱ s u : ℝ) : ℕ := if h : ∃ n : ℕ, u ≤ ϱ * L ^ (s * (n : ℝ)) then Nat.find h else 0
 
 lemma lp_spec {L ϱ s : ℝ} (hL : 1 < L) (hϱ : 0 < ϱ) (hs : 0 < s) (u : ℝ) : u ≤ ϱ * L ^ (s * (lp L ϱ s u : ℝ)) := by
@@ -40,6 +46,7 @@ lemma lp_le_iff {L ϱ s : ℝ} (hL : 1 < L) (hϱ : 0 < ϱ) (hs : 0 < s) (u : ℝ
     exact mul_le_mul_of_nonneg_left (by exact_mod_cast h1) hs.le
   · intro h1; rw [lp, dif_pos h]; exact Nat.find_le h1
 
+/-- `L^{3p}` 由 `u` 控制。 -/
 lemma lp_big {L ϱ s : ℝ} (hL : 1 < L) (hϱ : 0 < ϱ) (hs : 0 < s) (u : ℝ) (h : 1 ≤ lp L ϱ s u) : ϱ < u ∧ L ^ (3 * lp L ϱ s u) ≤ L ^ 3 * (u / ϱ) ^ (3 / s) := by
   have hL0 : 0 < L := by linarith
   set n := lp L ϱ s u with hn
@@ -70,7 +77,9 @@ lemma lp_meas {L ϱ s : ℝ} (hL : 1 < L) (hϱ : 0 < ϱ) (hs : 0 < s) : Measurab
   · exact MeasurableSet.empty
   · exact h _
 
--- Cutoff on the neighborhood of a top block.
+/-! ### 最粗的场的范数 -/
+
+/-- `P` 的 `2t` 邻域的截断，`= 1` 于 `|x - ctr P| ≤ t`。 -/
 noncomputable def cutP (t : ℝ) (z : E3) : Sm :=
   ml (ml (st1 0 (-t⁻¹) (2 + z 0 / t)) (st1 0 t⁻¹ (2 - z 0 / t))) (ml (ml (st1 1 (-t⁻¹) (2 + z 1 / t)) (st1 1 t⁻¹ (2 - z 1 / t)))
     (ml (st1 2 (-t⁻¹) (2 + z 2 / t)) (st1 2 t⁻¹ (2 - z 2 / t))))
@@ -105,7 +114,7 @@ lemma cutP_cpt {t : ℝ} (ht : 0 < t) (z : E3) : Cs (cutP t z) := by
     have : 2 ≤ (x k - z k) / t := by rw [le_div_iff₀ ht]; linarith
     linarith
 
--- Local norm of the coarsest field in scaled units.
+/-- 最粗的场在点 `z` 附近的范数，单位是 `t`。 -/
 noncomputable def bn (Δ : ℝ) (n : ℕ) (t : ℝ) (z : E3) (B : Sm) : ℝ := ∑ l ∈ wds n, t ^ (Δ + l.length) * (Nl l (ml (cutP t z) B)).toReal
 
 lemma bn_nonneg {Δ : ℝ} {n : ℕ} {t : ℝ} (ht : 0 ≤ t) (z : E3) (B : Sm) : 0 ≤ bn Δ n t z B :=
@@ -116,6 +125,7 @@ lemma ml_meas_right (a : Sm) : Measurable (ml a) := meas_iff.2 fun y => (ev_meas
 lemma bn_meas (Δ : ℝ) (n : ℕ) (t : ℝ) (z : E3) : Measurable (bn Δ n t z) :=
   Finset.measurable_sum _ fun l _ => (((Nl_meas l).comp (ml_meas_right _)).ennreal_toReal).const_mul _
 
+/-- 与在开集上为一的函数相乘不改变导数。 -/
 lemma pw_congr_on {U : Set E3} (hU : IsOpen U) {f g : Sm} (h : ∀ x ∈ U, (f : E3 → ℝ) x = (g : E3 → ℝ) x) (l : List (Fin 3)) :
     ∀ x ∈ U, (pw l f : E3 → ℝ) x = (pw l g : E3 → ℝ) x := fun x hx => by
   have h1 := pw_loc hU (f := f - g) (fun y hy => by show (f : E3 → ℝ) y - (g : E3 → ℝ) y = 0; rw [h y hy, sub_self]) l x hx
@@ -148,8 +158,9 @@ lemma bn_bd {Δ : ℝ} {n : ℕ} {t : ℝ} (ht : 0 < t) (z : E3) (B : Sm) : Bdd 
     _ ≤ t ^ (-Δ) * t⁻¹ ^ l.length * bn Δ n t z B := mul_le_mul_of_nonneg_left h3 (by positivity)
     _ = _ := by ring
 
+/-- 闭的版本。 -/
 lemma bn_bd' {Δ : ℝ} {n : ℕ} {t : ℝ} (ht : 0 < t) (z : E3) (B : Sm) : Bdd {x : E3 | ∀ k, |x k - z k| ≤ t} n (t ^ (-Δ) * bn Δ n t z B) t⁻¹ B := fun l hl x hx => by
-
+  -- 由连续性
   have hc : Continuous fun s : ℝ => |(pw l B : E3 → ℝ) (z + s • (x - z))| := ((sm_cont _).comp (by fun_prop)).abs
   have h1 : Tendsto (fun s : ℝ => |(pw l B : E3 → ℝ) (z + s • (x - z))|) (𝓝[<] 1) (𝓝 |(pw l B : E3 → ℝ) x|) := by
     have := (hc.tendsto 1).mono_left (nhdsWithin_le_nhds (s := Iio 1))
@@ -165,20 +176,22 @@ lemma bn_bd' {Δ : ℝ} {n : ℕ} {t : ℝ} (ht : 0 < t) (z : E3) (B : Sm) : Bdd
   · calc s * |x k - z k| < 1 * |x k - z k| := mul_lt_mul_of_pos_right hs.2 h
       _ ≤ t := by rw [one_mul]; exact this
 
--- Scale and threshold data for the cell algorithm.
+/-! ### 具体的数据 -/
+
+/-- 参数。 -/
 structure SD where
   D : CD
   L : ℕ
   J : ℕ
   N : ℕ
   ϱ : ℝ
-
+  /-- 幅度的门限 `a₀ h` -/
   Am : ℝ
-
+  /-- `𝖰 = {2|x| ≤ ρ₀}` -/
   ρ₀ : ℤ
-
+  /-- 第 0 层的块的范围 -/
   M : ℕ
-
+  /-- 胞腔的范围 -/
   Mc : ℕ
   Ds : Finset Pos
   odd : Odd L
@@ -197,8 +210,7 @@ lemma L1 : (1 : ℝ) < s.L := by have := s.large; exact_mod_cast (by omega : 1 <
 lemma L0 : (0 : ℝ) < s.L := by have := s.L1; linarith
 
 open Classical in
-
--- Cells whose influence can meet the domain.
+/-- 有关的胞腔。 -/
 noncomputable def Cl : Finset Blk := ((Finset.range (s.J + 1)) ×ˢ (Fintype.piFinset fun _ : Fin 3 => Finset.Icc (-(s.Mc : ℤ)) s.Mc)).image fun q => ⟨q.1, q.2⟩
 
 lemma mem_Cl {c : Blk} : c ∈ s.Cl ↔ c.lev ≤ s.J ∧ ∀ k, |c.pos k| ≤ s.Mc := by
@@ -208,8 +220,7 @@ lemma mem_Cl {c : Blk} : c ∈ s.Cl ↔ c.lev ≤ s.J ∧ ∀ k, |c.pos k| ≤ s
   · rintro ⟨h1, h2⟩; exact ⟨c.lev, c.pos, ⟨Nat.lt_succ_iff.2 h1, fun k => abs_le.1 (h2 k)⟩, rfl⟩
 
 open Classical in
-
--- Blocks at the top level.
+/-- `L^J`-块。 -/
 noncomputable def Cs : Finset Blk := (Fintype.piFinset fun _ : Fin 3 => Finset.Icc (-(s.Mc : ℤ)) s.Mc).image fun a => ⟨s.J, a⟩
 
 lemma mem_Cs {P : Blk} : P ∈ s.Cs ↔ P.lev = s.J ∧ ∀ k, |P.pos k| ≤ s.Mc := by
@@ -218,35 +229,33 @@ lemma mem_Cs {P : Blk} : P ∈ s.Cs ↔ P.lev = s.J ∧ ∀ k, |P.pos k| ≤ s.M
   · rintro ⟨a, h2, rfl⟩; exact ⟨rfl, fun k => abs_le.2 (h2 k)⟩
   · rintro ⟨h1, h2⟩; exact ⟨P.pos, fun k => abs_le.1 (h2 k), Blk.ext h1.symm rfl⟩
 
--- Minimum exclusion depth for the two cell amplitudes.
+/-- 不正则的程度。 -/
 noncomputable def p (c : Blk) (y : Yc) : ℕ := max (lp s.L s.ϱ (5 / 3) (s.D.om s.L (s.N + 2) c y.1)) (lp s.L s.ϱ (1 / 2) (s.D.om s.L (s.N + 2) c y.2))
 
 lemma p_meas (c : Blk) : Measurable (s.p c) :=
   ((lp_meas s.L1 (by linarith [s.ϱ1]) (by norm_num)).comp ((s.D.om_meas _ c).comp measurable_fst)).max
     ((lp_meas s.L1 (by linarith [s.ϱ1]) (by norm_num)).comp ((s.D.om_meas _ c).comp measurable_snd))
 
--- Local size of the coarse field near a block.
+/-- 最粗的场在 `P` 附近的范数。 -/
 noncomputable def bQ (B : Sm) (P : Blk) : ℝ := bn s.D.Δ (s.N + 2) ((s.L : ℝ) ^ s.J) (ct s.L P) B
 
--- Depth forced by the coarse field.
 noncomputable def pQ (B : Sm) (P : Blk) : ℕ := lp s.L s.ϱ (5 / 3) (s.bQ B P)
 
--- Radius of cell influence in block units.
+/-- 影响的范围。 -/
 def r : ℕ := s.L / 4 + 3
 
--- Incidence relation between a cell and a block.
+/-- 影响 `Q` 的关系。 -/
 def Inf (c Q : Blk) : Prop := ∀ k, 2 * |ctr s.L c k - ctr s.L Q k| ≤ (2 * s.r + 1) * side s.L c + side s.L Q
 
 open Classical in
-
--- Field amplitude from this and coarser layers.
+/-- 层 `≥ lev Q` 的场在 `Q` 的中心处的值。 -/
 noncomputable def ampV (B : Sm) (Q : Blk) (σ : {c // c ∈ s.Cl} → Yc) : ℝ := (B : E3 → ℝ) (ct s.L Q) +
   ∑ c ∈ Finset.univ.filter (fun c : {c // c ∈ s.Cl} => Q.lev ≤ c.1.lev ∧ s.Inf c.1 Q), (s.D.Ic s.L c.1 (σ c).1 : E3 → ℝ) (ct s.L Q)
 
 lemma ampV_meas (B : Sm) (Q : Blk) : Measurable (s.ampV B Q) :=
   (Finset.measurable_sum _ fun c _ => (ev_meas_at _).comp ((s.D.Ic_meas c.1).comp (measurable_fst.comp (measurable_pi_apply c)))).const_add _
 
--- Revelation rule at fixed coarse field.
+/-- **算法的具体实例。** -/
 noncomputable def alg (B : Sm) : Alg where
   L := s.L
   J := s.J
@@ -274,7 +283,7 @@ noncomputable def alg (B : Sm) : Alg where
       rw [h c h1 h2]
     rw [this]
 
--- Exclusions fixed before reading any cell.
+/-- 与胞腔无关的坏块。 -/
 noncomputable def sta (B : Sm) : (s.alg B).Sta where
   Cs := s.Cs
   Cs_lev P hP := (s.mem_Cs.1 hP).1
@@ -293,6 +302,8 @@ noncomputable def sta (B : Sm) : (s.alg B).Sta where
     omega
   Qs_cell Q hQ := (Finset.mem_filter.1 hQ).1
 
+/-! ### 竞争者的具体数据 -/
+
 lemma t0 : (0 : ℝ) < (s.L : ℝ) ^ s.J := by have := s.L0; positivity
 
 lemma pos_le {x : ℝ} {j : ℕ} {m : ℤ} {e : ℝ} (h : |x - (s.L : ℝ) ^ j * m| ≤ e * (s.L : ℝ) ^ j) : |((m : ℤ) : ℝ)| ≤ |x| + e := by
@@ -306,7 +317,7 @@ lemma pos_le {x : ℝ} {j : ℕ} {m : ℤ} {e : ℝ} (h : |x - (s.L : ℝ) ^ j *
   push Not at h3
   nlinarith
 
--- Spatial cutoffs for the comparison field.
+/-- 截断函数的数据。 -/
 structure Cut (s : SD) where
   a : Sm
   b : Sm
@@ -330,14 +341,13 @@ lemma Cut.le_Mc {x : E3} (h : ‖x - K.z‖ ≤ K.r₂ + 10 * (s.L : ℝ) ^ (s.J
   have := K.big; linarith
 
 open Classical in
-
--- Smooth partition indexed by top blocks.
+/-- 单位分解。 -/
 noncomputable def et (s : SD) (Q : Blk) : Sm := if Q.lev = s.J then etS ((s.L : ℝ) ^ s.J) Q else 0
 
 lemma ctr_top {Q : Blk} (h : Q.lev = s.J) (k : Fin 3) : ((ctr s.L Q k : ℤ) : ℝ) = (s.L : ℝ) ^ s.J * ((Q.pos k : ℤ) : ℝ) := by
   simp only [ctr, h]; push_cast; rfl
 
--- Noise replacement and its finer-scale corrections.
+/-- **竞争者的具体数据。** -/
 noncomputable def cpt (B : Sm) : Cpt (s.alg B) (s.sta B) where
   D := s.D
   B := B
@@ -373,11 +383,12 @@ noncomputable def cpt (B : Sm) : Cpt (s.alg B) (s.sta B) where
       rw [ctr_top h1]; exact etS_supp s.t0 Q x h k
     · exact absurd rfl h
 
--- Derivative bound for the partition.
+/-- 单位分解的常数。 -/
 noncomputable def Ce (n : ℕ) : ℝ := (etS_bdd (n + 2)).choose
 
 lemma Ce_spec (n : ℕ) : 1 ≤ Ce n ∧ ∀ (t : ℝ), 0 < t → ∀ Q : Blk, Bdd univ (n + 2) (Ce n) t⁻¹ (etS t Q) := (etS_bdd (n + 2)).choose_spec
 
+/-- **具体数据满足全部条件。** -/
 theorem ok (B : Sm) : (cpt K B).Ok s.N K.w s.ϱ (Ce s.N) (s.bQ B) where
   Δ1 := s.Δ1
   LK := s.LK

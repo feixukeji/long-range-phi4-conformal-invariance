@@ -1,4 +1,6 @@
-/- Global energy bounds for the infrared limit. See `tail_b`. -/
+/-
+自举的一步，I：倾斜权的尾项与 `Φ`，噪声与场的指数尾。
+-/
 import ConformalPhi4.GloW
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -25,6 +27,7 @@ section
 
 variable {m : Md} {v : VB m.s} {J : ℕ} {Ds Ds' : Finset Pos} {𝒲 : m.Om → ℝ≥0∞} (G : m.GW v 𝒲) {η : ℝ} {mw : ℕ} {r r' : ℤ} {w Λ T₄ τ : ℝ} {h : HΔ m.s} {d : ℝ} {k q : ℕ}
 
+/-- 尾项与 `D` 无关。 -/
 lemma Tls.cD (T : m.Tls J Ds 𝒲 w η r T₄ τ) : m.Tls J Ds' 𝒲 w η r T₄ τ := ⟨T.T40, T.τ0, T.hτ, T.hT4⟩
 
 lemma Cnd.cD (C : Cnd m v J Ds η mw h d r r' k q) (hD : ∃ d₀, ∀ d ∈ Ds', d = d₀) : Cnd m v J Ds' η mw h d r r' k q :=
@@ -35,7 +38,7 @@ lemma Zc_eq : Zc v = Real.exp (δδ v 𝒲) * ZZ 𝒲 := by
   rw [δδ, Real.exp_log (div_pos (m.WW₀_gw v).ZZ_pos G.ZZ_pos), div_mul_cancel₀ _ G.ZZ_pos.ne']
 
 include G in
-
+/-- 倾斜权的尾项。 -/
 lemma Tls.tw (T : m.Tls J Ds (m.WW₀ v) w η r (Real.exp (-Λ)) (Real.exp (-Λ))) (hδ : δδ v 𝒲 ≤ Λ) : m.Tls J Ds 𝒲 w η r 1 1 := by
   have hZ := G.ZZ_pos
   have h1 : ENNReal.ofReal (Real.exp (-Λ) * ZZ (m.WW₀ v)) ≤ ENNReal.ofReal (1 * ZZ 𝒲) := by
@@ -47,8 +50,7 @@ lemma Tls.tw (T : m.Tls J Ds (m.WW₀ v) w η r (Real.exp (-Λ)) (Real.exp (-Λ)
   · exact (Finset.sum_le_sum fun c _ => lintegral_mono fun u => mul_le_mul_right (G.le u) _).trans (T.hT4.trans h1)
 
 variable (v J) in
-
--- Part of the local estimate independent of the conditioning event.
+/-- 与权无关的部分。 -/
 noncomputable def Bst (d : ℝ) (k q : ℕ) : ℝ := 1 + 4 * 247 ^ 3 * J + ((m.s.L : ℝ) ^ J / d) ^ (438 / 100 : ℝ) * Real.log (2 / Zc v) +
   θv v ^ k * (Real.log (2 / Zc v) + Cr (v.low J ∅)) + (1 / 2) ^ q * Real.log (2 / Zc v)
 
@@ -63,7 +65,7 @@ lemma Bst_ge (hρ : 0 ≤ m.s.ρ₀) (hd : 0 ≤ d) : 1 ≤ Bst v J d k q := by
   unfold Bst; linarith
 
 include G in
-
+/-- `Φ` 的界。 -/
 lemma Φ_tw (hρ : 0 ≤ m.s.ρ₀) (hd : 0 ≤ d) (hs : (m.s.L : ℝ) ^ J ≤ d) : Φb v J Ds 𝒲 1 1 d k q ≤ 5 * (Bst v J d k q + δδ v 𝒲 ^ 2) := by
   have hZ := G.ZZ_pos; have hZ0 := Zc_pos v
   have hδ := G.δ_nonneg
@@ -102,6 +104,8 @@ lemma Φ_tw (hρ : 0 ≤ m.s.ρ₀) (hd : 0 ≤ d) (hs : (m.s.L : ℝ) ^ J ≤ d
   have k9 : 0 ≤ δ ^ 2 := sq_nonneg _
   linarith
 
+/-! ### 观测量 -/
+
 lemma Ob_om (n : ℕ) (c : m.C) : m.Ob fun u => m.s.D.om m.s.L n c.1 (u.1 c).1 where
   meas := om_msn n c
   nn u := m.s.D.om_nonneg _ _ _
@@ -116,8 +120,7 @@ lemma Ob_bn (n : ℕ) {t : ℝ} (ht : 0 < t) (z : E3) : m.Ob fun u => bn m.s.D.�
   fst u u' h1 h2 := by rw [bJ_fst u u' h1 h2]
 
 variable (v mw) in
-
--- Common constant for the two tail bounds.
+/-- 尾部的常数。 -/
 noncomputable def Ks (h : HΔ m.s) : ℝ := 5 * (k6' v mw h (m.s.N + 5) + k7' v mw h) + 1
 
 lemma Ks_pos (h : HΔ m.s) : 0 < Ks v mw h := by
@@ -125,8 +128,7 @@ lemma Ks_pos (h : HΔ m.s) : 0 < Ks v mw h := by
   unfold Ks; linarith
 
 variable (v mw) in
-
--- Exponential probability estimate truncated by the input tail.
+/-- 指数尾。 -/
 noncomputable def Ee (h : HΔ m.s) (Λ T : ℝ) : ℝ := max (Real.exp (-Λ)) (Real.exp (-(T / (2 * √(Ks v mw h)))))
 
 lemma Ee_anti (h : HΔ m.s) {T T' : ℝ} (hT : T ≤ T') : Ee v mw h Λ T' ≤ Ee v mw h Λ T := by
@@ -140,6 +142,7 @@ lemma Cnd.dL (C : Cnd m v J Ds η mw h d r r' k q) : (m.s.L : ℝ) ^ J ≤ d := 
   have := m.s.L0
   exact (le_mul_of_one_le_left (by positivity) hC1).trans C.hd
 
+/-- **噪声的指数尾。** -/
 theorem tail_om (T0 : m.Tls J ∅ (m.WW₀ v) (ww m J mw) η r (Real.exp (-Λ)) (Real.exp (-Λ))) (C : Cnd m v J ∅ η mw h d r r' k q) (hRg : (r : ℝ) + 2 * (m.s.L : ℝ) ^ J < m.Rg)
     (c : m.C) (hc : c.1.lev ≤ J) (hcr : ∀ i, |ctr m.s.L c.1 i| + (r1 (m.lo J ∅) + k * Dw (m.lo J ∅) mw : ℕ) ≤ r') {T : ℝ} (hT : 0 ≤ T) (hB : 4 * Ks v mw h * Bst v J d k q ≤ T ^ 2) :
     pA v {u | T < m.s.D.om m.s.L (m.s.N + 5) c.1 (u.1 c).1} ≤ Ee v mw h Λ T := by
@@ -156,6 +159,7 @@ theorem tail_om (T0 : m.Tls J ∅ (m.WW₀ v) (ww m J mw) η r (Real.exp (-Λ)) 
     _ = (5 * k6' v mw h (m.s.N + 5)) * (Bst v J d k q + δδ v 𝒲 ^ 2) := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_right (by unfold Ks; linarith) (by linarith)
 
+/-- **场的指数尾。** -/
 theorem tail_b (T0 : m.Tls J ∅ (m.WW₀ v) (ww m J mw) η r (Real.exp (-Λ)) (Real.exp (-Λ))) (C : Cnd m v J ∅ η mw h d r r' k q) (hRg : (r : ℝ) + 2 * (m.s.L : ℝ) ^ J < m.Rg)
     {t : ℝ} (ht : 0 < t) (htJ : t ≤ (m.s.L : ℝ) ^ J) {z : E3} {r'' : ℤ} (hz : ∀ i, |z i| ≤ r'') (hr'' : r'' + mar m J mw k d ≤ r') {T : ℝ} (hT : 0 ≤ T) (hB : 4 * Ks v mw h * Bst v J d k q ≤ T ^ 2) :
     pA v {u | T < bn m.s.D.Δ (m.s.N + 2) t z (m.bJ J u)} ≤ Ee v mw h Λ T := by

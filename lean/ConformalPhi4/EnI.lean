@@ -1,4 +1,6 @@
-/- Local energy estimates. See `cost_le`. -/
+/-
+命题 15.10：取期望以后的能量不等式。
+-/
 import ConformalPhi4.EnC
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -19,12 +21,12 @@ section
 
 variable {s : SD} {v : VB s} (b : Sm) {K : SD.Cut s} (H : EH v K) {z : Pos} {ρ₀ ρ : ℕ} (R : Rgn K z ρ)
 
--- Interior of the comparison cube.
+/-- 内部。 -/
 structure Inn (K : SD.Cut s) (z : Pos) (ρ₀ ρ : ℕ) : Prop where
   le : ρ₀ ≤ ρ
   a0 : ∀ x : E3, (∀ k, |x k - z k| ≤ ρ₀ + 3 * (s.L : ℝ) ^ (s.J + 1)) → (K.a : E3 → ℝ) x = 0
 
--- Annulus where the replacement changes.
+/-- 环。 -/
 def Rng (s : SD) (z : Pos) (ρ₀ ρ : ℕ) (Q : Blk) : Prop := InR s.L z ρ Q ∧ ¬ InR s.L z ρ₀ Q
 
 variable (I : Inn K z ρ₀ ρ)
@@ -76,6 +78,7 @@ lemma In3 {Q : Blk} (hc : Q.lev ≤ s.J) (h : InR s.L z ρ₀ Q) : ∀ x ∈ Qh 
   have : (0 : ℝ) < (s.L : ℝ) ^ Q.lev := by have := s.L0; positivity
   linarith
 
+/-- 截断函数在 `Bc` 上不是常数时靠近中心。 -/
 lemma Rg_near {c : Blk} (hc : c.lev ≤ s.J) (h : (SD.cpt K b).Rg c) : ‖(ct s.L c : E3) - K.z‖ ≤ K.r₂ + (s.L : ℝ) ^ (s.J + 1) := by
   obtain ⟨y, hy, hne⟩ := h
   have h1 := Bc_ct (A := s.alg b) hy
@@ -91,7 +94,7 @@ lemma Rg_near {c : Blk} (hc : c.lev ≤ s.J) (h : (SD.cpt K b).Rg c) : ‖(ct s.
   rw [K.a_out y h3, K.a_out (ct s.L c) (by linarith)]
 
 include R in
-
+/-- 补偿只在区域中。 -/
 lemma gv_near {E : Finset (s.alg b).C} {σ : (s.alg b).C → Yc} {d : (s.alg b).C} (h : (SD.cpt K b).gv E σ d ≠ 0) : InR s.L z ρ d.1 := by
   have hd := (s.mem_Cl.1 d.2).1
   have hp := pwp s
@@ -156,7 +159,7 @@ lemma gv_near {E : Finset (s.alg b).C} {σ : (s.alg b).C → Yc} {d : (s.alg b).
 variable {W : ((s.alg b).C → Yc) → ℝ≥0∞} (hW : Wt W)
 
 include R I hW in
-
+/-- 一个胞腔的代价。 -/
 lemma cost_le (σ : (s.alg b).C → Yc) {c : (s.alg b).C} (hc : c ∈ Ef (St b K) σ) :
     (St b K).cost W (pre (St b K) σ c) σ c ≤ ENNReal.ofReal ((if ¬ InR s.L z ρ₀ c.1 then Reveal.hc W (pre (St b K) σ c) σ c else 0) +
       (if Rng s z ρ₀ ρ c.1 then Reveal.hc W (pre (St b K) σ c) σ c else 0) + ‖(SD.cpt K b).gv (pre (St b K) σ c) σ c‖ ^ 2) := by

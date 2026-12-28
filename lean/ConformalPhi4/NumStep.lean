@@ -1,4 +1,14 @@
-/- Scalar inequalities for the induction. See `num_step`. -/
+/-
+可变尺度的一步重整化群：数值部分（命题 15.5 证明中 (iv) 与引理 15.6 共用的求和）。
+
+一步由三次归并组成：
+  1. 涨落积分与重新分块，对象是活动度 `K(X)` 与 `P(Δ)`，按 `q` 取闭包；
+  2. 抽取，对象是 `K̃(Y)` 与 `e^{-F(W)} - 1`；
+  3. 边界修正 `e^{-𝖣(Δ)} - 1`（只在可变尺度时出现）。
+
+每次归并都用 `ActBound.sum_gw_nact_le`。冻结的块 `Fz` 不参与接触，所以支在冻结块上的活动度一步之后
+不变，也不损失常数。
+-/
 import ConformalPhi4.ActBound
 import ConformalPhi4.Reblock
 
@@ -17,7 +27,8 @@ section
 
 variable {ι : Type*}
 
--- Geometry of active and frozen blocks at a step.
+/-- 一步的几何：`Λ` 是本步的铺砌，`Fz` 是早已冻结的块，`U` 是要并成 `L`-块的块，`Λ ∖ Fz ∖ U` 从此冻结。
+`q` 把 `U` 的块映到所在的 `L`-块，其余的块不动。 -/
 structure Geom (T : ι → ι → Prop) (q : ι → ι) (Λ Fz U : Finset ι) (D : ℝ) : Prop where
   refl : ∀ x, T x x
   symm : ∀ x y, T x y → T y x
@@ -34,6 +45,7 @@ structure Geom (T : ι → ι → Prop) (q : ι → ι) (Λ Fz U : Finset ι) (D
 
 variable {T : ι → ι → Prop} {q : ι → ι} {Λ Fz U : Finset ι} {D : ℝ}
 
+/-- 新铺砌中的块，或是新的 `L`-块，或是原来的块。 -/
 lemma Geom.mem_image (h : Geom T q Λ Fz U D) {x : ι} (hx : x ∈ Λ.image q) :
     x ∈ U.image q ∨ (x ∈ Λ ∧ x ∉ U) := by
   obtain ⟨y, hy, rfl⟩ := Finset.mem_image.1 hx
@@ -41,6 +53,7 @@ lemma Geom.mem_image (h : Geom T q Λ Fz U D) {x : ι} (hx : x ∈ Λ.image q) :
   · exact Or.inl (mem_image_of_mem q hyU)
   · rw [h.fix y hy hyU]; exact Or.inr ⟨hy, hyU⟩
 
+/-- 取闭包后落在不变的块上，则它本来就是这个块。 -/
 lemma Geom.eq_of_q (h : Geom T q Λ Fz U D) {x y : ι} (hy : y ∈ Λ) (hx : x ∈ Λ) (hxU : x ∉ U)
     (he : q y = x) : y = x := by
   by_cases hyU : y ∈ U
@@ -56,10 +69,12 @@ lemma Geom.n_fz (h : Geom T q Λ Fz U D) {n : ι} (hn : n ∈ U.image q) : n ∉
 
 lemma Geom.n_sub (h : Geom T q Λ Fz U D) : U.image q ⊆ Λ.image q := image_subset_image h.u_sub
 
+/-- 新铺砌中与冻结块接触的块，是原来的不在 `U` 中的块。 -/
 lemma Geom.touch_fz (h : Geom T q Λ Fz U D) {x y : ι} (hx : x ∈ Fz) (hy : y ∈ Λ.image q)
     (ht : T x y) : y ∈ Λ ∧ y ∉ U :=
   (h.mem_image hy).resolve_left fun hn => h.far x hx y hn ht
 
+/-- 不动块上取闭包是恒等的几何（第三次归并用）。 -/
 lemma Geom.id_step (h : Geom T q Λ Fz U D) (hD : 1 ≤ D) :
     Geom T id (Λ.image q) Fz (U.image q) D where
   refl := h.refl
@@ -80,13 +95,15 @@ lemma Geom.id_step (h : Geom T q Λ Fz U D) (hD : 1 ≤ D) :
           exact_mod_cast card_le_card this
       _ ≤ D := by simpa using hD
 
--- Compatibility between ordinary polymers and individual block factors.
+/-! ### 三次归并的相容条件与接触 -/
+
+/-- 第一次归并的相容条件：聚合物互不接触，`P` 块在 `U` 中且不在聚合物中。 -/
 def V₁ (T : ι → ι → Prop) (U : Finset ι) (𝒞 : Finset (Finset ι ⊕ ι)) : Prop :=
   Ok T 𝒞 ∧ 𝒞.toRight ⊆ U
 
 lemma link₁ (h : Geom T q Λ Fz U D) {𝒞 : Finset (Finset ι ⊕ ι)} (h𝒞 : 𝒞 ⊆ (polys Λ).disjSum Λ)
     (hV : V₁ T U 𝒞) : ∀ a ∈ 𝒞, ∀ b ∈ 𝒞, a ≠ b → tch T (cl q) a b → link T Fz (cl q) a b := by
-
+  -- 每个闭包中的块：或在 `U.image q` 中，或是对象原来的块
   have key : ∀ a ∈ 𝒞, ∀ x ∈ cl q a, x ∈ Λ.image q ∧ (x ∈ Λ → x ∉ U → ∃ X, a = Sum.inl X ∧ x ∈ X) := by
     intro a ha x hx
     rcases mem_disjSum.1 (h𝒞 ha) with ⟨X, hX, rfl⟩ | ⟨i, hi, rfl⟩
@@ -99,7 +116,7 @@ lemma link₁ (h : Geom T q Λ Fz U D) {𝒞 : Finset (Finset ι ⊕ ι)} (h𝒞
       subst hx'
       exact ⟨mem_image_of_mem q hi, fun hxΛ hxU =>
         absurd (mem_image_of_mem q hiU) (h.sep _ hxΛ hxU)⟩
-
+  -- 一边冻结则矛盾
   have hno : ∀ a ∈ 𝒞, ∀ b ∈ 𝒞, a ≠ b → ∀ x ∈ cl q a, ∀ y ∈ cl q b, T x y → x ∉ Fz := by
     intro a ha b hb hne x hx y hy ht hxF
     obtain ⟨hyΛ, hyU⟩ := h.touch_fz hxF (key b hb y hy).1 ht
@@ -114,6 +131,7 @@ lemma link₁ (h : Geom T q Λ Fz U D) {𝒞 : Finset (Finset ι ⊕ ι)} (h𝒞
   exact ⟨x, mem_sdiff.2 ⟨hx, hno a ha b hb hne x hx y hy ht⟩, y,
     mem_sdiff.2 ⟨hy, hno b hb a ha hne.symm y hy x hx (h.symm _ _ ht)⟩, ht⟩
 
+/-- 第二次归并（抽取）中的接触。`Sm` 是 `F` 的支集，含于新的 `L`-块。 -/
 lemma link₂ (h : Geom T q Λ Fz U D) {Sm : Finset (Finset ι)} (hSm : ∀ W ∈ Sm, W ⊆ U.image q)
     {𝒞 : Finset (Finset ι ⊕ Finset ι)} (h𝒞 : 𝒞 ⊆ (polys (Λ.image q)).disjSum Sm)
     (hV : Valid T 𝒞) : ∀ a ∈ 𝒞, ∀ b ∈ 𝒞, a ≠ b → tch T (Sum.elim id id) a b →
@@ -138,7 +156,9 @@ lemma link₂ (h : Geom T q Λ Fz U D) {Sm : Finset (Finset ι)} (hSm : ∀ W �
   exact ⟨x, mem_sdiff.2 ⟨hx, hno a ha b hb hne x hx y hy ht⟩, y,
     mem_sdiff.2 ⟨hy, hno b hb a ha hne.symm y hy x hx (h.symm _ _ ht)⟩, ht⟩
 
--- Exponential weight on blocks that are still active.
+/-! ### 数值的一步 -/
+
+/-- 不冻结的块上多乘 `e^t`。 -/
 noncomputable def γe (Fz : Finset ι) (γ : ι → ℝ) (t : ℝ) (x : ι) : ℝ :=
   if x ∈ Fz then γ x else γ x * Real.exp t
 
@@ -163,32 +183,32 @@ lemma gw_γe_succ (γ : ι → ℝ) (t : ℝ) (Z : Finset ι) :
     gw (γe Fz γ t) Z * Real.exp ((Z \ Fz).card) = gw (γe Fz γ (t + 1)) Z := by
   rw [gw_γe, gw_γe, mul_assoc, ← Real.exp_add]; congr 2; ring
 
--- Majorant for one object before regrouping.
+/-- 第一次归并的对象权。 -/
 noncomputable def w1 (Fz U : Finset ι) (C p : ℝ) (k : Finset ι → ℝ) : Finset ι ⊕ ι → ℝ :=
   Sum.elim (fun X => C ^ (X \ Fz).card * k X) (fun i => if i ∈ U then C * p else 0)
 
--- Majorant for the fluctuation step.
+/-- `𝒮` 的数值界。 -/
 noncomputable def s1 (T : ι → ι → Prop) (q : ι → ι) (Λ Fz U : Finset ι) (C p : ℝ)
     (k : Finset ι → ℝ) (Z : Finset ι) : ℝ :=
   nact T (cl q) ((polys Λ).disjSum Λ) (V₁ T U) (w1 Fz U C p k) Z
 
--- Cost of the connected extraction exponential.
+/-- `e^{-V} (e^F - 1)^+` 的数值界。 -/
 noncomputable def jn (T : ι → ι → Prop) (Sm : Finset (Finset ι)) (ρ : ℝ) (Z : Finset ι) : ℝ :=
   nact T id Sm (fun _ => True) (fun _ => ρ) Z
 
--- Bound after extraction.
+/-- 抽取后的数值界。 -/
 noncomputable def s2 (T : ι → ι → Prop) (q : ι → ι) (Λ Fz U : Finset ι) (Sm : Finset (Finset ι))
     (C p ρ : ℝ) (k : Finset ι → ℝ) (Z : Finset ι) : ℝ :=
   nact T (Sum.elim id id) ((polys (Λ.image q)).disjSum Sm) (Valid T)
     (Sum.elim (fun Y => s1 T q Λ Fz U C p k Y + jn T Sm ρ Y) (fun _ => ρ)) Z
 
--- Bound after correcting the boundary terms.
+/-- 边界修正后的数值界。 -/
 noncomputable def s3 (T : ι → ι → Prop) (q : ι → ι) (Λ Fz U : Finset ι) (Sm : Finset (Finset ι))
     (C p ρ : ℝ) (k : Finset ι → ℝ) (Z : Finset ι) : ℝ :=
   nact T (cl id) ((polys (Λ.image q)).disjSum (Λ.image q)) (V₁ T (U.image q))
     (Sum.elim (s2 T q Λ Fz U Sm C p ρ k) (fun l => if l ∈ U.image q then ρ else 0)) Z
 
--- Final activity bound including the vacuum factor.
+/-- 一步之后的数值界；`2` 来自提出真空能。 -/
 noncomputable def kNew (T : ι → ι → Prop) (q : ι → ι) (Λ Fz U : Finset ι) (Sm : Finset (Finset ι))
     (C p ρ : ℝ) (k : Finset ι → ℝ) (Z : Finset ι) : ℝ :=
   2 ^ (Z ∩ U.image q).card * s3 T q Λ Fz U Sm C p ρ k Z
@@ -201,6 +221,7 @@ lemma sum_disjSum_filter {α β : Type*} [DecidableEq α] [DecidableEq β] (A : 
   simp only [sum_filter, sum_disjSum]
   congr 1 <;> refine sum_congr rfl fun _ _ => ?_ <;> congr
 
+/-- 一次归并，写成 `γe` 的形式。 -/
 lemma stage (h : Geom T q Λ Fz U D) {α : Type*} [DecidableEq α] {s : α → Finset ι} {S : Finset α}
     (hS : ∀ a ∈ S, s a ⊆ Λ.image q) {V : Finset α → Prop}
     (hV : ∀ 𝒞 ⊆ S, V 𝒞 → ∀ a ∈ 𝒞, ∀ b ∈ 𝒞, a ≠ b → tch T s a b → link T Fz s a b)
@@ -217,15 +238,16 @@ lemma stage (h : Geom T q Λ Fz U D) {α : Type*} [DecidableEq α] {s : α → F
   exact (sum_gw_nact_le h.symm hS hV (one_le_γe hγ ht) hw hμ0 h.deg_nonneg
     (fun x hx => (h1 x).trans (hRμ x hx)) h.deg hDμ x).trans (h1 x)
 
--- Rooted sum of input weights after taking covers.
+/-- 原来的活动度经取闭包后在块 `x` 处的加权和。 -/
 noncomputable def Mx (q : ι → ι) (Λ Fz : Finset ι) (C : ℝ) (γ : ι → ℝ) (k : Finset ι → ℝ) (x : ι) :
     ℝ :=
   ∑ X ∈ (polys Λ).filter (fun X => x ∈ X.image q),
     gw (γe Fz γ 4) (X.image q) * (C ^ (X \ Fz).card * k X)
 
--- Contribution of the small ordinary factors.
+/-- 小量的贡献。 -/
 noncomputable def Ex (D C p ρ Γ : ℝ) : ℝ := D * (Real.exp 4 * Γ) ^ 8 * (C * p + 3 * ρ)
 
+/-- **一步的数值界。** -/
 theorem num_step (h : Geom T q Λ Fz U D) (hD1 : 1 ≤ D) {Sm : Finset (Finset ι)}
     (hSm : ∀ W ∈ Sm, W ⊆ U.image q) (hSm8 : ∀ W ∈ Sm, W.card ≤ 8)
     (hSmD : ∀ x, ((Sm.filter (fun W => x ∈ W)).card : ℝ) ≤ D)
@@ -271,7 +293,7 @@ theorem num_step (h : Geom T q Λ Fz U D) (hD1 : 1 ≤ D) {Sm : Finset (Finset �
     rintro (X | i)
     · exact mul_nonneg (pow_nonneg hC _) (hk X)
     · simp only [w1, Sum.elim_inr]; split_ifs <;> positivity
-
+  -- 第一次归并
   have hR1 : ∀ x, ∑ a ∈ ((polys Λ).disjSum Λ).filter (fun a => x ∈ cl q a),
       gw (γe Fz γ 4) (cl q a) * w1 Fz U C p k a ≤
         Mx q Λ Fz C γ k x + if x ∈ U.image q then D * P8 * (C * p) else 0 := by
@@ -317,7 +339,7 @@ theorem num_step (h : Geom T q Λ Fz U D) (hD1 : 1 ≤ D) {Sm : Finset (Finset �
       · exact image_subset_image (mem_polys.1 hX).1
       · exact singleton_subset_iff.2 (mem_image_of_mem q hi))
     (fun 𝒞 h𝒞 hV => link₁ h h𝒞 hV) hγ hw1 (by norm_num) (by norm_num) hμ0 hDμ hR1 (hEx hE1)
-
+  -- `(e^F - 1)^+`
   have hE2 : D * P8 * ρ ≤ Ex D C p ρ Γ := by
     unfold Ex; rw [← hP8]
     exact mul_le_mul_of_nonneg_left (by nlinarith [mul_nonneg hC hp]) (by positivity)
@@ -332,7 +354,7 @@ theorem num_step (h : Geom T q Λ Fz U D) (hD1 : 1 ≤ D) {Sm : Finset (Finset �
           mem_sdiff.2 ⟨hy, h.n_fz (hSm W' (h𝒞 hW') hy)⟩, ht⟩) hγ (fun _ => hρ) (by norm_num)
     (by norm_num) hμ0 hDμ (hWsum 4 (by norm_num) le_rfl) (fun x hx => by
       have := hEx hE2 x hx; linarith [hMx0 x])
-
+  -- 第二次归并
   have hs1 : ∀ Y, 0 ≤ s1 T q Λ Fz U C p k Y := fun Y => nact_nonneg hw1 Y
   have hjn : ∀ Y, 0 ≤ jn T Sm ρ Y := fun Y => nact_nonneg (fun _ => hρ) Y
   have hsubp : ∀ x, (polys (Λ.image q)).filter (fun Y => x ∈ Y) ⊆
@@ -367,7 +389,7 @@ theorem num_step (h : Geom T q Λ Fz U D) (hD1 : 1 ≤ D) {Sm : Finset (Finset �
       · exact (mem_polys.1 hY).1
       · exact (hSm W hW).trans h.n_sub)
     (fun 𝒞 h𝒞 hV => link₂ h hSm h𝒞 hV) hγ hw2 (by norm_num) (by norm_num) hμ0 hDμ hR2 (hEx hE3)
-
+  -- 第三次归并
   have hs2 : ∀ Y, 0 ≤ s2 T q Λ Fz U Sm C p ρ k Y := fun Y => nact_nonneg hw2 Y
   have h' := h.id_step hD1
   have hw3 : ∀ a : Finset ι ⊕ ι, 0 ≤ Sum.elim (s2 T q Λ Fz U Sm C p ρ k)

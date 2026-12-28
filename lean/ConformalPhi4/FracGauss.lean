@@ -1,4 +1,6 @@
-/- Construction of the fractional Gaussian field. See `norm_HF`. -/
+/-
+分数高斯测度：协方差为 `C_{-∞}` 的中心高斯测度在 `𝒮'(ℝ^d)` 上存在。
+-/
 import ConformalPhi4.Minlos
 import Mathlib.MeasureTheory.Constructions.HaarToSphere
 
@@ -15,6 +17,8 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E]
 
 namespace FracGauss
+
+/-! ### 连续线性算子的点值界 -/
 
 lemma op_decay (A : 𝓢(E, ℝ) →L[ℝ] 𝓢(E, ℂ)) (N : ℕ) : ∃ C : ℝ, 0 ≤ C ∧ ∃ m : ℕ, ∀ f y, ‖A f y‖ ≤ C * P E m f * (1 + ‖y‖) ^ (-(N : ℝ)) := by
   set q : Seminorm ℝ 𝓢(E, ℂ) := (Finset.Iic (N, 0)).sup (schwartzSeminormFamily ℝ E ℂ) with hq
@@ -37,7 +41,9 @@ lemma op_decay (A : 𝓢(E, ℝ) →L[ℝ] 𝓢(E, ℂ)) (N : ℕ) : ∃ C : ℝ
   rw [mul_assoc]
   exact mul_le_mul_of_nonneg_left h5 (by positivity)
 
--- Spectral square root of the fractional covariance.
+/-! ### 权 -/
+
+/-- `ω(k) = (2π|k|)^{-a/2}`。 -/
 noncomputable def om (a : ℝ) (k : E) : ℝ := (2 * Real.pi * ‖k‖) ^ (-(a / 2))
 
 lemma om_nonneg (a : ℝ) (k : E) : 0 ≤ om a k := Real.rpow_nonneg (by have := Real.pi_pos; positivity) _
@@ -48,6 +54,7 @@ lemma om_sq (a : ℝ) (k : E) : om a k ^ 2 = (2 * Real.pi * ‖k‖) ^ (-a) := b
 
 lemma om_meas (a : ℝ) : Measurable (om a : E → ℝ) := (measurable_norm.const_mul _).pow_const _
 
+/-- `ω² (1+|k|)^{-r}` 可积。 -/
 lemma om_int [Nontrivial E] {a r : ℝ} (h0 : 0 ≤ a) (ha : a < Module.finrank ℝ E) (hr : (Module.finrank ℝ E : ℝ) < r) :
     Integrable fun k : E => om a k ^ 2 * (1 + ‖k‖) ^ (-r) := by
   have hpi := Real.pi_pos
@@ -78,6 +85,7 @@ lemma om_int [Nontrivial E] {a r : ℝ} (h0 : 0 ≤ a) (ha : a < Module.finrank 
     have h5 : (2 * Real.pi * ‖k‖) ^ (-a) ≤ 1 := Real.rpow_le_one_of_one_le_of_nonpos (by nlinarith [Real.two_le_pi]) (by linarith)
     exact mul_le_of_le_one_left h2 h5
 
+/-- 平方可积的判据。 -/
 lemma om_mem [Nontrivial E] {a : ℝ} (h0 : 0 ≤ a) (ha : a < Module.finrank ℝ E) {g : E → ℂ} (hg : AEStronglyMeasurable g volume) {C : ℝ}
     (hC : ∀ k, ‖g k‖ ≤ C * (1 + ‖k‖) ^ (-((Module.finrank ℝ E + 1 : ℕ) : ℝ))) : MemLp (fun k => (om a k : ℂ) * g k) 2 volume := by
   have hm : AEStronglyMeasurable (fun k => (om a k : ℂ) * g k) volume := (Complex.measurable_ofReal.comp (om_meas a)).aestronglyMeasurable.mul hg
@@ -91,7 +99,9 @@ lemma om_mem [Nontrivial E] {a : ℝ} (h0 : 0 ≤ a) (ha : a < Module.finrank �
     rw [← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]; congr 1; push_cast; ring
   rw [mul_pow, h2]; ring
 
--- Hilbert space of frequency functions.
+/-! ### `L²(ℝ^d; ℂ)` 作为实 Hilbert 空间 -/
+
+/-- 频率空间。 -/
 noncomputable abbrev HF (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] := Lp ℂ 2 (volume : Measure E)
 
 lemma inner_HF (e : HF E) {g : E → ℂ} (hg : MemLp g 2 volume) : ⟪e, hg.toLp⟫ = ∫ k, (conj (e k) * g k).re := by

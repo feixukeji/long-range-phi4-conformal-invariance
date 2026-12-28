@@ -1,4 +1,6 @@
-/- The field space and its measurable structure. See `lv_zero`. -/
+/-
+`C^∞(ℝ³)` 满足 `Fld`、`FSp`、`Crd`。
+-/
 import ConformalPhi4.FieldC
 
 open MeasureTheory Filter Topology Set
@@ -13,7 +15,7 @@ namespace FC
 
 open Tiling ConformalPhi4.Lattice
 
--- Closed spatial cube.
+/-- 闭方体。 -/
 def cube (a : Fin 3 → ℤ) : Set E3 := Icc (fun k => (a k : ℝ) - 1 / 2) fun k => (a k : ℝ) + 1 / 2
 
 lemma mem_cube {a : Fin 3 → ℤ} {y : E3} : y ∈ cube a ↔ ∀ k, |y k - a k| ≤ 1 / 2 := by
@@ -32,13 +34,13 @@ lemma cb_sub_cube {x : Blk} : cb x ⊆ cube x.pos := fun _ hy => mem_cube.2 fun 
 
 lemma ctr_mem (a : Fin 3 → ℤ) : (fun k => (a k : ℝ)) ∈ cube a := mem_cube.2 fun k => by simp
 
--- Restrict a smooth function to the closed cube.
+/-- 限制到闭方体。 -/
 noncomputable def resL (a : Fin 3 → ℤ) : Sm →ₗ[ℝ] C(↥(cube a), ℝ) where
   toFun φ := ⟨fun y => (φ : E3 → ℝ) y, (sm_cont φ).comp continuous_subtype_val⟩
   map_add' _ _ := rfl
   map_smul' _ _ := by ext y; rfl
 
--- Uniform norm on a closed cube.
+/-- 闭方体上的上确界范数。 -/
 noncomputable def S (a : Fin 3 → ℤ) : Seminorm ℝ Sm := (normSeminorm ℝ C(↥(cube a), ℝ)).comp (resL a)
 
 lemma le_S {a : Fin 3 → ℤ} (φ : Sm) {y : E3} (hy : y ∈ cube a) : |(φ : E3 → ℝ) y| ≤ S a φ :=
@@ -48,7 +50,7 @@ lemma S_le {a : Fin 3 → ℤ} (φ : Sm) {M : ℝ} (h : ∀ y ∈ cube a, |(φ :
   have hM : 0 ≤ M := (abs_nonneg _).trans (h _ (ctr_mem a))
   exact (ContinuousMap.norm_le (resL a φ) hM).2 fun y => h y y.2
 
--- Multi-indices of bounded order.
+/-- `|α| ≤ n` 的多重指标。 -/
 def mi (n : ℕ) : Finset (Fin 3 → ℕ) := (Fintype.piFinset fun _ => Finset.range (n + 1)).filter fun α => α 0 + α 1 + α 2 ≤ n
 
 lemma mem_mi {n : ℕ} {α : Fin 3 → ℕ} : α ∈ mi n ↔ α 0 + α 1 + α 2 ≤ n := by
@@ -57,7 +59,7 @@ lemma mem_mi {n : ℕ} {α : Fin 3 → ℕ} : α ∈ mi n ↔ α 0 + α 1 + α 2
   rw [Finset.mem_range]
   fin_cases k <;> simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk] <;> omega
 
--- C² size over a cube.
+/-- 方体上的 `C²` 范数。 -/
 noncomputable def C2 (a : Fin 3 → ℤ) : Seminorm ℝ Sm := (mi 2).sup fun α => (S a).comp (pa α)
 
 lemma le_C2 {a : Fin 3 → ℤ} (φ : Sm) {α : Fin 3 → ℕ} (hα : α 0 + α 1 + α 2 ≤ 2) {y : E3} (hy : y ∈ cube a) :
@@ -86,7 +88,7 @@ lemma eq_zero_of_C2 {a : Fin 3 → ℤ} {φ : Sm} (h : C2 a φ = 0) (α : Fin 3 
     exact closure_minimal (fun y hy => h2 y hy) (isClosed_eq (sm_cont _) continuous_const)
   exact fun y hy => h3 hy
 
--- Parameters for the directional norm and regulator.
+/-- 参数：`h`、`Δ`、调节子的导数阶 `σ`、系数 `κ`、`α₀`。 -/
 structure CPar where
   h : ℝ
   dφ : ℝ
@@ -100,7 +102,7 @@ structure CPar where
 
 variable (P : CPar) (L : ℕ)
 
--- Field in the units of a specified layer.
+/-- 第 `j` 层的场 `L^{jΔ} φ(L^j ·)`。 -/
 noncomputable def lv (j : ℕ) : Sm →ₗ[ℝ] Sm := scl ((L : ℝ) ^ ((j : ℝ) * P.dφ)) ((L : ℝ) ^ j)
 
 lemma lv_apply (j : ℕ) (φ : Sm) (y : E3) :
@@ -113,10 +115,11 @@ lemma lv_succ (hL : 0 < L) (j : ℕ) (φ : Sm) : lv P L (j + 1) φ = scl ((L : �
   congr 2
   push_cast; ring
 
+/-- 平方可积性。 -/
 lemma sq_int (x : Blk) (φ : Sm) : IntegrableOn (fun y => (φ : E3 → ℝ) y ^ 2) (cb x) volume :=
   (((sm_cont φ).pow 2).continuousOn.integrableOn_compact (cube_compact x.pos)).mono_set cb_sub_cube
 
--- Integral of the square of a derivative over a block.
+/-- `∫_{cb x} (T φ)²`，`T` 线性。 -/
 noncomputable def qI (x : Blk) (T : Sm →ₗ[ℝ] Sm) (φ : Sm) : ℝ := ∫ y in cb x, (T φ : E3 → ℝ) y ^ 2
 
 lemma qI_nonneg (x : Blk) (T : Sm →ₗ[ℝ] Sm) (φ : Sm) : 0 ≤ qI x T φ := integral_nonneg fun _ => sq_nonneg _
@@ -145,7 +148,7 @@ lemma qI_smul (x : Blk) (T : Sm →ₗ[ℝ] Sm) (t : ℝ) (φ : Sm) : qI x T (t 
   have h1 : (T (t • φ) : E3 → ℝ) y = t * (T φ : E3 → ℝ) y := by rw [map_smul]; rfl
   simp only [h1]; ring
 
--- Normalized direction seminorm on a block.
+/-- 半范数 `h⁻¹ ‖L^{jΔ} φ(L^j ·)‖_{C²}`。 -/
 noncomputable def pn (x : Blk) : Seminorm ℝ Sm := (C2 x.pos).comp (P.h⁻¹ • lv P L x.lev)
 
 lemma hpos : 0 < P.h := by linarith [P.h16]
@@ -197,7 +200,7 @@ lemma qI_loc {x : Blk} {φ ψ : Sm} (h : pn P L x (φ - ψ) = 0) (α : Fin 3 →
   change (pa α (lv P L x.lev φ) : E3 → ℝ) y ^ 2 = (pa α (lv P L x.lev ψ) : E3 → ℝ) y ^ 2
   rw [this]
 
--- Concrete field structure for the block transformation.
+/-- 具体的场空间，抽象接口 `Fld`。 -/
 noncomputable def fld (hL : Odd L) : Fld Sm L where
   p := pn P L
   p_up x φ := by
@@ -228,7 +231,9 @@ noncomputable def fld (hL : Odd L) : Fld Sm L where
   Q_meas x := measurable_const.mul (Finset.measurable_sum _ fun α _ => qI_meas x ((pa_meas α).comp (scl_meas _ _)))
   A_meas x := measurable_const.mul (qI_meas x (scl_meas _ _))
 
--- Field evaluation in physical coordinates.
+/-! ### `FSp` 与 `Crd` -/
+
+/-- 求值。 -/
 def evl (y : E3) : Sm →ₗ[ℝ] ℝ where
   toFun φ := (φ : E3 → ℝ) y
   map_add' _ _ := rfl
@@ -238,6 +243,7 @@ lemma pd_lv (j : ℕ) (ν : Fin 3) (φ : Sm) (y : E3) : (pd ν (lv P L j φ) : E
     (L : ℝ) ^ ((j : ℝ) * P.dφ) * (L : ℝ) ^ j * (pd ν φ : E3 → ℝ) ((L : ℝ) ^ j • y) := by
   rw [lv, pd_scl, scl_apply]
 
+/-- 方体中两点的差由一阶导数控制（`|·|_∞`）。 -/
 lemma C2_lip {a : Fin 3 → ℤ} (φ : Sm) {y z : E3} (hy : y ∈ cube a) (hz : z ∈ cube a) :
     |(φ : E3 → ℝ) y - (φ : E3 → ℝ) z| ≤ 3 * C2 a φ * ‖y - z‖ := by
   have h1 : ∀ x ∈ cube a, ‖fderiv ℝ (φ : E3 → ℝ) x‖ ≤ 3 * C2 a φ := fun x hx => by
@@ -259,6 +265,7 @@ lemma C2_lip {a : Fin 3 → ℤ} (φ : Sm) {y z : E3} (hy : y ∈ cube a) (hz : 
   have := (cube_convex a).norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℝ) (fun x _ => sm_diff φ x) h1 hz hy
   rwa [Real.norm_eq_abs] at this
 
+/-- 接触的两个方体之间有一个公共点，到两点的距离都不超过两点的距离。 -/
 lemma mid_pt {a a' : Fin 3 → ℤ} (h : ∀ k, |a k - a' k| ≤ 1) {y y' : E3} (hy : y ∈ cube a) (hy' : y' ∈ cube a') :
     ∃ z ∈ cube a ∩ cube a', ‖y - z‖ ≤ ‖y - y'‖ ∧ ‖z - y'‖ ≤ ‖y - y'‖ := by
   rw [mem_cube] at hy hy'
@@ -289,7 +296,7 @@ lemma mid_pt {a a' : Fin 3 → ℤ} (h : ∀ k, |a k - a' k| ≤ 1) {y y' : E3} 
   · refine (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun k => ?_
     exact (hz4 k).trans (norm_le_pi_norm (y - y') k)
 
--- Field data with derivative evaluation and quartic integral.
+/-- 接口 `FSp`。 -/
 noncomputable def fsp (hL : Odd L) : FSp (fld P L hL) where
   h := P.h
   h_pos := hpos P
@@ -344,10 +351,10 @@ noncomputable def fsp (hL : Odd L) : FSp (fld P L hL) where
     change P.κ * _ = t ^ 2 * (P.κ * _)
     rw [Finset.sum_congr rfl fun α _ => qI_smul x (pa α ∘ₗ lv P L x.lev) t φ, ← Finset.mul_sum]; ring
 
--- Constant smooth field.
+/-- 常数场。 -/
 def cst (c : ℝ) : Sm := ⟨fun _ => c, show ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (fun _ : E3 => c) from contDiff_const⟩
 
--- Centered coordinate function.
+/-- 坐标场 `y_ν - c`。 -/
 def crdF (ν : Fin 3) (c : ℝ) : Sm := ⟨fun y => y ν - c,
   show ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (fun y : E3 => y ν - c) from (contDiff_apply ℝ ℝ ν).sub contDiff_const⟩
 
@@ -380,6 +387,7 @@ lemma C2_cst (a : Fin 3 → ℤ) (c : ℝ) : C2 a (cst c) ≤ |c| := by
   obtain ⟨c', h, e⟩ := pa_cst α c
   rw [e]; exact h
 
+/-- 坐标场的各阶导数是坐标场自己，或 `≤ 1` 的常数。 -/
 lemma pdpow_crd (ν ν' : Fin 3) (n : ℕ) (c : ℝ) : ((pd ν : Module.End ℝ Sm) ^ n) (crdF ν' c) = crdF ν' c ∨
     ∃ c', |c'| ≤ 1 ∧ ((pd ν : Module.End ℝ Sm) ^ n) (crdF ν' c) = cst c' := by
   cases n with
@@ -405,8 +413,7 @@ lemma lv_zero (φ : Sm) : lv P L 0 φ = φ := by
   ext y; rw [lv_apply]; simp
 
 open Classical in
-
--- Constant and coordinate probes for extraction.
+/-- 接口 `Crd`：常数场与坐标场。 -/
 noncomputable def crd (hL : Odd L) : Crd (fsp P L hL) where
   one := cst 1
   xc X ν := crdF ν (bar X ν)

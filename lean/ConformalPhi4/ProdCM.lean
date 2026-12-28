@@ -1,4 +1,6 @@
-/- Product Gaussian measures. See `cm_lm`. -/
+/-
+乘积空间上部分积分的 Cameron–Martin 公式。
+-/
 import ConformalPhi4.NoiseLin
 import ConformalPhi4.RevealSum
 
@@ -13,15 +15,16 @@ namespace Reveal
 
 variable {C : Type*} [Fintype C] [DecidableEq C]
 
--- Translation on the selected set of independent cells.
+/-- 在 `A` 的胞腔上平移噪声。 -/
 def sh (v : C → LS) (A : Finset C) (σ : C → Yc) : C → Yc := fun c => if c ∈ A then ((σ c).1 + (v c).c, (σ c).2) else σ c
 
--- Exponent in the product Gaussian translation formula.
+/-- 指数。 -/
 noncomputable def lw (v : C → LS) (A : Finset C) (σ : C → Yc) : ℝ := ∑ c ∈ A, ((v c).lin (σ c).1 - ‖v c‖ ^ 2 / 2)
 
 lemma lw_meas (v : C → LS) (A : Finset C) : Measurable (lw v A) :=
   Finset.measurable_sum _ fun c _ => ((v c).lin_meas.comp (measurable_pi_apply c).fst).sub_const _
 
+/-- 单个胞腔。 -/
 lemma cm_one (g : LS) {F : Yc → ℝ≥0∞} (hF : Measurable F) :
     ∫⁻ y, F (y.1 + g.c, y.2) ∂γY = ∫⁻ y, ENNReal.ofReal (Real.exp (g.lin y.1 - ‖g‖ ^ 2 / 2)) * F y ∂γY := by
   have hm1 : Measurable fun y : Yc => F (y.1 + g.c, y.2) := hF.comp ((measurable_fst.add_const _).prodMk measurable_snd)
@@ -32,6 +35,7 @@ lemma cm_one (g : LS) {F : Yc → ℝ≥0∞} (hF : Measurable F) :
   rw [g.cm (fun x => F (x, η)) (hF.comp (measurable_id.prodMk measurable_const))]
   exact lintegral_congr fun x => mul_comm _ _
 
+/-- **Cameron–Martin 公式，对 `A` 的胞腔积分。** -/
 theorem cm_lm (v : C → LS) (A : Finset C) : ∀ {F : (C → Yc) → ℝ≥0∞} (_ : Measurable F) (σ : C → Yc),
     (∫⋯∫⁻_A, (fun τ => F (sh v A τ)) ∂fun _ => γY) σ =
       (∫⋯∫⁻_A, (fun τ => ENNReal.ofReal (Real.exp (lw v A τ)) * F τ) ∂fun _ => γY) σ := by

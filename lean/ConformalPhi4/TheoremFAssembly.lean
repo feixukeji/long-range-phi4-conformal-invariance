@@ -1,11 +1,11 @@
-/- The infrared limit at fixed ultraviolet length. See `theoremFLimitFamily_of_BMS`. -/
 import ConformalPhi4.BMSVolumeData
 
+/-! 长程 φ⁴ 定理 F。把参数与临界轨道的 ε 邻域相交，在选择紫外长度之前固定耦合区间和临界质量。 -/
 open Filter Topology Set
 namespace ConformalPhi4.Flow.FC
 open BMS
 
--- Combine the critical family with the uniform bounds on the stopping rule.
+/-- 定理 1。附录 B 的估计给出整族定理 F 数据。 -/
 theorem theoremFDataFamily_of_BMS : BMSEstimates → TheoremFDataFamily := by
   intro H ρ
   obtain ⟨N,P,hcrit⟩ := criticalFamily_of_BMS H ρ
@@ -17,7 +17,7 @@ theorem theoremFDataFamily_of_BMS : BMSEstimates → TheoremFDataFamily := by
   refine ⟨g₁,g₂,μc,h₁,h₂,fun g h a ha => ?_⟩
   exact ready.hasData ⟨S,J,hn,g,μc g,hg g h⟩ ha
 
--- Remove the infrared cutoff assuming the one-step estimates.
+/-- 定理 2。所有红外截断与正实截断序列的测度存在，且共享弱极限。 -/
 theorem theoremFLimitFamily_of_BMS : BMSEstimates → TheoremFLimitFamily :=
   fun H => theoremFLimitFamily_of_data (theoremFDataFamily_of_BMS H)
 

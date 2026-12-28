@@ -1,4 +1,6 @@
-/- Identification of the cutoff law. See `obs_law`. -/
+/-
+[1] 的作用量换到单位尺度；截断测度与有限区域的临界测度的对应。
+-/
 import ConformalPhi4.LinkLaw
 import ConformalPhi4.Region
 import ConformalPhi4.FDD
@@ -18,6 +20,7 @@ open Tiling ConformalPhi4.Lattice Reveal Reveal.Alg CD Cpt Cluster FourCov FracG
 
 variable {D : CD} {ρ : Mollifier R3} {ℓ : ℝ} {a : ℝ} (ha : 0 < a)
 
+/-- 换元到单位尺度。 -/
 lemma int_scale {t : ℝ} (ht : 0 < t) (f : R3 → ℝ) : ∫ x, f x = t ^ 3 * ∫ y : E3, f (t • WithLp.toLp 2 y) := by
   have h1 := Measure.integral_comp_smul (volume : Measure R3) f t
   rw [show Module.finrank ℝ R3 = 3 by simp, abs_of_pos (by positivity), smul_eq_mul] at h1
@@ -25,6 +28,7 @@ lemma int_scale {t : ℝ} (ht : 0 < t) (f : R3 → ℝ) : ∫ x, f x = t ^ 3 * �
   have h3 : (fun x : R3 => f (t • WithLp.toLp 2 (WithLp.ofLp x))) = fun x => f (t • x) := rfl
   rw [← h2, h3, h1, ← mul_assoc, mul_inv_cancel₀ (by positivity), one_mul]
 
+/-- **作用量。** -/
 lemma action_unit (hℓ : 0 < ℓ) (χ : IRCutoff R3) {b : ℝ} (hb : 0 < b) (g m : ℝ) (φ : Field R3) :
     action D.Δ ρ χ ha b g m φ = ∫ y : E3, thb χ.toFun (b / (a * ℓ)) y *
       qf (g * (a * ℓ) ^ (3 - 4 * D.Δ)) (m * (a * ℓ) ^ (3 - 2 * D.Δ)) ((a * ℓ) ^ (2 * D.Δ) * ρ.wickConst D.Δ ha) (Xm ha D ρ ℓ φ y) := by
@@ -52,6 +56,7 @@ lemma action_unit (hℓ : 0 < ℓ) (χ : IRCutoff R3) {b : ℝ} (hb : 0 < b) (g 
   set θ := thb χ.toFun (b / t) y
   linear_combination (-(θ * g * (S ^ 4 - 6 * w * S ^ 2 + 3 * w ^ 2))) * p1 - θ * m * (S ^ 2 - w) * p2
 
+/-- 截断函数的轮廓。 -/
 lemma prof_of (χ : IRCutoff R3) : ∃ δ DD Mx : ℝ, Prof χ.toFun δ DD Mx := by
   obtain ⟨δ, h1, h2⟩ := Metric.eventually_nhds_iff_ball.1 χ.eq_one
   obtain ⟨Mx, hMx⟩ := χ.compact.exists_bound_of_continuous χ.smooth.continuous
@@ -79,6 +84,7 @@ lemma obs_meas2 {F : E3 → ℝ → V} (hF : Continuous (Function.uncurry F)) : 
   have h1 : Measurable fun q : Sm × E3 => F q.2 ((q.1 : E3 → ℝ) q.2) := hF.measurable.comp (measurable_snd.prodMk joint_meas)
   exact h1.stronglyMeasurable.integral_prod_right'.measurable
 
+/-- 积分型泛函的分布相同。 -/
 theorem obs_law (hD : m.s.D = D) (hρ : RhoOf D ρ ℓ) (hℓ : 0 < ℓ) (hr : Rad (D.g : E3 → ℝ)) (hn : D.Nrm) {μ : Measure (Field R3)} (hμ : IsFractionalGaussian D.Δ μ)
     {F : E3 → ℝ → V} (hF : Continuous (Function.uncurry F)) {K : Set E3} (hK : IsCompact K) (hFK : ∀ x, x ∉ K → ∀ t, F x t = 0) (hKR : ∀ x ∈ K, ‖x‖ < m.Rg) :
     μ.map (fun φ => ∫ y, F y (Xm ha D ρ ℓ φ y)) = m.P.map (fun u => ∫ y, F y ((m.φ u : E3 → ℝ) y)) := by

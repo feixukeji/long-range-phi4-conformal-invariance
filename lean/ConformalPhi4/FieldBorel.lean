@@ -1,4 +1,6 @@
-/- The field space and its measurable structure. See `ext_charFun`. -/
+/-
+`𝒮'(ℝ^d)`（弱-* 拓扑）的 Borel σ 代数由求值映射 `φ ↦ φ(f)` 生成；因此有限测度由特征泛函唯一决定。
+-/
 import ConformalPhi4.Statement
 import ConformalPhi4.SchwartzSep
 import Mathlib.MeasureTheory.Constructions.Projective
@@ -18,14 +20,16 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 namespace FieldBorel
 
--- Family of evaluations generating the cylinder sets.
+/-- 一切求值。 -/
 noncomputable def ev (φ : Field E) (f : 𝓢(E, ℝ)) : ℝ := φ f
 
+/-- 求值生成的 σ 代数。 -/
 @[instance_reducible] noncomputable def cyl (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] : MeasurableSpace (Field E) := MeasurableSpace.comap ev MeasurableSpace.pi
 
 lemma cont_ev (f : 𝓢(E, ℝ)) : Continuous fun φ : Field E => φ f := WeakBilin.eval_continuous _ f
 
+/-- 连续泛函由某个 `P m` 控制。 -/
 lemma exists_bd (φ : Field E) : ∃ m N : ℕ, ∀ f, |φ f| ≤ N * P E m f := by
   have hc : Continuous fun f : 𝓢(E, ℝ) => φ f := (φ : 𝓢(E, ℝ) →L[ℝ] ℝ).continuous
   obtain ⟨s, C, -, h⟩ := Seminorm.bound_of_continuous (schwartz_withSeminorms ℝ E ℝ)
@@ -42,7 +46,7 @@ lemma exists_bd (φ : Field E) : ∃ m N : ℕ, ∀ f, |φ f| ≤ N * P E m f :=
     omega
   exact h1.trans (mul_le_mul hN (h2 f) (apply_nonneg _ _) (Nat.cast_nonneg N))
 
--- Compact set defined by a uniform Schwartz seminorm bound.
+/-- `𝒮'` 的紧集 `K_{m,N}`。 -/
 def KK (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] (m N : ℕ) : Set (Field E) := {φ | ∀ f, |φ f| ≤ N * P E m f}
 
@@ -78,6 +82,7 @@ lemma KK_meas (m N : ℕ) : MeasurableSet[cyl E] (KK E m N) := by
   have h2 : MeasurableSet {t : ℝ | |t| ≤ N * P E m d} := measurableSet_le measurable_norm measurable_const
   exact meas_ev d h2
 
+/-- 在 `K_{m,N}` 上，弱-* 拓扑由可数个求值给出。 -/
 lemma nhds_KK {D : Set 𝓢(E, ℝ)} (hD : ∀ (m : ℕ) (f : 𝓢(E, ℝ)) (ε : ℝ), 0 < ε → ∃ d ∈ D, P E m (f - d) ≤ ε)
     {m N : ℕ} {φ₀ : Field E} (h0 : φ₀ ∈ KK E m N) :
     comap (fun φ : Field E => fun d : D => φ d) (𝓝 fun d : D => φ₀ d) ⊓ 𝓟 (KK E m N) ≤ 𝓝 φ₀ := by
@@ -109,6 +114,7 @@ lemma nhds_KK {D : Set 𝓢(E, ℝ)} (hD : ∀ (m : ℕ) (f : 𝓢(E, ℝ)) (ε 
     linarith
   exact key
 
+/-- **Borel σ 代数由求值生成。** -/
 theorem borel_eq : borel (Field E) = cyl E := by
   refine le_antisymm (MeasurableSpace.generateFrom_le fun U hU => ?_) ?_
   · change IsOpen U at hU
@@ -145,6 +151,7 @@ lemma ext_map {ν ν' : Measure (Field E)} (h : ν.map ev = ν'.map ev) : ν = �
   obtain ⟨B, hB, rfl⟩ := h1
   rw [← Measure.map_apply meas_J hB, h, Measure.map_apply meas_J hB]
 
+/-- **特征泛函唯一决定有限测度。** -/
 theorem ext_charFun {ν ν' : Measure (Field E)} [IsFiniteMeasure ν] [IsFiniteMeasure ν']
     (h : ∀ f : 𝓢(E, ℝ), ∫ φ : Field E, Complex.exp (φ f * Complex.I) ∂ν =
       ∫ φ : Field E, Complex.exp (φ f * Complex.I) ∂ν') : ν = ν' := by

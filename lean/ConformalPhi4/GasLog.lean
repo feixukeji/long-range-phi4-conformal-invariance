@@ -1,4 +1,6 @@
-/- The polymer partition function. See `Lg_AnB`. -/
+/-
+`ln Ξ` 的 Möbius 反演 `ln Ξ_Λ = ∑_Y j_Y`，与 `j_Y` 的界（命题 15.5 的 (15.10)）。
+-/
 import ConformalPhi4.GasBound
 
 open Finset Filter Topology
@@ -16,7 +18,7 @@ section
 
 variable {ι : Type*} {T : ι → ι → Prop}
 
--- Sum of the logarithmic increments from deleting blocks.
+/-- 逐块的对数之和。 -/
 noncomputable def Lg (x : Finset ι → ℂ) : List ι → ℂ
   | [] => 0
   | b :: l => Complex.log (x (b :: l).toFinset * (x l.toFinset)⁻¹) + Lg x l
@@ -55,11 +57,13 @@ lemma Lg_props (h : Hyp T Λ D z ζ θ) : ∀ l : List ι, l.Nodup → l.toFinse
       rw [Complex.exp_add, Complex.exp_log (mul_ne_zero h6 (inv_ne_zero h5)), h4]
       field_simp
 
--- Weighted gas activity.
+/-! ### 块权 -/
+
+/-- 带权的活动度。 -/
 noncomputable def wl (lam : ι → ℂ) (z : Finset ι → ℝ → ℂ) (Y : Finset ι) (s : ℝ) : ℂ :=
   (∏ x ∈ Y, lam x) * z Y s
 
--- Criterion with an additional exponential weight.
+/-- 带权的收敛条件。 -/
 structure HypR (T : ι → ι → Prop) (Λ : Finset ι) (D : ℕ) (z : Finset ι → ℝ → ℂ) (ζ : Finset ι → ℝ)
     (θ ρ : ℝ) : Prop where
   refl : ∀ x, T x x
@@ -89,7 +93,7 @@ lemma HypR.weight (h : HypR T Λ D z ζ θ ρ) {lam : ι → ℂ} (hl : ∀ x, �
     rw [mul_pow]; ring
   θ_le := h.θ_le
 
--- Monomial in the gas expansion.
+/-- 单项式。 -/
 noncomputable def mon (lam : ι → ℂ) (𝒴 : Finset (Finset ι)) : ℂ := ∏ Y ∈ 𝒴, ∏ x ∈ Y, lam x
 
 lemma mon_diff (lam : ι → ℂ) (a : ι) (𝒴 : Finset (Finset ι)) :
@@ -145,6 +149,7 @@ lemma c0_diff (lam : ι → ℂ) (a : ι) (X : Finset ι) :
   simp only [Xs_wl]
   exact Differentiable.fun_sum fun 𝒴 _ => (mon_diff lam a 𝒴).mul_const _
 
+/-- 对数在 `s = 0` 处对块权解析。 -/
 lemma Lg_diffOn (h : HypR T Λ D z ζ θ ρ) {lam : ι → ℂ} (hl : ∀ x, ‖lam x‖ ≤ ρ) (a : ι) :
     ∀ l : List ι, l.Nodup → l.toFinset ⊆ Λ → DifferentiableOn ℂ
       (fun w => Lg (fun X => Xs T (wl (Function.update lam a w) z) X 0) l) (Metric.ball 0 ρ)
@@ -168,6 +173,7 @@ lemma Lg_diffOn (h : HypR T Λ D z ζ θ ρ) {lam : ι → ℂ} (hl : ∀ x, ‖
       rw [h4]
       exact Complex.mem_slitPlane_of_norm_lt_one (by have := h.θ_le; linarith)
 
+/-- 对数的三个分量对块权解析且有界。 -/
 lemma Lg_AnB (h : HypR T Λ D z ζ θ ρ) {l : List ι} (hn : l.Nodup) (hl : l.toFinset ⊆ Λ) :
     AnB (fun lam => Lg (fun X => Xs T (wl lam z) X 0) l) ρ (2 * θ * l.length) ∧
     AnB (fun lam => deriv (fun s => Lg (fun X => Xs T (wl lam z) X s) l) 0) ρ (2 * θ * l.length) ∧
@@ -175,7 +181,7 @@ lemma Lg_AnB (h : HypR T Λ D z ζ θ ρ) {l : List ι} (hn : l.Nodup) (hl : l.t
       (2 * (2 * θ * l.length)) := by
   have hP := fun (lam : ι → ℂ) (hlam : ∀ x, ‖lam x‖ ≤ ρ) => Lg_props (h.weight hlam) l hn hl
   have hne := fun (lam : ι → ℂ) (hlam : ∀ x, ‖lam x‖ ≤ ρ) => (good (h.weight hlam) l.toFinset hl).1
-
+  -- 导数的公式
   have e1 : ∀ lam : ι → ℂ, (∀ x, ‖lam x‖ ≤ ρ) →
       deriv (fun s => Lg (fun X => Xs T (wl lam z) X s) l) 0 =
         deriv (Xs T (wl lam z) l.toFinset) 0 * (Xs T (wl lam z) l.toFinset 0)⁻¹ := by

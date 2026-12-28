@@ -1,4 +1,12 @@
-/- Transport of a local insertion. See `ZO_eq`. -/
+/-
+引理 15.7：逐层迭代。
+
+* `gas_int`：一步的被积函数可积；
+* `Wq`、`Nq`、`cq`：插入的流、它的范数的界、提出的常数之和。锚块的第 `i+2` 层祖先活跃时提取常数并收缩，
+  否则不提取；
+* `Wq_inv`：`N(w_i) ≤ N_i`；
+* `ZO_eq`：带插入 `𝒪` 的配分函数 `= e^{-E(Ω)} (c_i 𝒵_i + 𝒵_i[w_i])`。
+-/
 import ConformalPhi4.InsLocal
 
 open Finset MeasureTheory ProbabilityTheory Filter Topology
@@ -23,6 +31,8 @@ variable {B : Bulk F} {Om : ℕ → Finset (Fin 3 → ℤ)} {V0 : Blk → 𝔽 �
   {κ₀ cP R lam K₀ M₁ M a β n T τ : ℝ} {i : ℕ}
 
 attribute [local irreducible] Dg
+
+/-! ### 可积性 -/
 
 lemma gas_int (hE : B.Est κ₀ cP R) (hcP : 0 ≤ cP) (h : Levels L Om) (i : ℕ)
     {K : Finset Blk → 𝔽 → ℝ} {k : Finset Blk → ℝ} (hk : ∀ X, 0 ≤ k X)
@@ -61,6 +71,7 @@ lemma gas_int (hE : B.Est κ₀ cP R) (hcP : 0 ≤ cP) (h : Levels L Om) (i : �
   refine (key.const_mul ((∏ x ∈ 𝒮, v x) * ∏ x ∈ 𝒟, e x)).congr (Filter.Eventually.of_forall fun ω => ?_)
   simp only [prod_mul_distrib]; ring
 
+/-- 块权按 `vS + PS` 分解。 -/
 lemma vS_PS (h : Levels L Om) (hV0 : ∀ x, F.Nice {x} (V0 x)) (hV00 : ∀ x ∈ mg L Om 0, V0 x = B.V x)
     (i : ℕ) (φ : 𝔽) {x : Blk} (hxt : x ∈ tl L Om i) (ω : (B.N i).Ω) :
     vS (mg L Om i) B.Vt (B.Vv V0) φ x + PS (B.N i) (B.cells Om i) (mg L Om i) B.V B.Vt φ x ω =
@@ -118,15 +129,16 @@ lemma InsZ_int (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hκ : 0 ≤ κ₀) (hcP 
     · rw [if_neg hxy, one_mul, z0_ne _ hxy, z0_ne _ hxy]
       exact vS_PS h hV0 hV00 i φ (Finset.mem_sdiff.1 hx).1 ω
 
--- Bound on the marked norm at an iteration.
+/-! ### 插入的流 -/
+
+/-- 范数的界。 -/
 noncomputable def Nq (L : ℕ) (Om : ℕ → Finset (Fin 3 → ℤ)) (x₀ : Blk) (θ Cp n₀ : ℝ) : ℕ → ℝ
   | 0 => n₀
   | i + 1 => if yv L Om x₀ (i + 2) ∈ act Om (i + 2) then θ * Nq L Om x₀ θ Cp n₀ i else
       if yv L Om x₀ (i + 1) ∈ act Om (i + 1) then Cp * Nq L Om x₀ θ Cp n₀ i else Nq L Om x₀ θ Cp n₀ i
 
 variable (B Om V0 x₀) in
-
--- Marked activity after the indicated number of steps.
+/-- 插入的流。 -/
 noncomputable def Wq (θ Cp n₀ ν : ℝ) (w₀ : Finset Blk → 𝔽 → ℝ) : ℕ → Finset Blk → 𝔽 → ℝ
   | 0 => w₀
   | i + 1 => if yv L Om x₀ (i + 2) ∈ act Om (i + 2) then
@@ -134,12 +146,11 @@ noncomputable def Wq (θ Cp n₀ ν : ℝ) (w₀ : Finset Blk → 𝔽 → ℝ) 
       B.wN Om V0 x₀ i (ν / Nq L Om x₀ θ Cp n₀ i) (Wq θ Cp n₀ ν w₀ i)
 
 variable (B Om V0 x₀) in
-
--- Scalar extracted at one step.
+/-- 第 `i` 步提出的常数。 -/
 noncomputable def dq (θ Cp n₀ ν : ℝ) (w₀ : Finset Blk → 𝔽 → ℝ) (i : ℕ) : ℝ :=
   if yv L Om x₀ (i + 2) ∈ act Om (i + 2) then B.dc Om x₀ i (B.Wq Om V0 x₀ θ Cp n₀ ν w₀ i) else 0
 
--- Parameter bounds for the contraction and the terminal estimate.
+/-- 参数的条件：`τ` 大（只依赖 `L`、`θ`），`ν` 与 `β` 小，收缩因子 `≤ θ`。 -/
 structure SmallIns (L : ℕ) (R lam K₀ M₁ β θ Cp τ ν : ℝ) : Prop where
   τ_pos : 0 < τ
   ν_pos : 0 < ν
@@ -168,6 +179,7 @@ lemma Nq_pos (hp : SmallIns L R lam K₀ M₁ β θ Cp τ ν) (hn : 0 < n₀) : 
     · exact mul_pos h2 h1
     · exact h1
 
+/-- **逐层的界。** -/
 theorem Wq_inv (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hE' : B.EstT lam K₀) (hR : 2 < R)
     (h : Levels L Om) (hs : SmallI2 L κ₀ (2 ^ Dg L) cP (ρR R) M₁ M a β)
     (hp : SmallIns L R lam K₀ M₁ β θ Cp τ ν) (h0 : x₀ ∈ act Om 0) (hn : 0 < n₀)
@@ -225,6 +237,7 @@ theorem Wq_inv (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hE' : B.EstT lam K₀) (
         refine mul_le_mul_of_nonneg_left (add_le_add le_rfl ?_) hD0
         exact le_mul_of_one_le_left hp.ν_pos.le hE1
 
+/-- 提出的常数的界。 -/
 theorem dq_bd (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hE' : B.EstT lam K₀) (hR : 2 < R)
     (h : Levels L Om) (hs : SmallI2 L κ₀ (2 ^ Dg L) cP (ρR R) M₁ M a β)
     (hp : SmallIns L R lam K₀ M₁ β θ Cp τ ν) (h0 : x₀ ∈ act Om 0) (hn : 0 < n₀)
@@ -240,19 +253,20 @@ theorem dq_bd (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hE' : B.EstT lam K₀) (h
         (by rw [hTN]; exact hp.hD) hp.hDβ).2
   · rw [abs_zero]; positivity
 
-variable (B Om V0) in
+/-! ### 精确公式 -/
 
--- Successive Gaussian integrals with an inserted observable.
+variable (B Om V0) in
+/-- 带插入 `𝒪` 的逐层积分。 -/
 noncomputable def ZO (𝒪 : 𝔽 → ℝ) : ℕ → 𝔽 → ℝ
   | 0, φ => 𝒪 φ * ∏ x ∈ act Om 0, Real.exp (-V0 x φ)
   | i + 1, φ => ∫ ω, ZO 𝒪 i ((B.N i).fs (B.cells Om i) ω + φ) ∂(B.N i).P
 
 variable (B) in
-
--- Initial mark given by the observable times its local weight.
+/-- 初始的插入：`𝒪 e^{-V(S)}` 放在聚合物 `S` 上。 -/
 noncomputable def w₀O (𝒪 : 𝔽 → ℝ) (S : Finset Blk) (X : Finset Blk) (φ : 𝔽) : ℝ :=
   if X = S then 𝒪 φ * ∏ x ∈ S, Real.exp (-B.V x φ) else 0
 
+/-- **带插入的配分函数。** -/
 theorem ZO_eq (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hE' : B.EstT lam K₀) (hR : 2 < R)
     (h : Levels L Om) (hs : SmallI2 L κ₀ (2 ^ Dg L) cP (ρR R) M₁ M a β)
     (hp : SmallIns L R lam K₀ M₁ β θ Cp τ ν) (h0 : x₀ ∈ act Om 0) (hn : 0 < n₀)

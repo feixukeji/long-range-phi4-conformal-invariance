@@ -1,4 +1,6 @@
-/- Shifts of the field. See `ratio`. -/
+/-
+引理 15.12：条件配分函数在 `Φ` 与 `Φ + λ s` 处之比。
+-/
 import ConformalPhi4.ShF2
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -14,6 +16,7 @@ namespace FC
 
 open Tiling ConformalPhi4.Lattice Reveal Reveal.Alg CD Cpt Cluster
 
+/-- 四次多项式的差。 -/
 lemma quart_lip {A g m r e M δ : ℝ} (hA : 0 ≤ A) (hg0 : 0 ≤ g) (hg : g ≤ A) (hm : |m| ≤ A) (hr : |r| ≤ M) (he : |e| ≤ δ) (hδ : δ ≤ 1) :
     |(g * (r + e) ^ 4 + m * (r + e) ^ 2) - (g * r ^ 4 + m * r ^ 2)| ≤ 20 * A * (1 + M) ^ 3 * δ := by
   have hM : 0 ≤ M := (abs_nonneg _).trans hr
@@ -55,6 +58,7 @@ lemma evj_bd (hL : Odd L) {x : Blk} {φ : Sm} {M : ℝ} (h : ∀ y ∈ Cq L x, |
   show |(lv P L x.lev φ : E3 → ℝ) y| ≤ M
   simpa [pa] using h1
 
+/-- 势能对场的 Lipschitz 界。 -/
 theorem V_lip (hL : Odd L) (hg : 0 < g₀) (h : Good g₀ A₀ g μ c) (x : Blk) {φ ψ : Sm} {M δ : ℝ} (hφ : ∀ y ∈ Cq L x, |(φ : E3 → ℝ) y| ≤ M * ((L : ℝ) ^ x.lev) ^ (-P.dφ))
     (hψ : ∀ y ∈ Cq L x, |(ψ : E3 → ℝ) y| ≤ δ * ((L : ℝ) ^ x.lev) ^ (-P.dφ)) (hδ : δ ≤ 1) :
     |(fsp P L hL).loc x (FSp.cV g μ c) (φ + ψ) - (fsp P L hL).loc x (FSp.cV g μ c) φ| ≤ 20 * A₀ * (1 + M) ^ 3 * δ := by
@@ -83,7 +87,7 @@ section
 
 variable {s : SD} {v : VB s} {b : Sm} {σ : (s.alg b).C → Yc} {g : Sm} (hg : Cs g)
 
--- Common constant for derivatives up to the specified order.
+/-- 响应的常数，对一切不超过 `N` 阶的导数。 -/
 noncomputable def cSm (s : SD) : ℝ := ∑ n ∈ Finset.range (s.N + 1), ∑ l ∈ wds n, cSh s l
 
 lemma cSh_le {l : List (Fin 3)} (hl : l.length ≤ s.N) : cSh s l ≤ cSm s :=
@@ -92,17 +96,17 @@ lemma cSh_le {l : List (Fin 3)} (hl : l.length ≤ s.N) : cSh s l ≤ cSm s :=
 
 lemma cSm_nonneg : 0 ≤ cSm s := Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun l _ => cSh_nonneg l
 
--- Local test bound near a terminal block.
+/-- 测试函数在终块附近的界。 -/
 def GQ (s : SD) (F : Finset Blk) (g : Sm) (G : Blk → ℝ) : Prop := (∀ Q, 0 ≤ G Q) ∧ ∀ Q ∈ F, 1 ≤ Q.lev → ∀ x ∈ Cq s.L Q, ∀ l : List (Fin 3), l.length ≤ s.N → ∀ y : E3, ‖y - x‖ ≤ (s.L : ℝ) ^ Q.lev →
   |(pw l g : E3 → ℝ) y| ≤ G Q * (((s.L : ℝ) ^ Q.lev)⁻¹) ^ l.length
 
--- Size of the induced shift in terminal block units.
+/-- 响应的大小，以块的边长为单位。 -/
 noncomputable def aQ (s : SD) (G : Blk → ℝ) (Q : Blk) : ℝ := cSm s * G Q * ((s.L : ℝ) ^ Q.lev) ^ (3 - s.D.Δ)
 
 lemma aQ_nonneg {G : Blk → ℝ} (h : ∀ Q, 0 ≤ G Q) (Q : Blk) : 0 ≤ aQ s G Q := by
   have := cSm_nonneg (s := s); have := s.L0; have := h Q; unfold aQ; positivity
 
--- Shift associated with the terminal history.
+/-- 响应，对算法的策略。 -/
 noncomputable abbrev sF (b : Sm) (σ : (s.alg b).C → Yc) {g : Sm} (hg : Cs g) : Sm := sA (St b (K0 s)) σ hg
 
 lemma sF_bd {G : Blk → ℝ} (hG : GQ s (fin' (St b (K0 s)) σ) g G) {Q : Blk} (hQ : Q ∈ fin' (St b (K0 s)) σ) (hk : 1 ≤ Q.lev) {x : E3} (hx : x ∈ Cq s.L Q) {l : List (Fin 3)} (hl : l.length ≤ s.N) :
@@ -118,6 +122,7 @@ lemma sF_bd {G : Blk → ℝ} (hG : GQ s (fin' (St b (K0 s)) σ) g G) {Q : Blk} 
   have := cSh_le (s := s) hl
   gcongr
 
+/-- 平移后的场仍然正则。 -/
 lemma reg_sF (S : SM v) {G : Blk → ℝ} (hG : GQ s (fin' (St b (K0 s)) σ) g G) {t : ℝ} (ht : ∀ Q ∈ fin' (St b (K0 s)) σ, 1 ≤ Q.lev → |t| * aQ s G Q ≤ 1) :
     v.B.Reg v.C₁ (fin' (St b (K0 s)) σ) (Ph b (K0 s) σ + t • sF b σ hg) := by
   have hw : s1 s * (s.L : ℝ) ^ s.J ≤ max ((s.L : ℝ) ^ (s.J + 1)) (s1 s * (s.L : ℝ) ^ s.J) := le_max_right _ _
@@ -165,6 +170,7 @@ lemma reg_sF (S : SM v) {G : Blk → ℝ} (hG : GQ s (fin' (St b (K0 s)) σ) g G
       linarith
     nlinarith
 
+/-- 响应的范数。 -/
 lemma pn_sF (hN : 2 ≤ s.N) {G : Blk → ℝ} (hG : GQ s (fin' (St b (K0 s)) σ) g G) {Q : Blk} (hQ : Q ∈ fin' (St b (K0 s)) σ) :
     (fld v.P s.L s.odd).p Q (sF b σ hg) ≤ if 1 ≤ Q.lev then aQ s G Q else 0 := by
   show pn v.P s.L Q (sF b σ hg) ≤ _
@@ -182,9 +188,10 @@ lemma pn_sF (hN : 2 ≤ s.N) {G : Blk → ℝ} (hG : GQ s (fin' (St b (K0 s)) σ
   calc _ ≤ 1 * C2 Q.pos (lv v.P s.L Q.lev (sF b σ hg)) := mul_le_mul_of_nonneg_right hinv h0
     _ ≤ _ := by rw [one_mul]; exact hle
 
--- Coefficient in the bound summed over terminal blocks.
+/-- 前面的常数。 -/
 noncomputable def cU (v : VB s) : ℝ := 20 * v.A₀ * (1 + s1 s) ^ 3 + 6 * v.β
 
+/-- **两个外场处的条件配分函数之比。** -/
 theorem ratio (S : SM v) (hN : 2 ≤ s.N) {G : Blk → ℝ} (hG : GQ s (fin' (St b (K0 s)) σ) g G) {t : ℝ} (ht : ∀ Q ∈ fin' (St b (K0 s)) σ, 1 ≤ Q.lev → |t| * aQ s G Q ≤ 1) :
     0 < v.B.Zi (Ωf (St b (K0 s)) σ) v.V0 s.J (Ph b (K0 s) σ + t • sF b σ hg) ∧ 0 < v.B.Zi (Ωf (St b (K0 s)) σ) v.V0 s.J (Ph b (K0 s) σ) ∧
     Real.log (v.B.Zi (Ωf (St b (K0 s)) σ) v.V0 s.J (Ph b (K0 s) σ + t • sF b σ hg)) - Real.log (v.B.Zi (Ωf (St b (K0 s)) σ) v.V0 s.J (Ph b (K0 s) σ)) ≤
@@ -202,7 +209,7 @@ theorem ratio (S : SM v) (hN : 2 ≤ s.N) {G : Blk → ℝ} (hG : GQ s (fin' (St
   set a := aQ s G with ha
   have ha0 : ∀ Q, 0 ≤ a Q := aQ_nonneg hG.1
   have hpf : ∀ Q ∈ F, (fld v.P s.L s.odd).p Q f ≤ if 1 ≤ Q.lev then a Q else 0 := fun Q hQ => pn_sF hg hN hG hQ
-
+  -- 势能
   have hV : ∀ x ∈ F, |v.B.Vv v.V0 x (Φ + t • f) - v.B.Vv v.V0 x Φ| ≤ if 1 ≤ x.lev then 20 * v.A₀ * (1 + s1 s) ^ 3 * (|t| * a x) else 0 := fun x hx => by
     by_cases hk : 1 ≤ x.lev
     · have hne : x.lev ≠ 0 := by omega
@@ -228,7 +235,7 @@ theorem ratio (S : SM v) (hN : 2 ≤ s.N) {G : Blk → ℝ} (hG : GQ s (fin' (St
         rw [if_neg hk] at h2
         rw [le_antisymm h2 (apply_nonneg _ _), mul_zero]
       rw [h1, sub_self, abs_zero]
-
+  -- `j_Y`
   have hj : ∀ Y ∈ F.powerset, |v.B.jY (Ωf (St b (K0 s)) σ) v.V0 s.J Y (Φ + t • f) - v.B.jY (Ωf (St b (K0 s)) σ) v.V0 s.J Y Φ| ≤
       if Conn (Tch s.L) Y then ∑ Q ∈ Y.filter (fun Q => 1 ≤ Q.lev), |t| * a Q * Bulk.bY v.β v.ρρ Y else 0 := fun Y hY => by
     have hYF := Finset.mem_powerset.1 hY

@@ -1,12 +1,14 @@
-/- Concrete critical in the renormalization group. See `StepEstimates.covarianceCoefficient_bounds`. -/
 import ConformalPhi4.BMSEstimates
 import ConformalPhi4.PremiseCritical
+
+/-! B12 的两种余项范数在 B13 的加权坐标中的合并。 -/
 
 open scoped ENNReal
 open MeasureTheory Filter Topology
 
 namespace ConformalPhi4.BMS
 
+/-- 用同一个预算控制 B13 记号中的两种余项范数。交叉项的系数含 ε²。 -/
 theorem weighted_rem_step {E q z R k f f' t t' S S' : ℝ≥0∞}
     (hf : E * f ≤ R) (ht : t ≤ R)
     (h₁ : f' ≤ q * f + S) (h₂ : t' ≤ q * (t + z * f) + S')
@@ -34,6 +36,7 @@ variable {K₁ K₀ Cₗ A Rmax κ κ' c cₗ extractSmall extractRadius : ℝ}
   {σ L : ℕ} {hσ : 2 ≤ σ} {hL : Odd L} {ε gbar p η δ : ℝ}
   {D : CovarianceData K₁ σ L ε} {M : FluctuationLaw D}
 
+/-- B12 的原始估计给出乘 ε² 后的整体余项界，标量预算独立给定。 -/
 theorem StepEstimates.weightedRemainders
     (H : StepEstimates K₁ K₀ Cₗ A κ κ' c cₗ extractSmall extractRadius σ L hσ hL
       ε gbar p η D M)
@@ -57,6 +60,8 @@ theorem StepEstimates.weightedRemainders
   have h := H.stepRemainders δ u v hδ hδ' hu hv
   exact weighted_rem_step hf ht h.1 h.2 hz hb
 
+
+/-- The quartic coordinate of B12 in coordinates centered at the reference fixed point. -/
 theorem concreteStep_centered_quartic (u : StepInput σ hσ) (v : WeightedKernels) (aRef : ℝ)
     (hfix : (L : ℝ) ^ ε - 1 = ((L : ℝ) ^ ε) ^ 2 * aRef * gbar) :
     let lam : ℂ := ((L : ℝ) ^ ε : ℝ)
@@ -75,6 +80,7 @@ theorem concreteStep_centered_quartic (u : StepInput σ hσ) (v : WeightedKernel
   push_cast
   linear_combination (2 * u.g - (gbar : ℂ)) * hc
 
+/-- The mass correction to the scaled linear term of B12. -/
 theorem concreteStep_mass_correction (u : StepInput σ hσ) (v : WeightedKernels) :
     let lam : ℂ := ((L : ℝ) ^ ε : ℝ)
     let scale : ℂ := ((L : ℝ) ^ ((3 + ε) / 2) : ℝ)
@@ -92,6 +98,7 @@ theorem concreteStep_mass_correction (u : StepInput σ hσ) (v : WeightedKernels
   push_cast
   ring
 
+/-- The kernel component sends its unit box into a quarter of that box. -/
 theorem kernel_quarter_box {L ε Kv cw : ℝ} (hL : 4096 ≤ L) (hε : 0 ≤ ε)
     (v w : kernelSpace) (hv : ‖v‖ ≤ Kv) (hw : ‖w‖ ≤ cw) (hKv : Kv ≤ cw / 8) :
     ‖v + kernelDilation (by linarith : 1 ≤ L) (scalingDimension ε) w‖ ≤ cw / 4 := by
@@ -107,6 +114,8 @@ theorem kernel_quarter_box {L ε Kv cw : ℝ} (hL : 4096 ≤ L) (hε : 0 ≤ ε)
       (mul_le_mul hlarge hw (norm_nonneg _) (by norm_num))
     _ = _ := by ring
 
+
+/-- The bare input with no polymer or kernel remainder lies in the analytic box. -/
 theorem inStepRange_bare (hA : 0 ≤ A) (hRmax : 0 ≤ Rmax) {g m : ℂ}
     (hgm : InCouplingRange A gbar δ g m) :
     InStepRange (σ := σ) (hσ := hσ) L A Rmax κ c ε gbar δ η ⟨g, m, 0, fun _ _ => 0⟩ := by
@@ -127,6 +136,7 @@ theorem inStepRange_bare (hA : 0 ≤ A) (hRmax : 0 ≤ Rmax) {g m : ℂ}
   · rw [(zeroPolymerNorms L 0 0 (referenceRadius L ε) κ).2]
     exact zero_le
 
+/-- The covariance coefficients of B12 can be bounded using the bare input. -/
 theorem StepEstimates.covarianceCoefficient_bounds
     (H : StepEstimates K₁ K₀ Cₗ A κ κ' c cₗ extractSmall extractRadius σ L hσ hL
       ε gbar p η D M) (hA : 0 ≤ A) (hg : 0 < gbar) :

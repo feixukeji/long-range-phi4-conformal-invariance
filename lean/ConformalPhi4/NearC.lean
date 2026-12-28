@@ -1,4 +1,6 @@
-/- Estimates near a boundary. See `Ut_sq`. -/
+/-
+引理 15.12，近处：已揭示的部分，与未揭示的部分合起来。
+-/
 import ConformalPhi4.NearB
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -19,7 +21,7 @@ section
 
 variable {s : SD} {b : Sm} {S : Strat (s.alg b).C} {σ : (s.alg b).C → Yc} {g : Sm} {x₀ : E3} {d Cg : ℝ}
 
--- Blocks near the evaluation point.
+/-- `x₀` 附近的块。 -/
 def nr (s : SD) (x₀ : E3) (d : ℝ) (Q : Blk) : Prop := ‖(ct s.L Q : E3) - x₀‖ ≤ d + 2 * tJ s
 
 lemma TF.abs_bd (T : TF s g x₀ d Cg) (y : E3) : |(g : E3 → ℝ) y| ≤ Cg * tJ s ^ (s.D.Δ - 3) * vp (tJ s) x₀ y := by
@@ -34,6 +36,7 @@ lemma TF.l1 (T : TF s g x₀ d Cg) : ∫ y, |(g : E3 → ℝ) y| ≤ Cg * tJ s ^
   calc _ = Cg * (tJ s ^ (s.D.Δ - 3) * tJ s ^ 3) * I4 := by ring
     _ ≤ _ := by rw [e]; exact mul_le_mul_of_nonneg_left (by linarith) (by positivity)
 
+/-- **已揭示的部分。** -/
 theorem rev_sq (T : TF s g x₀ d Cg) (hreg : ∀ y : E3, ‖y - x₀‖ ≤ d → ∀ k, |y k| ≤ s.M) (hΔ : 4 * s.D.Δ ≤ 3) {κ : ℝ} (hκ : 0 < κ) (Φ : Sm) :
     (∫ x, (g : E3 → ℝ) x * (Φ : E3 → ℝ) x) ^ 2 ≤ Cg ^ 2 * (1 + I4) ^ 2 / κ + 40 * κ * Cg ^ 2 * (1 + I4) * ∑ Q ∈ (fin' S σ).filter (nr s x₀ d), vp (tJ s) x₀ (ct s.L Q) * en s.D.Δ s.L Φ Q := by
   have ht := tJ_pos (s := s); have hC := T.C0; have hI := I4_nonneg
@@ -46,7 +49,7 @@ theorem rev_sq (T : TF s g x₀ d Cg) (hreg : ∀ y : E3, ‖y - x₀‖ ≤ d �
   have i2 : Integrable (fun x => |(g : E3 → ℝ) x| * (Φ : E3 → ℝ) x ^ 2) volume := (hc.abs.mul (hΦ.pow 2)).integrable_of_hasCompactSupport (T.cs.comp_left (g := abs) abs_zero).mul_right
   have i4 : Integrable (fun x => |(g : E3 → ℝ) x| * (Φ : E3 → ℝ) x ^ 4) volume := (hc.abs.mul (hΦ.pow 4)).integrable_of_hasCompactSupport (T.cs.comp_left (g := abs) abs_zero).mul_right
   set X := ∫ x, (g : E3 → ℝ) x * (Φ : E3 → ℝ) x with hX
-
+  -- Cauchy–Schwarz
   have h1 : X ^ 2 ≤ I * ∫ x, |(g : E3 → ℝ) x| * (Φ : E3 → ℝ) x ^ 2 := by
     have h2 : X ^ 2 ≤ ∫ x, (X ^ 2 / (2 * I) * |(g : E3 → ℝ) x| + I / 2 * (|(g : E3 → ℝ) x| * (Φ : E3 → ℝ) x ^ 2)) := by
       have e : X ^ 2 = ∫ x, X * ((g : E3 → ℝ) x * (Φ : E3 → ℝ) x) := by rw [integral_const_mul]; ring
@@ -65,7 +68,7 @@ theorem rev_sq (T : TF s g x₀ d Cg) (hreg : ∀ y : E3, ‖y - x₀‖ ≤ d �
     have h7 : X ^ 2 / (2 * I) * ∫ x, |(g : E3 → ℝ) x| ≤ X ^ 2 / (2 * I) * I := mul_le_mul_of_nonneg_left T.l1 (by positivity)
     have h8 : X ^ 2 / (2 * I) * I = X ^ 2 / 2 := by field_simp
     linarith
-
+  -- Young
   have hP : 0 < t ^ Δ := by positivity
   have h2 : ∫ x, |(g : E3 → ℝ) x| * (Φ : E3 → ℝ) x ^ 2 ≤ ((t ^ Δ) ^ 2)⁻¹ * κ⁻¹ * I + κ * (t ^ Δ) ^ 2 * ∫ x, |(g : E3 → ℝ) x| * (Φ : E3 → ℝ) x ^ 4 := by
     have h3 : ∫ x, |(g : E3 → ℝ) x| * (Φ : E3 → ℝ) x ^ 2 ≤ ∫ x, (((t ^ Δ) ^ 2)⁻¹ * κ⁻¹ * |(g : E3 → ℝ) x| + κ * (t ^ Δ) ^ 2 * (|(g : E3 → ℝ) x| * (Φ : E3 → ℝ) x ^ 4)) := by
@@ -86,7 +89,7 @@ theorem rev_sq (T : TF s g x₀ d Cg) (hreg : ∀ y : E3, ‖y - x₀‖ ≤ d �
         _ = _ := by ring
     rw [integral_add (hgi.abs.const_mul _) (i4.const_mul _), integral_const_mul, integral_const_mul] at h3
     refine h3.trans (add_le_add (mul_le_mul_of_nonneg_left T.l1 (by positivity)) le_rfl)
-
+  -- 四次的部分
   have h3 : ∫ x, |(g : E3 → ℝ) x| * (Φ : E3 → ℝ) x ^ 4 ≤ ∑ Q ∈ (fin' S σ).filter (nr s x₀ d), 40 * Cg * t ^ (Δ - 3) * t ^ (3 - 4 * Δ) * (vp t x₀ (ct s.L Q) * en Δ s.L Φ Q) := by
     have e1 : ∫ x, |(g : E3 → ℝ) x| * (Φ : E3 → ℝ) x ^ 4 = ∫ x in ⋃ Q ∈ fin' S σ, Qh s.L Q, |(g : E3 → ℝ) x| * (Φ : E3 → ℝ) x ^ 4 := by
       refine (setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => ?_).symm
@@ -130,6 +133,7 @@ theorem rev_sq (T : TF s g x₀ d Cg) (hreg : ∀ y : E3, ‖y - x₀‖ ≤ d �
     _ = Cg ^ 2 * (1 + I4) ^ 2 * ((t ^ Δ) ^ 2 * ((t ^ Δ) ^ 2)⁻¹) / κ + 40 * κ * Cg ^ 2 * (1 + I4) * Se * ((t ^ Δ) ^ 2 * (t ^ Δ * (t ^ (Δ - 3) * t ^ (3 - 4 * Δ)))) := by rw [hId]; ring
     _ = _ := by rw [e5, mul_inv_cancel₀ (by positivity), mul_one, mul_one]
 
+/-- **响应的总量的平方。** -/
 theorem Ut_sq (hΔ : 4 * s.D.Δ ≤ 3) (hC : 0 < Cg) {κ : ℝ} (hκ : 0 < κ) {v : VB s} (hS : SM v) (σ : (s.alg b).C → Yc) :
     Ut v b (GT s x₀ d Cg) σ ^ 2 ≤ (cU v * (40 * cSm s * Cg)) ^ 2 * (6 * I4) * (κ * ∑ Q ∈ (fin' (St b (K0 s)) σ).filter (nr s x₀ d), vp (tJ s) x₀ (ct s.L Q) + 6 * I4 / κ) := by
   have ht := tJ_pos (s := s); have hI := I4_nonneg

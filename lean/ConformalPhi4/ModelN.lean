@@ -1,4 +1,10 @@
-/- Covariance and field parameters. See `PS.integral`. -/
+/-
+`n` 阶射流的活动度范数，与两组数据的比较（引理 14.2(b) 用）。
+
+* `BW n X a W`：`a` 只依赖 `X` 上的场，沿直线 `n` 次连续可导，射流 `≤ W(φ)`；
+* `BdN n X a A`：权取 `A ∏ G`，它是附录 B 的 `‖a(X)‖_{h, G_κ} ≤ A`（`n₀ = n`）；
+* `PS n τ X a W`：`𝔽 × Bool` 上的泛函 `a = (a₀, a₁)`，`‖a₀‖, ‖a₁‖ ≤ W`，`‖a₁ - a₀‖ ≤ W / τ`。
+-/
 import ConformalPhi4.JetN
 import ConformalPhi4.Model
 import ConformalPhi4.InsPair
@@ -17,21 +23,21 @@ namespace Fld
 
 variable {𝔽 : Type*} [AddCommGroup 𝔽] [Module ℝ 𝔽] [MeasurableSpace 𝔽] {L : ℕ} (F : Fld 𝔽 L)
 
--- Restrict a functional to an affine line.
+/-- 沿直线的限制。 -/
 noncomputable def ln (a : 𝔽 → ℝ) (φ f : 𝔽) (s : ℝ) : ℂ := ((a (φ + s • f) : ℝ) : ℂ)
 
--- Local measurable functional with line derivatives through order n.
+/-- 泛函只依赖 `X` 上的场，可测，沿直线 `n` 次连续可导。 -/
 structure NiceN (n : ℕ) (X : Finset Blk) (a : 𝔽 → ℝ) : Prop where
   loc : ∀ φ ψ, (∀ x ∈ X, F.p x (φ - ψ) = 0) → a φ = a ψ
   meas : Measurable a
   sm : ∀ φ f, ContDiff ℝ n (ln a φ f)
 
--- Weighted bound on one activity.
+/-- 带权的界。 -/
 structure BW (n : ℕ) (X : Finset Blk) (a : 𝔽 → ℝ) (W : 𝔽 → ℝ) : Prop where
   nice : F.NiceN n X a
   bd : ∀ φ f, (∀ x ∈ X, F.p x f ≤ 1) → Jn n (ln a φ f) 0 ≤ W φ
 
--- Order-n jet bound in the regulated norm.
+/-- 活动度的 `n` 阶范数的界。 -/
 def BdN (n : ℕ) (X : Finset Blk) (a : 𝔽 → ℝ) (A : ℝ) : Prop :=
   F.BW n X a fun φ => A * ∏ x ∈ X, F.G x φ
 
@@ -164,6 +170,7 @@ lemma mul' (ha : F.BW n X a W) (hb : F.BW n X b W') :
   have := ha.mul hb
   rwa [union_self] at this
 
+/-- 平移。 -/
 lemma shift [MeasurableAdd 𝔽] (h : F.BW n X a W) (ζ : 𝔽) :
     F.BW n X (fun φ => a (ζ + φ)) fun φ => W (ζ + φ) := by
   have h1 : ∀ φ f, ln (fun φ => a (ζ + φ)) φ f = ln a (ζ + φ) f := fun φ f => by
@@ -183,6 +190,7 @@ lemma sum {β : Type*} (s : Finset β) {a : β → 𝔽 → ℝ} {W : β → �
 
 end BW
 
+/-- 范数的抽象性质。 -/
 theorem normSysN (F : Fld 𝔽 L) (n : ℕ) : NormSys (F.BdN n) where
   zero := fun X => BW.zero n X fun φ => by simp
   one := (BW.const n ∅ 1).mono fun φ => by simp
@@ -194,7 +202,9 @@ theorem normSysN (F : Fld 𝔽 L) (n : ℕ) : NormSys (F.BdN n) where
     show _ ≤ A * B * ∏ x ∈ X ∪ Y, F.G x φ
     rw [prod_union hXY]; exact le_of_eq (by ring)
 
--- Coupled bounds on two activities and their difference.
+/-! ### 两组数据的比较 -/
+
+/-- 成对的带权的界。 -/
 structure PS (F : Fld 𝔽 L) (n : ℕ) (τ : ℝ) (X : Finset Blk) (a : 𝔽 × Bool → ℝ) (W : 𝔽 → ℝ) : Prop where
   b0 : F.BW n X (fun φ => a (φ, false)) W
   b1 : F.BW n X (fun φ => a (φ, true)) W
@@ -237,9 +247,11 @@ lemma prod {β : Type*} (hτ : 0 < τ) (s : Finset β) {S : β → Finset Blk}
     simp only [prod_insert hi, biUnion_insert]
     exact ((h i (mem_insert_self _ _)).mul hτ (ih fun j hj => h j (mem_insert_of_mem hj)))
 
+/-- 两位相同的数据。 -/
 lemma same (hτ : 0 < τ) {a : 𝔽 → ℝ} (h : F.BW n X a W) : F.PS n τ X (fun r => a r.1) W :=
   ⟨h, h, by simp only [sub_self]; exact BW.zero n X fun φ => div_nonneg (h.nonneg φ) hτ.le⟩
 
+/-- 化为成对的范数系。 -/
 lemma pairBd (hτ : 0 < τ) {A : ℝ} (hA : 0 ≤ A) (h : F.PS n τ X c fun φ => A * ∏ x ∈ X, F.G x φ) :
     PairBd (F.BdN n) τ X c (2 * A) := by
   refine ⟨A, A / τ, hA, by positivity, le_of_eq (by field_simp; ring), h.b0, h.b1, ?_⟩
@@ -247,7 +259,9 @@ lemma pairBd (hτ : 0 < τ) {A : ℝ} (hA : 0 ≤ A) (h : F.PS n τ X c fun φ =
 
 end PS
 
--- Pair of complex jets and their difference evaluated at zero.
+/-! ### 直线上的成对射流 -/
+
+/-- 两个（复值）函数在 `0` 处的射流及其差。 -/
 structure PJ (n : ℕ) (τ : ℝ) (g0 g1 : ℝ → ℂ) (W : ℝ) : Prop where
   s0 : ContDiff ℝ n g0
   s1 : ContDiff ℝ n g1
@@ -298,6 +312,7 @@ lemma prod {β : Type*} (hτ : 0 < τ) (s : Finset β) {g0 g1 : β → ℝ → �
 
 end PJ
 
+/-- 由直线上的界得到成对的界。 -/
 lemma PS.of_line {c : 𝔽 × Bool → ℝ} (h0 : F.NiceN n X fun φ => c (φ, false))
     (h1 : F.NiceN n X fun φ => c (φ, true))
     (h : ∀ φ f, (∀ x ∈ X, F.p x f ≤ 1) → PJ n τ (ln (fun φ => c (φ, false)) φ f)
@@ -309,6 +324,8 @@ lemma PS.line {c : 𝔽 × Bool → ℝ} (h : F.PS n τ X c W) {φ f : 𝔽} (hf
     PJ n τ (ln (fun φ => c (φ, false)) φ f) (ln (fun φ => c (φ, true)) φ f) (W φ) :=
   ⟨h.b0.nice.sm φ f, h.b1.nice.sm φ f, h.b0.bd φ f hf, h.b1.bd φ f hf, by
     have := h.df.bd φ f hf; rwa [ln_sub] at this⟩
+
+/-! ### 换成较大的块 -/
 
 lemma NiceN.up {Z : Finset Blk} (h : F.NiceN n X a) (hZ : ∀ x ∈ X, ConformalPhi4.Tiling.up (L := L) x ∈ Z) :
     F.NiceN n Z a :=
@@ -322,6 +339,8 @@ lemma BW.up {Z : Finset Blk} (h : F.BW n X a W) (hZ : ∀ x ∈ X, ConformalPhi4
 lemma PS.up {Z : Finset Blk} {c : 𝔽 × Bool → ℝ} (h : F.PS n τ X c W)
     (hZ : ∀ x ∈ X, ConformalPhi4.Tiling.up (L := L) x ∈ Z) : F.PS n τ Z c W :=
   ⟨h.b0.up hZ, h.b1.up hZ, h.df.up hZ⟩
+
+/-! ### 对涨落场积分 -/
 
 lemma exists_scale (X : Finset Blk) (f : 𝔽) : ∃ c : ℝ, 0 < c ∧ ∀ x ∈ X, F.p x (c • f) ≤ 1 := by
   have h0 : 0 ≤ ∑ x ∈ X, F.p x f := sum_nonneg fun x _ => apply_nonneg _ _

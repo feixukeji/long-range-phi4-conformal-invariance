@@ -1,9 +1,11 @@
-/- Field in the renormalization group. See `trace_restrictField`. -/
 import ConformalPhi4.FieldCInst
 import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.Analysis.Normed.Lp.PiLp
+
+/-! B0 的逐块 Sobolev 场。弱导数用半开块上的 L² 等价类表示。
+连续代表取在闭块上，因而粘合条件包括公共棱和顶点。 -/
 
 open Set MeasureTheory Filter Topology
 open scoped ENNReal InnerProductSpace
@@ -14,16 +16,15 @@ namespace ConformalPhi4.BMS
 
 open Flow Flow.FC
 
--- Coordinate derivative orders.
 abbrev MultiIndex := Fin 3 → ℕ
 
--- Total order of a multi-index.
+/-- 多重指标的阶。 -/
 def order (a : MultiIndex) : ℕ := a 0 + a 1 + a 2
 
--- Index of the undifferentiated field.
+/-- 零阶导数的多重指标。 -/
 def zeroIndex (σ : ℕ) : {a // a ∈ mi σ} := ⟨0, mem_mi.2 (by simp)⟩
 
--- Open cube belonging to a block.
+/-- 块内部，按该块自身的尺度取坐标。 -/
 def cubeInterior (x : Tiling.Blk) : Set E3 :=
   Set.pi univ fun k => Ioo ((x.pos k : ℝ) - 1 / 2) ((x.pos k : ℝ) + 1 / 2)
 
@@ -57,7 +58,6 @@ theorem restrict_cubeInterior (x : Tiling.Blk) :
     Measure.restrict_union (Set.disjoint_sdiff_left : Disjoint (cb x \ cubeInterior x) (cubeInterior x))
       (cubeInterior_open x).measurableSet, Measure.restrict_eq_zero.2 hs, zero_add]
 
--- Space of square-integrable functions on a block.
 noncomputable abbrev BlockL2 (x : Tiling.Blk) := Lp ℝ 2 ((volume : Measure E3).restrict (cb x))
 
 private theorem memLp_smooth (x : Tiling.Blk) (φ : Sm) :
@@ -68,7 +68,7 @@ private theorem memLp_smooth (x : Tiling.Blk) (φ : Sm) :
   filter_upwards [ae_restrict_mem (cb_meas x)] with z hz
   exact hy (cb_sub_cube hz)
 
--- Restriction of a smooth function to an L² class.
+/-- 光滑函数在块上的 L² 类。 -/
 noncomputable def smoothL2 (x : Tiling.Blk) : Sm →ₗ[ℝ] BlockL2 x where
   toFun φ := (memLp_smooth x φ).toLp (φ : E3 → ℝ)
   map_add' φ ψ := MemLp.toLp_add (memLp_smooth x φ) (memLp_smooth x ψ)
@@ -78,25 +78,23 @@ theorem smoothL2_ae (x : Tiling.Blk) (φ : Sm) :
     (smoothL2 x φ : E3 → ℝ) =ᵐ[volume.restrict (cb x)] (φ : E3 → ℝ) :=
   MemLp.coeFn_toLp (memLp_smooth x φ)
 
--- Derivative in the weak test identity.
+/-- 分部积分时在测试函数上逆序施加坐标导数。 -/
 noncomputable def testDeriv (a : MultiIndex) : Module.End ℝ Sm :=
   pd 2 ^ a 2 * pd 1 ^ a 1 * pd 0 ^ a 0
 
--- Distributional compatibility of the derivative data.
+/-- 当前导数分量和零阶分量间的弱导数恒等式。 -/
 noncomputable def IsWeakJet (x : Tiling.Blk) (a : MultiIndex) (u d : BlockL2 x) : Prop :=
   ∀ ψ : Sm, tsupport (ψ : E3 → ℝ) ⊆ cubeInterior x →
     ⟪d, smoothL2 x ψ⟫_ℝ =
       (-1 : ℝ) ^ order a * ⟪u, smoothL2 x (testDeriv a ψ)⟫_ℝ
 
--- Family of square-integrable derivatives on each block.
 noncomputable abbrev FieldData (σ : ℕ) (X : Finset Tiling.Blk) :=
   WithLp 2 (∀ x : X, WithLp 2 ({a // a ∈ mi σ} → BlockL2 x))
 
--- Continuous representatives on closed cubes.
 abbrev Traces (X : Finset Tiling.Blk) :=
   X → {a // a ∈ mi 2} → E3 → ℝ
 
--- Trace and gluing requirements through order two.
+/-- 所有低阶导数在闭块上连续，且在闭块的任意交点粘合。 -/
 noncomputable def HasTraces {σ : ℕ} {X : Finset Tiling.Blk} (hσ : 2 ≤ σ)
     (u : FieldData σ X) (t : Traces X) : Prop :=
   (∀ x a, ContinuousOn (t x a) (cube x.val.pos) ∧
@@ -104,7 +102,7 @@ noncomputable def HasTraces {σ : ℕ} {X : Finset Tiling.Blk} (hσ : 2 ≤ σ)
       ((u.ofLp x).ofLp ⟨a.val, mem_mi.2 ((mem_mi.1 a.property).trans hσ)⟩ : E3 → ℝ)) ∧
   ∀ x y a z, z ∈ cube x.val.pos → z ∈ cube y.val.pos → t x a z = t y a z
 
--- Sobolev fields with matching boundary data.
+/-- B0 的实场空间，赋予各块 Sobolev 范数的平方和所确定的范数。 -/
 noncomputable def Field (σ : ℕ) (hσ : 2 ≤ σ) (X : Finset Tiling.Blk) :
     Submodule ℝ (FieldData σ X) where
   carrier := {u : FieldData σ X | (∀ (x : X) (a : {a // a ∈ mi σ}), IsWeakJet x.val a.val
@@ -217,7 +215,7 @@ theorem smoothL2_isWeakJet (x : Tiling.Blk) (a : MultiIndex) (φ : Sm) :
   rw [inner_smooth_pdpow _ _ _ _ _ hψ, inner_smooth_pdpow _ _ _ _ _ h₀,
     inner_smooth_pdpow _ _ _ _ _ h₁, pow_add, pow_add, mul_assoc, mul_assoc]
 
--- Embed a smooth field into the block space.
+/-- 将一个规范坐标系中的全空间光滑场限制到聚合物。 -/
 noncomputable def restrictSmooth (σ : ℕ) (hσ : 2 ≤ σ) (X : Finset Tiling.Blk) :
     Sm →ₗ[ℝ] Field σ hσ X where
   toFun φ := ⟨WithLp.toLp 2 fun x => WithLp.toLp 2 fun a =>
@@ -247,7 +245,7 @@ noncomputable def restrictSmooth (σ : ℕ) (hσ : 2 ≤ σ) (X : Finset Tiling.
     change smoothL2 x.val (pa a.val (c • φ)) = c • smoothL2 x.val (pa a.val φ)
     rw [map_smul, map_smul]
 
--- Evaluate the continuous trace.
+/-- 取闭块上的连续代表。 -/
 noncomputable def fieldTrace {σ : ℕ} {hσ : 2 ≤ σ} {X : Finset Tiling.Blk}
     (φ : Field σ hσ X) : Traces X := φ.property.2.choose
 
@@ -276,7 +274,7 @@ theorem trace_restrictSmooth {σ : ℕ} {hσ : 2 ≤ σ} {X : Finset Tiling.Blk}
     ⟨fun x a => ⟨(sm_cont _).continuousOn, (smoothL2_ae x.val (pa a.val φ)).symm⟩,
       fun _ _ _ _ _ _ => rfl⟩ x a
 
--- Restriction to a smaller block family.
+/-- 限制到任意子块集。 -/
 noncomputable def restrictField {σ : ℕ} {hσ : 2 ≤ σ} {X Y : Finset Tiling.Blk}
     (hYX : Y ⊆ X) : Field σ hσ X →ₗ[ℝ] Field σ hσ Y where
   toFun φ := ⟨WithLp.toLp 2 (fun x : Y => φ.val.ofLp ⟨x.val, hYX x.property⟩), by

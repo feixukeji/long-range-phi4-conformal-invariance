@@ -1,4 +1,7 @@
-/- Product Gaussian measures. See `mean_std`. -/
+/-
+标准的高斯胞腔：`ℝ^ι` 上独立的标准正态坐标，`ι` 可数；平移的方向是有限支的序列。
+实现 `Reveal.GCell`。
+-/
 import ConformalPhi4.CellIneq
 import Mathlib.Probability.ProductMeasure
 import Mathlib.Probability.Independence.InfinitePi
@@ -15,12 +18,12 @@ namespace Reveal
 
 variable {ι : Type*}
 
--- Independent standard normal coordinates.
+/-- 独立的标准正态坐标。 -/
 noncomputable def stdγ (ι : Type*) : Measure (ι → ℝ) := Measure.infinitePi fun _ : ι => gaussianReal 0 1
 
 instance : IsProbabilityMeasure (stdγ ι) := by unfold stdγ; infer_instance
 
--- Finitely supported translation directions.
+/-- 有限支的序列。 -/
 structure FS (ι : Type*) where
   c : ι → ℝ
   s : Finset ι
@@ -31,6 +34,7 @@ noncomputable instance : Norm (FS ι) := ⟨fun g => √(∑ i ∈ g.s, g.c i ^ 
 lemma FS.norm_sq (g : FS ι) : ‖g‖ ^ 2 = ∑ i ∈ g.s, g.c i ^ 2 :=
   Real.sq_sqrt (Finset.sum_nonneg fun _ _ => sq_nonneg _)
 
+/-- 有限个坐标的函数之积。 -/
 lemma lint_prod (s : Finset ι) {h : ι → ℝ → ℝ≥0∞} (hm : ∀ i, Measurable (h i)) :
     ∫⁻ x, ∏ i ∈ s, h i (x i) ∂(stdγ ι) = ∏ i ∈ s, ∫⁻ x, h i x ∂(gaussianReal 0 1) := by
   have h1 : iIndepFun (fun (i : ι) (x : ι → ℝ) => h i (x i)) (stdγ ι) :=
@@ -39,6 +43,8 @@ lemma lint_prod (s : Finset ι) {h : ι → ℝ → ℝ≥0∞} (hm : ∀ i, Mea
   refine h2.trans ?_
   refine Finset.prod_congr rfl fun i _ => ?_
   exact (measurePreserving_eval_infinitePi (fun _ : ι => gaussianReal 0 1) i).lintegral_comp (hm i)
+
+/-! ### 旋转不变 -/
 
 lemma rot1 {a b : ℝ} (hab : a ^ 2 + b ^ 2 = 1) :
     ((gaussianReal 0 1).prod (gaussianReal 0 1)).map (fun p : ℝ × ℝ => a * p.1 + b * p.2) = gaussianReal 0 1 := by
@@ -71,7 +77,7 @@ theorem rot_std {a b : ℝ} (hab : a ^ 2 + b ^ 2 = 1) :
   have hr : Measurable fun p : (ι → ℝ) × (ι → ℝ) => a • p.1 + b • p.2 :=
     (measurable_fst.const_smul a).add (measurable_snd.const_smul b)
   rw [Measure.map_apply hr (.pi s.countable_toSet fun _ _ => ht _)]
-
+  -- 限制到有限个坐标
   have k1 : ((stdγ ι).prod (stdγ ι)).map (Prod.map s.restrict s.restrict) =
       (Measure.pi fun _ : s => gaussianReal 0 1).prod (Measure.pi fun _ : s => gaussianReal 0 1) := by
     rw [← Measure.map_prod_map _ _ (Finset.measurable_restrict _) (Finset.measurable_restrict _)]
@@ -85,7 +91,7 @@ theorem rot_std {a b : ℝ} (hab : a ^ 2 + b ^ 2 = 1) :
   have k2 : (fun p : (ι → ℝ) × (ι → ℝ) => a • p.1 + b • p.2) ⁻¹' (Set.pi s t) = Prod.map s.restrict s.restrict ⁻¹' T := by
     ext p; simp [hT, Set.mem_pi]
   rw [k2, ← Measure.map_apply (by fun_prop) hTm, k1]
-
+  -- 换成逐个坐标的积
   have k3 := measurePreserving_arrowProdEquivProdArrow ℝ ℝ s (fun _ => gaussianReal 0 1) (fun _ => gaussianReal 0 1)
   rw [← k3.map_eq, Measure.map_apply k3.measurable hTm]
   have k4 : (MeasurableEquiv.arrowProdEquivProdArrow ℝ ℝ s) ⁻¹' T =
@@ -96,7 +102,9 @@ theorem rot_std {a b : ℝ} (hab : a ^ 2 + b ^ 2 = 1) :
   refine Finset.prod_congr rfl fun i _ => ?_
   rw [← Measure.map_apply (by fun_prop) (ht i), rot1 hab]
 
--- Gaussian pairing with a finite direction.
+/-! ### 平移 -/
+
+/-- `⟨g, ξ⟩`。 -/
 noncomputable def FS.lin (g : FS ι) (x : ι → ℝ) : ℝ := ∑ i ∈ g.s, g.c i * x i
 
 lemma FS.lin_meas (g : FS ι) : Measurable g.lin := by unfold FS.lin; fun_prop
@@ -119,6 +127,7 @@ lemma dens1 (c : ℝ) {t : Set ℝ} (ht : MeasurableSet t) :
     congr 2; ring
   · simp [indicator_of_notMem hx]
 
+/-- 指数密度写成乘积。 -/
 lemma FS.exp_prod (g : FS ι) (S : Finset ι) (hS : g.s ⊆ S) (x : ι → ℝ) :
     ENNReal.ofReal (Real.exp (g.lin x - ‖g‖ ^ 2 / 2)) =
       ∏ i ∈ S, ENNReal.ofReal (Real.exp (g.c i * x i - g.c i ^ 2 / 2)) := by
@@ -175,7 +184,7 @@ lemma FS.lin_add (g : FS ι) (x : ι → ℝ) : g.lin (x + g.c) = g.lin x + ‖g
   rw [FS.norm_sq, FS.lin, FS.lin, ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun i _ => by simp only [Pi.add_apply]; ring
 
--- Scalar multiplication of a translation direction.
+/-- 数乘。 -/
 def FS.smul (t : ℝ) (g : FS ι) : FS ι := ⟨fun i => t * g.c i, g.s, fun i hi => by rw [g.supp i hi, mul_zero]⟩
 
 theorem gau_std (g : FS ι) (t : ℝ) : Integrable (fun x => Real.exp (t * g.lin x)) (stdγ ι) ∧
@@ -215,7 +224,7 @@ theorem mean_std (g : FS ι) : Integrable g.lin (stdγ ι) ∧ ∫ x, g.lin x �
   rw [integral_finsetSum _ h1]
   exact Finset.sum_eq_zero fun i _ => by rw [integral_const_mul, (coord_int i).2, mul_zero]
 
--- Gaussian cell with finitely supported shifts.
+/-- **标准的高斯胞腔。** -/
 noncomputable def stdCell (ι : Type*) : GCell (ι → ℝ) (FS ι) where
   γ := stdγ ι
   prob := inferInstance

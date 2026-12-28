@@ -1,4 +1,6 @@
-/- Local energy estimates. See `E1`. -/
+/-
+命题 15.10：能量不等式（对固定的最粗的场）的主要一步。
+-/
 import ConformalPhi4.EnE
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -26,7 +28,7 @@ lemma hh_split (p : Blk → Prop) (σ : (s.alg b).C → Yc) : hh b K W (fun _ =>
   refine Finset.sum_congr ?_ fun c _ => rfl
   ext c; simp only [Finset.mem_filter, and_true]
 
--- Energy of the compensating shifts.
+/-- 补偿的能量。 -/
 noncomputable def Gg (b : Sm) (K : SD.Cut s) (σ : (s.alg b).C → Yc) : ℝ := ∑ d ∈ Ef (St b K) σ, ‖(SD.cpt K b).gv (pre (St b K) σ d) σ d‖ ^ 2
 
 lemma U1_eq (σ : (s.alg b).C → Yc) : U1 b K σ = sE b K (fun _ => True) (f1 b K) σ := by
@@ -47,7 +49,7 @@ lemma Gg_le (σ : (s.alg b).C → Yc) : Gg b K σ ≤ cg b K * (sE b K (Rng s z 
   · simp only [fg, h, false_and, if_false, ite_self]
 
 include H R I hW hle in
-
+/-- **能量不等式。** -/
 theorem E1 : ∫ σ, hh b K W (InR s.L z ρ₀) σ ∂(νW b W) + v.g₀ / 2 * ∫ σ, ee b K (InR s.L z ρ₀) σ ∂(νW b W) ≤
     ∫ σ, hh b K W (Rng s z ρ₀ ρ) σ ∂(νW b W) + 128 * v.A₀ * ∫ σ, ee b K (Rng s z ρ₀ ρ) σ ∂(νW b W) + c3 v * ∫ σ, tt b K (InR s.L z ρ) σ ∂(νW b W) +
       cg b K * (∫ σ, sE b K (Rng s z ρ₀ ρ) (fg b K) σ ∂(νW b W) + G3 b K * Z0 b W) +
@@ -57,7 +59,7 @@ theorem E1 : ∫ σ, hh b K W (InR s.L z ρ₀) σ ∂(νW b W) + v.g₀ / 2 * �
   have hV := v.W0_wt b
   have hg := v.g0
   have hA := A0_nonneg v
-
+  -- 可积性
   have i1 := hh_ν (b := b) (K := K) hW fun Q => ¬ InR s.L z ρ₀ Q
   have i2 := hh_ν (b := b) (K := K) hW (Rng s z ρ₀ ρ)
   have i3 := hh_ν (b := b) (K := K) hW (InR s.L z ρ₀)
@@ -69,7 +71,7 @@ theorem E1 : ∫ σ, hh b K W (InR s.L z ρ₀) σ ∂(νW b W) + v.g₀ / 2 * �
   have i9 := sE_ν (b := b) (K := K) hW (fun _ => True) (f1_int b K)
   have i10 := sE_ν (b := b) (K := K) hW (InR s.L z (ρ + 2 * s.L ^ (s.J + 1))) (f2_int b)
   have i0 := hh_ν (b := b) (K := K) hW fun _ => True
-
+  -- 右边的函数
   set g : ((s.alg b).C → Yc) → ℝ := fun σ => hh b K W (fun Q => ¬ InR s.L z ρ₀ Q) σ + hh b K W (Rng s z ρ₀ ρ) σ + cg b K * (sE b K (Rng s z ρ₀ ρ) (fg b K) σ + G3 b K) +
     F0 b K (v.W0 b) σ + 128 * v.A₀ * ee b K (Rng s z ρ₀ ρ) σ + c3 v * tt b K (InR s.L z ρ) σ +
     2 * v.A₀ * c4 s * (sE b K (fun _ => True) (f1 b K) σ + sE b K (InR s.L z (ρ + 2 * s.L ^ (s.J + 1))) (f2 b) σ + U3 b K) - v.g₀ / 2 * ee b K (InR s.L z ρ₀) σ with hgdef
@@ -111,7 +113,7 @@ theorem E1 : ∫ σ, hh b K W (InR s.L z ρ₀) σ ∂(νW b W) + v.g₀ / 2 * �
     refine (add_le_add h5 le_rfl).trans ?_
     rw [← ENNReal.ofReal_add (add_nonneg (add_nonneg (hh_nonneg _ _ _ _) (hh_nonneg _ _ _ _)) hGg) (Fr_nonneg hV _ _)]
     exact ENNReal.ofReal_le_ofReal hle'
-
+  -- 变分不等式
   have hvar := variationalQ (S := St b K) hW hV hle
   have mF := F0_meas b (K := K) hV
   have mh := hh_meas b K hW fun _ => True

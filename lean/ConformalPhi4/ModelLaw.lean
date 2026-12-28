@@ -1,4 +1,6 @@
-/- Covariance and field parameters. See `kvs_N`. -/
+/-
+主模型的场的有限维分布：中心高斯，方差是噪声向量的范数平方。
+-/
 import ConformalPhi4.MdlCov
 import Mathlib.Probability.Moments.ComplexMGF
 import Mathlib.Probability.Distributions.Gaussian.Real
@@ -23,6 +25,7 @@ section
 
 variable (m : Md)
 
+/-- 支在噪声区域内的向量，方差等于范数平方。 -/
 lemma N_eq {v : CD.HW} (hv : ∀ᵐ p ∂(volume : Measure (ℝ × E3)), p ∉ m.U → (v : ℝ × E3 → ℝ) p = 0) : m.N v = ‖v‖ ^ 2 := by
   have hi : Integrable (fun p => (v : ℝ × E3 → ℝ) p * (v : ℝ × E3 → ℝ) p) volume := (Lp.memLp v).integrable_mul (Lp.memLp _)
   have hn : ‖v‖ ^ 2 = ∫ p, (v : ℝ × E3 → ℝ) p * (v : ℝ × E3 → ℝ) p := by
@@ -39,6 +42,7 @@ lemma N_eq {v : CD.HW} (hv : ∀ᵐ p ∂(volume : Measure (ℝ × E3)), p ∉ m
   filter_upwards [hv] with p hp h
   rw [hp h, zero_mul]
 
+/-- 线性泛函的分布。 -/
 lemma X_law (w : CD.HW) : m.P.map (m.X w) = gaussianReal 0 (m.N w).toNNReal := by
   have hN := m.N_nonneg w
   have hNt : ∀ t : ℝ, m.N (t • w) = t ^ 2 * m.N w := fun t => by
@@ -69,6 +73,7 @@ lemma X_law (w : CD.HW) : m.P.map (m.X w) = gaussianReal 0 (m.N w).toNNReal := b
   have h5 := Measure.ext_of_complexMGF_eq (m.X_meas w).aemeasurable aemeasurable_id h4
   rwa [Measure.map_id] at h5
 
+/-- 特征函数。 -/
 lemma X_char (w : CD.HW) : ∫ u, Complex.exp ((m.X w u : ℂ) * Complex.I) ∂m.P = Complex.exp (-(m.N w : ℂ) / 2) := by
   have h := charFun_gaussianReal (μ := 0) (v := (m.N w).toNNReal) 1
   rw [← m.X_law w, charFun_apply_real, integral_map (m.X_meas w).aemeasurable (by fun_prop)] at h
@@ -76,7 +81,7 @@ lemma X_char (w : CD.HW) : ∫ u, Complex.exp ((m.X w u : ℂ) * Complex.I) ∂m
   rw [h]; congr 1
   rw [Real.coe_toNNReal _ (m.N_nonneg w)]; push_cast; ring
 
--- Noise vector for a finite linear combination of point evaluations.
+/-- 有限线性组合的噪声向量。 -/
 noncomputable def kvs (S : Finset E3) (t : S → ℝ) : CD.HW := ∑ p : S, t p • m.s.D.kv [] p
 
 lemma kvs_X (S : Finset E3) (hS : ∀ y ∈ S, ‖y‖ < m.Rg) (t : S → ℝ) : ∀ᵐ u ∂m.P, ∑ p : S, t p * (m.φ u : E3 → ℝ) p = m.X (kvs m S t) u := by
@@ -95,6 +100,7 @@ lemma kvs_X (S : Finset E3) (hS : ∀ y ∈ S, ‖y‖ < m.Rg) (t : S → ℝ) :
       rw [h2, h3']
   exact key Finset.univ
 
+/-- 点值形式。 -/
 lemma kvs_ae (S : Finset E3) (t : S → ℝ) : ∀ᵐ p ∂(volume : Measure (ℝ × E3)), (kvs m S t : ℝ × E3 → ℝ) p = ∑ q : S, t q * m.s.D.kS [] q p := by
   have key : ∀ T : Finset S, ∀ᵐ p ∂(volume : Measure (ℝ × E3)), ((∑ q ∈ T, t q • m.s.D.kv [] q : CD.HW) : ℝ × E3 → ℝ) p = ∑ q ∈ T, t q * m.s.D.kS [] q p := by
     intro T
@@ -108,6 +114,7 @@ lemma kvs_ae (S : Finset E3) (t : S → ℝ) : ∀ᵐ p ∂(volume : Measure (�
       congr 2
   exact key Finset.univ
 
+/-- 方差的公式。 -/
 lemma kvs_N (S : Finset E3) (hS : ∀ y ∈ S, ‖y‖ < m.Rg) (t : S → ℝ) : ENNReal.ofReal (m.N (kvs m S t)) = ∫⁻ p : ℝ × E3, ENNReal.ofReal ((∑ q : S, t q * m.s.D.kS [] q p) ^ 2) := by
   have h1 : m.N (kvs m S t) = ‖kvs m S t‖ ^ 2 := m.N_eq (by
     filter_upwards [kvs_ae m S t] with p hp h

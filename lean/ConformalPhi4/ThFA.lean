@@ -1,4 +1,6 @@
-/- Removal of the infrared cutoff. See `act_anti`. -/
+/-
+定理 F 的准备：水平族的几何，带插入的条件配分函数，坏块数的下界。
+-/
 import ConformalPhi4.EnS
 import ConformalPhi4.Tower
 import ConformalPhi4.NearE
@@ -16,6 +18,8 @@ namespace FC
 
 open Tiling ConformalPhi4.Lattice Reveal Reveal.Alg CD Cpt Cluster
 
+/-! ### 水平族的几何 -/
+
 section geo
 
 variable {L : ℕ} {Om : ℕ → Finset Pos}
@@ -32,6 +36,7 @@ lemma ex_round {q : ℤ} (hq : 0 < q) (b : ℤ) : ∃ a : ℤ, 2 * |b - q * a| �
   · have := Int.mul_ediv_self_le (x := q) (k := 2) (by norm_num); linarith
   · exact h
 
+/-- 深处的块下面的块都在 `Ω_1` 中。 -/
 lemma lev_deep (h : Levels L Om) : ∀ (k : ℕ) (a : Pos), a ∈ Om (k + 1) → ∀ b : Pos, (∀ i, 2 * |b i - (L : ℤ) ^ k * a i| ≤ (L : ℤ) ^ k) → b ∈ Om 1
   | 0, a, ha, b, hb => by
     have : b = a := funext fun i => by
@@ -54,6 +59,7 @@ lemma lev_deep (h : Levels L Om) : ∀ (k : ℕ) (a : Pos), a ∈ Om (k + 1) →
         _ ≤ _ := by nlinarith
     exact le_of_mul_le_mul_left h3 hq
 
+/-- 同上，允许较大的距离。 -/
 lemma lev_deep' (h : Levels L Om) {k : ℕ} {a : Pos} (ha : a ∈ Om (k + 2)) {b : Pos} (hb : ∀ i, |b i - (L : ℤ) ^ (k + 1) * a i| ≤ 9 * (L : ℤ) ^ (k + 1)) : b ∈ Om 1 := by
   have hL : (180 : ℤ) ≤ L := by exact_mod_cast h.large
   have hq : 0 < (L : ℤ) ^ k := by positivity
@@ -68,6 +74,7 @@ lemma lev_deep' (h : Levels L Om) {k : ℕ} {a : Pos} (ha : a ∈ Om (k + 2)) {b
       _ ≤ _ := by nlinarith
   exact le_of_mul_le_mul_left h3 hq
 
+/-- 若 `p` 上面的 `L^K`-块在 `Ω_K` 中，则 `p` 附近的单位块都在 `Ω_1` 的内部。 -/
 lemma lev_S (h : Levels L Om) {K : ℕ} (hK : 2 ≤ K) {p : Pos} (hp : (up (L := L))^[K] ⟨0, p⟩ ∈ act Om K) {x : Pos} (hx : ∀ i, |x i - p i| ≤ (L : ℤ) ^ K) : (⟨0, x⟩ : Blk) ∈ mg L Om 0 := by
   obtain ⟨k, rfl⟩ : ∃ k, K = k + 2 := ⟨K - 2, by omega⟩
   have hL : (180 : ℤ) ≤ L := by exact_mod_cast h.large
@@ -106,6 +113,7 @@ lemma lev_S (h : Levels L Om) {K : ℕ} (hK : 2 ≤ K) {p : Pos} (hp : (up (L :=
   have := abs_nonneg (x i - L * par L x i)
   linarith
 
+/-- 上面的块在更高的水平中，则本身也在。 -/
 lemma act_down (h : Levels L Om) (x : Blk) {j : ℕ} (hj : (up (L := L))^[j + 1] x ∈ act Om (x.lev + (j + 1))) : (up (L := L))^[j] x ∈ act Om (x.lev + j) := by
   obtain ⟨h1, h2⟩ := mem_act.1 hj
   obtain ⟨h3, -⟩ := iter_up h x j

@@ -1,4 +1,5 @@
-/- The hypotheses for a scaling limit. See `mainStatement_of_inputs`. -/
+/- An intermediate implication from the truncated Ward identities.
+   Theorem 1.1 is `ConformalPhi4.main` in MainTheorem.lean. -/
 import ConformalPhi4.WardLimit
 import ConformalPhi4.Determined
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
@@ -13,7 +14,11 @@ namespace ConformalPhi4
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
--- Cutoff Ward identity as an assumption for taking limits.
+/-- 有截断时的 Ward 恒等式 (12.1) 与各项的界，对一个 `b` 与一个试验函数 `f`（`g = δ*_{ξ_b} f`）。
+  * `T N m x`：`Λ³ E^T_{N,m}[e^{φ_Λ(f)}; 𝒪(Λx)]`，`Λ = L^N`；
+  * `Cx`、`Ix`：(12.1) 的 `C_ξ`、`I_ξ`；`W`：(12.1) 的左边。
+字段 `decay` 是命题 12.6 加引理 11.3(b)；`Cx_small` 是引理 12.3；`Ix_small` 是引理 12.2；
+`lim_m`、`lim_N` 是定理 10.1 与推论 10.2 的指数矩收敛。 -/
 structure TruncatedWard (ν : Measure (Field E)) (b : E) (f g : 𝓢(E, ℝ)) where
   T : ℕ → ℕ → E → ℝ
   Cx : ℕ → ℕ → ℝ
@@ -35,6 +40,7 @@ structure TruncatedWard (ν : Measure (Field E)) (b : E) (f g : 𝓢(E, ℝ)) wh
   lim_N : Tendsto W' atTop (𝓝
     ((∫ φ : Field E, φ g * Real.exp (φ f) ∂ν) / ∫ φ : Field E, Real.exp (φ f) ∂ν))
 
+/-- **定理 12.7** 的最后一步：指数形式的特殊共形 Ward 恒等式。 -/
 theorem TruncatedWard.ward {ν : Measure (Field E)} [IsProbabilityMeasure ν] {b : E}
     {f g : 𝓢(E, ℝ)} (h : TruncatedWard ν b f g)
     (hexp : Integrable (fun φ : Field E => Real.exp (φ f)) ν) :
@@ -49,21 +55,21 @@ theorem TruncatedWard.ward {ν : Measure (Field E)} [IsProbabilityMeasure ν] {b
   have hpos : 0 < ∫ φ : Field E, Real.exp (φ f) ∂ν := integral_exp_pos hexp
   exact (div_eq_zero_iff.1 key).resolve_right hpos.ne'
 
--- Sufficient hypotheses for the scaling-limit statement.
+/-- Data for the Ward argument at fixed ε and mollifier ρ. -/
 structure Phi4Inputs (Δ : ℝ) (ρ : Mollifier R3) (ν : Measure (Field R3))
     (S : ∀ n : ℕ, (Fin n → R3) → ℝ) : Prop where
-
+  /-- 定理 E、F：[1] 的逐次极限存在且等于 `ν`；推论 12.5：标度不变；命题 13.3：非高斯。 -/
   conj1 : Conjecture1At Δ ρ ν
-
+  /-- 命题 13.1：逐点关联。 -/
   corr : HasPointwiseCorrelations ν S
-
+  /-- 定理 D 第 3 条：指数矩有限。`ν` 由矩决定由此推出（`Determined.momentDetermined`）。 -/
   exp_int : ∀ f : 𝓢(R3, ℝ), HasCompactSupport f →
     Integrable (fun φ : Field R3 => Real.exp (φ f)) ν
-
+  /-- §12：有截断的 Ward 恒等式与各项的界。 -/
   ward : ∀ (b : R3) (f g : 𝓢(R3, ℝ)), HasCompactSupport f →
     (∀ x, g x = deltaStar Δ b f x) → Nonempty (TruncatedWard ν b f g)
 
--- Example showing existence of an infrared cutoff.
+/-- 一个红外截断函数，只用来说明 `IRCutoff` 非空。 -/
 noncomputable def irCutoff : IRCutoff R3 where
   toFun x := Real.smoothTransition (2 - ‖x‖ ^ 2)
   smooth := Real.smoothTransition.contDiff.comp (contDiff_const.sub (contDiff_norm_sq ℝ))
@@ -78,6 +84,7 @@ noncomputable def irCutoff : IRCutoff R3 where
     rw [Metric.mem_ball, dist_zero_right] at hx
     exact Real.smoothTransition.one_of_one_le (by nlinarith [norm_nonneg x])
 
+/-- 猜想 1 的极限按定义是概率测度。 -/
 theorem Conjecture1At.prob {Δ : ℝ} {ρ : Mollifier R3} {ν : Measure (Field R3)} (h : Conjecture1At Δ ρ ν) :
     IsProbabilityMeasure ν := by
   obtain ⟨⟨g₁, g₂, μc, -, h12, hlim⟩, -, -⟩ := h
@@ -92,6 +99,8 @@ theorem Phi4Inputs.globallyConformal {Δ : ℝ} {ρ : Mollifier R3} {ν : Measur
     exact w.ward (h.exp_int f hf)⟩
   exact h1.scalingLimitData.globallyConformal (by simp)
 
+/-- **条件定理**：若有只依赖 `ε` 的 `ν_ε, S_ε`，对每个磨光函数 `ρ` 在 `0 < ε ≤ ε₀(ρ)` 时满足
+`Phi4Inputs`，则 `MainStatement` 成立。 -/
 theorem mainStatement_of_inputs (ν : ℝ → Measure (Field R3))
     (S : ℝ → ∀ n : ℕ, (Fin n → R3) → ℝ)
     (h : ∀ ρ : Mollifier R3, ∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε ∈ Set.Ioc (0 : ℝ) ε₀,

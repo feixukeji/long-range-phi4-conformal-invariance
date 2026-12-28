@@ -1,4 +1,6 @@
-/- Global energy bounds for the infrared limit. See `RV_meas`. -/
+/-
+`V` 的期望与近处的二阶矩，对整个模型。
+-/
 import ConformalPhi4.GloC
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -21,7 +23,7 @@ namespace Md
 
 variable {m : Md} {v : VB m.s} {J : ℕ} {Ds : Finset Pos} {𝒲 : m.Om → ℝ≥0∞} (G : m.GW v 𝒲) {η : ℝ} {mw : ℕ} {r : ℤ} {S S₄ T₄ : ℝ}
 
--- Logarithmic loss of mass under conditioning.
+/-- 亏量 `δ = ln(Z_{𝒲₀}/Z_𝒲)`。 -/
 noncomputable def δδ (v : VB m.s) (𝒲 : m.Om → ℝ≥0∞) : ℝ := Real.log (ZZ (m.WW₀ v) / ZZ 𝒲)
 
 include G in
@@ -30,10 +32,10 @@ lemma GW.ZZ_le0 : ZZ 𝒲 ≤ ZZ (m.WW₀ v) := ENNReal.toReal_mono (ne_top_of_l
 include G in
 lemma GW.δ_nonneg : 0 ≤ δδ v 𝒲 := Real.log_nonneg ((one_le_div G.ZZ_pos).2 G.ZZ_le0)
 
--- Width used for the energy iteration.
+/-- 递推的宽度。 -/
 noncomputable abbrev ww (m : Md) (J mw : ℕ) : ℝ := mw * (m.s.L : ℝ) ^ (J + 1)
 
--- Coefficient in the local energy bound.
+/-- 常数。 -/
 noncomputable def Kv {s : SD} (v : VB s) (mw : ℕ) : ℝ := 2 * Nθ v mw + Θv v + Nθ v mw * (cg 0 (K0 s) + 5 * 247 ^ 3 * (s.L : ℝ) ^ 3 + 2 * v.A₀ * c4 s) + 2 * v.A₀ * c4 s * Θv v
 
 lemma Kv_nonneg {s : SD} (v : VB s) (mw : ℕ) : 0 ≤ Kv v mw := by
@@ -41,13 +43,11 @@ lemma Kv_nonneg {s : SD} (v : VB s) (mw : ℕ) : 0 ≤ Kv v mw := by
   unfold Kv; positivity
 
 variable (v J Ds 𝒲 mw S S₄ T₄) in
-
--- Energy bound after summing the inner iterations.
+/-- `V` 的界。 -/
 noncomputable def VBd (n : ℕ) : ℝ := Kv (v.low J Ds) mw * (1 + S + S₄ + T₄ + Dt (m.lo J Ds) + δδ v 𝒲) + θv (v.low J Ds) ^ n * (Real.log (1 / ZZ 𝒲) + Cr (v.low J Ds))
 
 variable (v J Ds 𝒲 η mw) in
-
--- Upper bound on the energy at fixed outer noise.
+/-- 固定外层噪声时 `V` 的显式上界。 -/
 noncomputable def RV (n : ℕ) (z : Pos) (u : m.Om) : ℝ≥0∞ :=
   ENNReal.ofReal (θv (v.low J Ds) ^ n) * ENNReal.ofReal (zu J Ds 𝒲 u * Fr (Wu J Ds 𝒲 u) ∅ 0) +
   ENNReal.ofReal (θv (v.low J Ds) ^ n * Cr (v.low J Ds) + 2 * ∑ i ∈ Finset.range n, θv (v.low J Ds) ^ i * nJ (m.lo J Ds) (r1 (m.lo J Ds) + (i + 1) * Dw (m.lo J Ds) mw) + Θv (v.low J Ds) * Dt (m.lo J Ds)) * ENNReal.ofReal (zu J Ds 𝒲 u) +

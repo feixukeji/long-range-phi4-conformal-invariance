@@ -1,4 +1,6 @@
-/- Construction of the fractional Gaussian field. See `exists_fractional`. -/
+/-
+分数高斯测度的存在（续）：把 `𝒮(ℝ^d)` 映到频率空间，验证 `Minlos.GD` 的条件。
+-/
 import ConformalPhi4.FracGauss
 import Mathlib.MeasureTheory.Measure.SeparableMeasure
 
@@ -16,13 +18,13 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 namespace FracGauss
 
--- Fourier transform on Schwartz functions.
+/-- `f ↦ f̂`。 -/
 noncomputable def FT (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] :
     𝓢(E, ℝ) →L[ℝ] 𝓢(E, ℂ) := (FourierTransform.fourierCLM ℝ 𝓢(E, ℂ)).comp (SchwartzMap.postcompCLM Complex.ofRealCLM)
 
 lemma FT_apply (f : 𝓢(E, ℝ)) : FT E f = 𝓕 (toC f) := rfl
 
--- Polynomial weight in frequency space.
+/-- 乘子 `W(k) = (1 + |k|²)^{d+1}`。 -/
 noncomputable def Wt (k : E) : ℝ := (1 + ‖k‖ ^ 2) ^ ((Module.finrank ℝ E + 1 : ℕ) : ℝ)
 
 lemma Wt_ge (k : E) : 1 ≤ Wt k := Real.one_le_rpow (by nlinarith [sq_nonneg ‖k‖]) (Nat.cast_nonneg _)
@@ -34,6 +36,7 @@ lemma Wt_temp : (Wt : E → ℝ).HasTemperateGrowth := Function.hasTemperateGrow
 lemma Wt_cont : Continuous (Wt : E → ℝ) :=
   (continuous_const.add (continuous_norm.pow 2)).rpow_const fun _ => Or.inr (Nat.cast_nonneg _)
 
+/-- `W⁻¹ ≤ C (1+|k|)^{-(d+1)}`。 -/
 lemma Wt_inv (k : E) : (Wt k)⁻¹ ≤ 2 ^ (Module.finrank ℝ E + 1) * (1 + ‖k‖) ^ (-((Module.finrank ℝ E + 1 : ℕ) : ℝ)) := by
   have h0 : 0 < 1 + ‖k‖ := by positivity
   rw [Wt, Real.rpow_neg h0.le, Real.rpow_natCast, Real.rpow_natCast, ← div_eq_mul_inv, ← div_pow, ← inv_pow]
@@ -41,7 +44,7 @@ lemma Wt_inv (k : E) : (Wt k)⁻¹ ≤ 2 ^ (Module.finrank ℝ E + 1) * (1 + ‖
   rw [inv_eq_one_div, div_le_div_iff₀ (by positivity) h0]
   nlinarith [sq_nonneg (‖k‖ - 1), norm_nonneg k]
 
--- Fourier multiplier transferred back to position space.
+/-- `𝒟 f = 𝓕⁻¹(W f̂)`。 -/
 noncomputable def DD (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] :
     𝓢(E, ℝ) →L[ℝ] 𝓢(E, ℂ) := (FourierTransform.fourierInvCLM ℝ 𝓢(E, ℂ)).comp ((SchwartzMap.smulLeftCLM ℂ (Wt : E → ℝ)).comp (FT E))
 
@@ -51,7 +54,7 @@ lemma DD_ft (f : 𝓢(E, ℝ)) (k : E) : FT E f k = ((Wt k)⁻¹ : ℝ) * 𝓕 (
     exact FourierTransform.fourier_fourierInv_eq _
   rw [h1, SchwartzMap.smulLeftCLM_apply_apply Wt_temp, Complex.real_smul, ← mul_assoc, ← Complex.ofReal_mul, inv_mul_cancel₀ (Wt_pos k).ne', Complex.ofReal_one, one_mul]
 
--- Complex phase of the Fourier kernel.
+/-- 相位。 -/
 noncomputable def chi (y k : E) : ℂ := Complex.exp (((-2 * Real.pi * ⟪y, k⟫ : ℝ) : ℂ) * Complex.I)
 
 lemma chi_norm (y k : E) : ‖chi y k‖ = 1 := Complex.norm_exp_ofReal_mul_I _
@@ -80,7 +83,7 @@ lemma u_mem (c : ℂ) (hc : ‖c‖ = 1) (y : E) : MemLp (fun k => (om a k : ℂ
   · rw [norm_mul, norm_mul, hc, chi_norm, mul_one, mul_one, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (inv_pos.2 (Wt_pos k))]
     exact Wt_inv k
 
--- Spectral square root applied to the transformed test.
+/-- `f ↦ ω f̂`。 -/
 noncomputable def vF : 𝓢(E, ℝ) →ₗ[ℝ] HF E where
   toFun f := (v_mem h0 ha f).toLp
   map_add' f g := by
@@ -94,6 +97,7 @@ noncomputable def vF : 𝓢(E, ℝ) →ₗ[ℝ] HF E where
     show (om a k : ℂ) * (c • FT E f k) = c • ((om a k : ℂ) * FT E f k)
     rw [Complex.real_smul, Complex.real_smul]; ring
 
+/-- `‖v f‖² = ∫ |f̂|² (2π|k|)^{-a}`。 -/
 lemma vF_sq (f : 𝓢(E, ℝ)) : ‖vF h0 ha f‖ ^ 2 = ∫ k : E, ‖FT E f k‖ ^ 2 * (2 * Real.pi * ‖k‖) ^ (-a) := by
   show ‖(v_mem h0 ha f).toLp‖ ^ 2 = _
   rw [norm_HF]
@@ -101,10 +105,10 @@ lemma vF_sq (f : 𝓢(E, ℝ)) : ‖vF h0 ha f‖ ^ 2 = ∫ k : E, ‖FT E f k�
   simp only
   rw [norm_mul, mul_pow, Complex.norm_real, Real.norm_eq_abs, sq_abs, om_sq, mul_comm]
 
--- Frequency vector representing an evaluation.
+/-- `u_c(y) = ω W⁻¹ c e^{-2πi⟨y,k⟩}`。 -/
 noncomputable def uF (c : ℂ) (hc : ‖c‖ = 1) (y : E) : HF E := (u_mem h0 ha c hc y).toLp
 
--- Squared norm of the evaluation vector.
+/-- `‖u_c(y)‖²`，与 `y` 无关。 -/
 noncomputable def cu (a : ℝ) (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] : ℝ :=
   ∫ k : E, om a k ^ 2 * (Wt k)⁻¹ ^ 2
 
@@ -114,7 +118,7 @@ lemma uF_sq (c : ℂ) (hc : ‖c‖ = 1) (y : E) : ‖uF h0 ha c hc y‖ ^ 2 = c
   simp only
   rw [norm_mul, norm_mul, norm_mul, hc, chi_norm, mul_one, mul_one, mul_pow, Complex.norm_real, Complex.norm_real, Real.norm_eq_abs, Real.norm_eq_abs, sq_abs, sq_abs]
 
--- Weighted frequency function for a fixed direction.
+/-- 频率空间的权 `conj(e) ω W⁻¹`。 -/
 noncomputable def hh (a : ℝ) (e : HF E) (k : E) : ℂ := conj (e k) * ((om a k : ℂ) * ((Wt k)⁻¹ : ℝ))
 
 lemma hh_meas (e : HF E) : StronglyMeasurable (hh a e) := by
@@ -143,6 +147,7 @@ lemma uF_meas (e : HF E) (c : ℂ) (hc : ‖c‖ = 1) : Measurable fun y => ⟪e
     Complex.continuous_re.comp_stronglyMeasurable (((hh_meas e).comp_measurable measurable_snd).mul (stronglyMeasurable_const.mul chi_cont.stronglyMeasurable))
   exact (h1.integral_prod_right).measurable
 
+/-- **表示。** -/
 lemma vF_rep (e : HF E) (f : 𝓢(E, ℝ)) : ⟪e, vF h0 ha f⟫ = ∫ y, (⟪e, uF h0 ha 1 norm_one y⟫ * (DD E f y).re + ⟪e, uF h0 ha Complex.I Complex.norm_I y⟫ * (DD E f y).im) := by
   have hi := hh_int h0 ha e
   have hD : Integrable (fun y => DD E f y) volume := (DD E f).integrable
@@ -150,7 +155,7 @@ lemma vF_rep (e : HF E) (f : 𝓢(E, ℝ)) : ⟪e, vF h0 ha f⟫ = ∫ y, (⟪e,
     refine (hi.mul_prod hD).mono ?_ (ae_of_all _ fun p => ?_)
     · exact (((hh_meas e).comp_measurable measurable_fst).mul ((chi_cont.comp continuous_swap).stronglyMeasurable.mul ((DD E f).continuous.comp continuous_snd).stronglyMeasurable)).aestronglyMeasurable
     · rw [norm_mul, norm_mul, norm_mul, chi_norm, one_mul]
-
+  -- 左边
   have e1 : ⟪e, vF h0 ha f⟫ = ∫ k, ∫ y, (hh a e k * (chi y k * DD E f y)).re := by
     show ⟪e, (v_mem h0 ha f).toLp⟫ = _
     rw [inner_HF]
@@ -176,6 +181,7 @@ lemma vF_rep (e : HF E) (f : 𝓢(E, ℝ)) : ⟪e, vF h0 ha f⟫ = ∫ y, (⟪e,
   simp only [Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im, Complex.one_re, Complex.one_im]
   ring
 
+/-- **分数高斯测度的数据。** -/
 theorem exists_gd : ∃ G : GD E (HF E), G.v = vF h0 ha := by
   obtain ⟨C₁, hC₁, m₁, h1⟩ := op_decay (DD E) (Module.finrank ℝ E + 1)
   obtain ⟨C₂, hC₂, m₂, h2⟩ := op_decay (FT E) (Module.finrank ℝ E + 1)
@@ -238,6 +244,7 @@ instance : TopologicalSpace.SeparableSpace (HF E) := by
   have : SecondCountableTopology (Lp ℂ 2 (volume : Measure E)) := Lp.SecondCountableTopology
   exact TopologicalSpace.SecondCountableTopology.to_separableSpace
 
+/-- **分数高斯测度存在。** -/
 theorem exists_fractional {Δ : ℝ} (h1 : 0 < Δ) (h2 : 2 * Δ ≤ Module.finrank ℝ E) : ∃ μ : Measure (Field E), IsFractionalGaussian Δ μ := by
   have h0 : 0 ≤ (Module.finrank ℝ E : ℝ) - 2 * Δ := by linarith
   have ha : (Module.finrank ℝ E : ℝ) - 2 * Δ < Module.finrank ℝ E := by linarith

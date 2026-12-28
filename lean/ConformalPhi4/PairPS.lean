@@ -1,4 +1,6 @@
-/- Comparison of two renormalization steps. See `PS_all`. -/
+/-
+引理 14.2(b)：由前提得到 `K`、`P` 的成对的界，常数与两组数据无关。
+-/
 import ConformalPhi4.PairHyp
 
 open Finset MeasureTheory Filter Topology
@@ -17,10 +19,10 @@ section
 variable {𝔽 : Type*} [AddCommGroup 𝔽] [Module ℝ 𝔽] [MeasurableSpace 𝔽] {L : ℕ} {F : Fld 𝔽 L}
   {E : FSp F} {T : Crd E} {p : Par} {K_S : ℝ}
 
--- Common bound on the couplings and Wick constants.
+/-- `g`、`μ` 与各 Wick 常数的公共的界。 -/
 noncomputable def Mc (E : FSp F) (p : Par) : ℝ := (1 + |(L : ℝ) ^ (-(2 * E.dφ))|) * (1 + p.B + 6 * p.B * p.B)
 
--- Constant controlling the coefficient differences.
+/-- 系数之差的常数。 -/
 noncomputable def Mn (E : FSp F) (p : Par) : ℝ := 1 + (Mc E p + 100 * (Mc E p ^ 2 + Mc E p ^ 3))
 
 lemma Mc_ge (hB : 0 ≤ p.B) : 1 + p.B + 6 * p.B * p.B ≤ Mc E p :=
@@ -82,12 +84,12 @@ end
 
 variable [MeasurableAdd₂ 𝔽]
 
--- Weight assigned to the input activity.
+/-- `K` 的权。 -/
 noncomputable def kX (L : ℕ) (p : Par) (r : Finset Blk → ℝ) (X : Finset Blk) : ℝ :=
   (if IsPoly L 0 X ∧ X.card ≤ 2 then p.kQ else 0) + r X
 
 set_option maxHeartbeats 1000000 in
-
+/-- **`Q e^{-V}`、`R`、`P` 的成对的界。** -/
 theorem PS_all [MeasurableSMul₂ ℝ 𝔽] (hL : 0 < L) (hB2 : E.B2) (hp : p.Ok E K_S) :
     ∃ C₁ : ℝ, ∃ m : ℕ, ∃ η : ℝ, 0 ≤ C₁ ∧ 0 < η ∧ η ≤ 1 ∧ 108 * (m * η) ^ 2 * p.S ≤ 1 ∧
       ∀ {r : Finset Blk → ℝ} {Ω : Type} [MeasurableSpace Ω] {P : Measure Ω} {ζ : Bool → Ω → 𝔽} {U : Ust 𝔽}

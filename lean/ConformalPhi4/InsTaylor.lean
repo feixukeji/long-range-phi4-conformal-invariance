@@ -1,4 +1,14 @@
-/- Transport of a local insertion. See `taylor1`. -/
+/-
+主项的收缩（引理 9.7(a)，一阶的形式）。
+
+`Bulk.EstT λ K₀` 是所需的附加前提，都由附录 B 推出：
+* `scale`：`C²` 半范数的标度，`‖f_{L⁻¹}‖_{C²} ≤ L^{-Δ} ‖f‖_{C²}`，`λ = L^{-Δ}`；
+* `B1h`：B1 与标度给出的余地（`G_{3κ}(X, φ_{L⁻¹}) ≤ G_{κ/2}(L⁻¹X, φ)`，`L` 大）；
+* `B23`：B3（用于新块的可测子集）与 B2(ii)，`K₀` 与 `L`、`ε` 无关；
+* `Vt0`：`φ = 0` 处的势是小的常数。
+
+结论 `good_bd`：小集 `X ⊂ Ω_{i+1}` 的主项减去常数 `a_X` 乘新的权之后，范数 `≤ 2^33 K₀ λ ω(X)`，常数与 `L` 无关。
+-/
 import ConformalPhi4.InsFlow
 import ConformalPhi4.NumIns
 import Mathlib.Analysis.Calculus.MeanValue
@@ -19,7 +29,7 @@ section
 variable {𝔽 : Type*} [AddCommGroup 𝔽] [Module ℝ 𝔽] [MeasurableSpace 𝔽] [MeasurableAdd₂ 𝔽]
   [MeasurableNeg 𝔽] {L : ℕ} {F : Fld 𝔽 L}
 
--- Additional assumptions for contraction of the leading term.
+/-- 主项收缩所用的附加前提。 -/
 structure Bulk.EstT (B : Bulk F) (lam K₀ : ℝ) : Prop where
   lam_pos : 0 < lam
   lam_le : lam ≤ 1
@@ -34,11 +44,13 @@ structure Bulk.EstT (B : Bulk F) (lam K₀ : ℝ) : Prop where
       (1 + F.p l φ) ≤ K₀ * Real.exp (∑ l ∈ Z, F.Q l φ / 2)
   Vt0 : ∀ x, |B.Vt x 0| ≤ Real.log 2
 
+/-! ### 对涨落场积分 -/
+
 section int
 
 variable {i : ℕ} {N : Noise F i} {S : Finset N.C}
 
--- Average of one marked activity in the fluctuation field.
+/-- 单个活动度对涨落场的积分。 -/
 noncomputable def kS (N : Noise F i) (S : Finset N.C) (a : 𝔽 → ℝ) (φ : 𝔽) : ℝ :=
   ∫ ω, a (N.fs S ω + φ) ∂N.P
 
@@ -99,6 +111,9 @@ theorem kS_bd {c : Finset Blk → 𝔽 → ℝ} (hBh : N.RegBound c) {X : Finset
 
 end int
 
+/-! ### 一阶 Taylor -/
+
+/-- **一阶 Taylor**：`a(0) = 0` 时，`a` 在标度变换之后缩小 `λ` 倍。 -/
 theorem taylor1 {X : Finset Blk} {a : 𝔽 → ℝ} (ha : F.Nice X a) {lam P A : ℝ} (hl : 0 < lam)
     (hl1 : lam ≤ 1) (hP : 0 ≤ P) (hA : 0 ≤ A) {q : 𝔽 → ℝ}
     (hq : ∀ t : ℝ, 0 ≤ t → t ≤ 1 → ∀ φ, q (t • φ) ≤ q φ)

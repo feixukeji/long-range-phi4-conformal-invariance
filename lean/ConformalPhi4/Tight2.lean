@@ -1,4 +1,6 @@
-/- Tightness in the space of tempered distributions. See `tight_of_int`. -/
+/-
+`𝒮'(ℝ^d)` 中的一致紧性：随机分布由一个可测的随机函数给出，且该函数的一阶矩至多多项式增长。
+-/
 import ConformalPhi4.Tight
 import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 
@@ -16,6 +18,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 namespace WeakConv
 
+/-- **一致紧性的判据，积分的形式。** 只要求 `E ∫ |Ψ(y)| (1+‖y‖)^{-q} dy ≤ B`。 -/
 theorem tight_of_int {Ω : Type*} [MeasurableSpace Ω] {Q : Measure Ω} [SFinite Q] {Φ : Ω → Field E} (hΦ : Measurable Φ) {Ψ : Ω → E → ℝ}
     (hΨm : Measurable (Function.uncurry Ψ)) {DD : 𝓢(E, ℝ) → E → ℝ} {c B q : ℝ} (hc : 0 ≤ c) {m : ℕ}
     (hrep : ∀ ω f, |Φ ω f| ≤ ∫ y, |Ψ ω y| * |DD f y|) (hDD : ∀ f y, |DD f y| ≤ c * P E m f * (1 + ‖y‖) ^ (-q))
@@ -29,7 +32,7 @@ theorem tight_of_int {Ω : Type*} [MeasurableSpace Ω] {Q : Measure Ω} [SFinite
   have hj : Measurable (Function.uncurry fun ω y => ENNReal.ofReal (|Ψ ω y| * (1 + ‖y‖) ^ (-q))) :=
     ((continuous_abs.measurable.comp hΨm).mul (hw.comp measurable_snd)).ennreal_ofReal
   have hAm : Measurable A := hj.lintegral_prod_right'
-
+  -- 坏事件
   have h2 : Φ ⁻¹' (KK E m N)ᶜ ⊆ {ω | ENNReal.ofReal (N / c) ≤ A ω} := by
     intro ω hω
     by_contra hlt
@@ -57,7 +60,7 @@ theorem tight_of_int {Ω : Type*} [MeasurableSpace Ω] {Q : Measure Ω} [SFinite
       _ = _ := by field_simp
   rw [Measure.map_apply hΦ hKm.compl]
   rcases hc.eq_or_lt with h | hc0
-  ·
+  · -- `c = 0`：没有坏事件
     have h3 : Φ ⁻¹' (KK E m N)ᶜ = ∅ := by
       refine Set.eq_empty_of_forall_notMem fun ω hω => hω fun f => ?_
       have : ∀ y, DD f y = 0 := fun y => by have := hDD f y; rw [← h, zero_mul, zero_mul] at this; exact abs_nonpos_iff.1 this

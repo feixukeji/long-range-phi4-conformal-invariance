@@ -1,4 +1,10 @@
-/- The translation invariant flow. See `alt_bound`. -/
+/-
+无穷体积的流（[2] 的一步映射的数据）与附录 B 的估计，作为命题 15.5 的前提。
+
+`Bulk` 的字段是定义：势 `V`、`Ṽ`，抽取函数 `F = F₀ + F₁`，耦合的递推 `V' = Ṽ_L - V_{F₁}`，活动度 `K_k`。
+`Bulk.Est` 是附录 B 的估计：B1、B3、B4、B11 的前提（对 B12 的 `F` 成立）、`V_{F₀}` 的界，以及
+`|X| ≤ 8` 时 `‖K_k(X)‖ ≤ κ₀`（B5、B12、B13）。
+-/
 import ConformalPhi4.StepEst
 
 open Finset MeasureTheory ProbabilityTheory Filter Topology
@@ -18,79 +24,79 @@ section
 variable {𝔽 : Type*} [AddCommGroup 𝔽] [Module ℝ 𝔽] [MeasurableSpace 𝔽] [MeasurableAdd₂ 𝔽]
   [MeasurableNeg 𝔽] {L : ℕ}
 
--- Small sets containing a specified block.
+/-- 含 `l` 的小集。 -/
 noncomputable def sm (L : ℕ) (l : Blk) : Finset (Finset Blk) := (SmA L (nb {l})).filter fun W => l ∈ W
 
--- Activity evaluated in the fluctuating field.
+/-- 涨落场中 `K(X, ζ + φ)`。 -/
 noncomputable def KS {F : Fld 𝔽 L} {i : ℕ} (N : Noise F i) (S : Finset N.C) (K : Finset Blk → 𝔽 → ℝ)
     (φ : 𝔽) (X : Finset Blk) : N.Ω → ℝ := fun ω => K X (N.fs S ω + φ)
 
--- Weight difference on blocks to be integrated.
+/-- 涨落场中的 `P`，只在 `Um` 上。 -/
 noncomputable def PS {F : Fld 𝔽 L} {i : ℕ} (N : Noise F i) (S : Finset N.C) (Um : Finset Blk)
     (V Vt : Blk → 𝔽 → ℝ) (φ : 𝔽) (x : Blk) : N.Ω → ℝ :=
   fun ω => if x ∈ Um then Pfun V Vt (N.fs S ω) x φ else 0
 
--- Block weight before regrouping.
+/-- 本步的块权：`Um` 上是 `e^{-Ṽ}`，其余的块上是 `e^{-V}`。 -/
 noncomputable def vS (Um : Finset Blk) (Vt Vo : Blk → 𝔽 → ℝ) (φ : 𝔽) (x : Blk) : ℝ :=
   if x ∈ Um then Real.exp (-Vt x φ) else Real.exp (-Vo x φ)
 
--- Fluctuation average.
+/-- 对涨落场积分。 -/
 noncomputable def 𝔼 {F : Fld 𝔽 L} {i : ℕ} (N : Noise F i) (a : N.Ω → ℝ) : ℝ := ∫ ω, a ω ∂N.P
 
--- Data of the infinite-volume trajectory.
+/-- 无穷体积的流的数据。 -/
 structure Bulk (F : Fld 𝔽 L) where
-
+  /-- 第 `i` 层的涨落场 -/
   N : ∀ i, Noise F i
-
+  /-- `V_i(x)`，`i` 是 `x` 的层 -/
   V : Blk → 𝔽 → ℝ
-
+  /-- `Ṽ_i(x)` -/
   Vt : Blk → 𝔽 → ℝ
   F0 : Finset Blk → Blk → ℝ
   F1 : Finset Blk → Blk → 𝔽 → ℝ
-
+  /-- `K_i(X)`，`i` 是 `X` 的层 -/
   K : Finset Blk → 𝔽 → ℝ
   nice_V : ∀ x, F.Nice {x} (V x)
   nice_Vt : ∀ x, F.Nice {x} (Vt x)
   nice_F1 : ∀ W l, F.Nice {l} (F1 W l)
-
+  /-- `V_{i+1} = (Ṽ_i)_L - V_{F₁}` -/
   flow : ∀ l : Blk, 1 ≤ l.lev → ∀ φ, V l φ = ∑ x ∈ kids L {l}, Vt x φ - ∑ W ∈ sm L l, F1 W l φ
 
 namespace Bulk
 
 variable {F : Fld 𝔽 L} (B : Bulk F)
 
--- Full local extraction function.
+/-- 抽取函数 `F = F₀ + F₁`。 -/
 noncomputable def Fn (W : Finset Blk) (l : Blk) (φ : 𝔽) : ℝ := B.F0 W l + B.F1 W l φ
 
--- Vacuum energy.
+/-- 真空能。 -/
 noncomputable def E0 (l : Blk) : ℝ := ∑ W ∈ sm L l, B.F0 W l
 
--- Positive exponential of the local extraction.
+/-- `e^{F(W, l)}`。 -/
 noncomputable def fp (φ : 𝔽) (W : Finset Blk) (l : Blk) : ℝ := Real.exp (B.Fn W l φ)
 
--- Reciprocal extraction exponential.
+/-- `e^{-F(W, l)}`。 -/
 noncomputable def fm (φ : 𝔽) (W : Finset Blk) (l : Blk) : ℝ := Real.exp (-B.Fn W l φ)
 
--- Updated block weight.
+/-- 新的块权：`N` 中是 `e^{-V}`，其余是 `e^{-Vo}`。 -/
 noncomputable def vn (Nw : Finset Blk) (Vo : Blk → 𝔽 → ℝ) (φ : 𝔽) (l : Blk) : ℝ :=
   if l ∈ Nw then Real.exp (-B.V l φ) else Real.exp (-Vo l φ)
 
--- Scalar vacuum factor.
+/-- 真空能因子。 -/
 noncomputable def cst (Nw : Finset Blk) (l : Blk) : ℝ := if l ∈ Nw then Real.exp (B.E0 l) else 1
 
--- One background transformation restricted to a finite region.
+/-- 体的一步：区域 `Λ' = A` 中由第 `i` 层的活动度 `K` 算出的 `ℰ(S(K), F₀, F₁)(Z)`（附录 B 的 B9、B10、B12）。 -/
 noncomputable def next (i : ℕ) (A : Finset Blk) (K : Finset Blk → 𝔽 → ℝ) (Z : Finset Blk) (φ : 𝔽) : ℝ :=
   (∏ l ∈ Z, Real.exp (B.E0 l))⁻¹ *
     K₂ (Tch L) (up (L := L)) (kids L A) (SmA L A) (𝔼 (B.N i)) (vS (kids L A) B.Vt B.V φ)
       (KS (B.N i) ((kids L A).biUnion (B.N i).nr) K φ)
       (PS (B.N i) ((kids L A).biUnion (B.N i).nr) (kids L A) B.V B.Vt φ) (B.fp φ) (B.fm φ) Z
 
--- Compatibility with the infinite-volume recursion.
+/-- `K` 是无穷体积的活动度：`K_0 = 0`，`K_{i+1} = ℰ(S(K_i), F₀, F₁)`。 -/
 structure IsFlow : Prop where
   zero : ∀ X, ¬ (∃ i, 1 ≤ i ∧ IsPoly L i X) → B.K X = 0
   succ : ∀ i Z, IsPoly L (i + 1) Z → B.K Z = B.next i (nb Z) B.K Z
 
--- Analytic bounds required by the variable-depth expansion.
+/-- 附录 B 的估计。 -/
 structure Est (κ₀ cP R : ℝ) : Prop where
   B1 : ∀ i, (B.N i).RegBound fun X φ => 2 ^ X.card * ∏ l ∈ X.image (up (L := L)), F.G l φ
   B3 : ∀ x φ f, F.p x f ≤ 1 → J (fun s : ℝ => ((Real.exp (-B.Vt x (φ + s • f)) : ℝ) : ℂ)) 0 ≤ 2
@@ -104,7 +110,9 @@ structure Est (κ₀ cP R : ℝ) : Prop where
 
 variable {B}
 
--- Geometry of the extraction indices.
+/-! ### 抽取因子 -/
+
+/-- 本步的抽取数据的几何。 -/
 structure XD (Λ Um : Finset Blk) (q : Blk → Blk) : Prop where
   um_sub : Um ⊆ Λ
   hq : ∀ x ∈ Um, q x = up (L := L) x
@@ -134,7 +142,7 @@ lemma XD.sm_of (h : XD (L := L) Λ Um q) {W : Finset Blk} (hW : W ∈ SmA L (Um.
   exact mem_filter.2 ⟨mem_SmA.2 ⟨small_nb h.hL (fun y hy => hi y (h1 hy)) h2 h3 hl
     (mem_singleton_self l), h2, h3⟩, hl⟩
 
--- Index pairing a small set with one of its blocks.
+/-- 指数的下标：`(W, l)`，`l ∈ A`，`W ∋ l` 是小集。 -/
 noncomputable def idx (L : ℕ) (A : Finset Blk) : Finset ((_ : Blk) × Finset Blk) := A.sigma (sm L)
 
 lemma lin_idx (A : Finset Blk) (φ f : 𝔽) (y : ((_ : Blk) × Finset Blk) → ℂ) (s : ℝ) :
@@ -150,6 +158,7 @@ lemma lin_idx (A : Finset Blk) (φ f : 𝔽) (y : ((_ : Blk) × Finset Blk) → 
 lemma nice_Fn (W : Finset Blk) (l : Blk) : F.Nice {l} (B.Fn W l) :=
   (nice_const _ (B.F0 W l)).add (B.nice_F1 W l)
 
+/-- **抽取因子的范数。** -/
 theorem alt_bound (hE : B.Est κ₀ cP R) {R' : ℝ} (hR' : 1 < R') {A : Finset Blk}
     (hA : ∀ l ∈ A, 1 ≤ l.lev) {α : Type*} [DecidableEq α] (𝒜 : Finset α)
     (b : ((_ : Blk) × Finset Blk) → ℂ) (e : α → ((_ : Blk) × Finset Blk) → ℂ)

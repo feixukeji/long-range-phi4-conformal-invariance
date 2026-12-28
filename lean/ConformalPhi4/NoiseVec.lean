@@ -1,4 +1,6 @@
-/- The multiscale Gaussian noise. See `norm_of_sq`. -/
+/-
+白噪声空间中的向量：`k_{l,x}(τ,y) = ∂^l S_τ(x - y)`，以及它们在 `τ > T` 上的 `L²` 界。
+-/
 import ConformalPhi4.RieszG
 import ConformalPhi4.NoiseLin
 import ConformalPhi4.CellField
@@ -20,7 +22,7 @@ namespace CD
 
 variable (D : CD)
 
--- Kernel derivative at a fixed point as a noise function.
+/-- `k_{l,x}(τ,y) = ∂^l S_τ(x - y)`，`τ > 0`。 -/
 noncomputable def kS (l : List (Fin 3)) (x : E3) (p : ℝ × E3) : ℝ := if 0 < p.1 then (pw l (D.S p.1) : E3 → ℝ) (x - p.2) else 0
 
 lemma kS_joint (l : List (Fin 3)) : Measurable fun q : E3 × (ℝ × E3) => D.kS l q.1 q.2 := by
@@ -35,6 +37,7 @@ lemma kS_joint (l : List (Fin 3)) : Measurable fun q : E3 × (ℝ × E3) => D.kS
 
 lemma kS_meas (l : List (Fin 3)) (x : E3) : Measurable (D.kS l x) := (D.kS_joint l).comp measurable_prodMk_left
 
+/-- 固定 `τ` 时对 `y` 积分。 -/
 lemma kS_slice (l : List (Fin 3)) (x : E3) {τ B r : ℝ} (hτ : 0 < τ) (hr : 0 ≤ r) (hB : ∀ z, |(pw l (D.S τ) : E3 → ℝ) z| ≤ B) (hs : τ / 4 + 1 / 16 ≤ r) :
     ∫⁻ y, ENNReal.ofReal (D.kS l x (τ, y) ^ 2) ≤ ENNReal.ofReal (B ^ 2 * (2 * r) ^ 3) := by
   have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB 0)
@@ -49,7 +52,7 @@ lemma kS_slice (l : List (Fin 3)) (x : E3) {τ B r : ℝ} (hτ : 0 < τ) (hr : 0
   refine (lintegral_mono h1).trans (le_of_eq ?_)
   rw [lintegral_indicator Metric.isClosed_closedBall.measurableSet, setLIntegral_const, Real.volume_pi_closedBall _ hr, Fintype.card_fin, ← ENNReal.ofReal_mul (sq_nonneg _)]
 
--- Uniform bound on the differentiated shell.
+/-- `|∂^l S_τ|` 的常数。 -/
 noncomputable def cS (l : List (Fin 3)) : ℝ := |D.sρ l * n1 D.g| + |n1 D.ρ * D.sg l|
 
 lemma cS_nonneg (l : List (Fin 3)) : 0 ≤ D.cS l := by unfold cS; positivity
@@ -64,11 +67,12 @@ lemma S_small (l : List (Fin 3)) {τ : ℝ} (hτ : 0 < τ) (z : E3) : |(pw l (D.
   refine (D.S_bd0 l hτ z).trans (mul_le_mul_of_nonneg_right ?_ (by positivity))
   unfold cS; linarith [le_abs_self (D.sρ l * n1 D.g), abs_nonneg (n1 D.ρ * D.sg l)]
 
--- Derivative kernel above the indicated scale.
+/-- 限制到 `τ > T`。 -/
 noncomputable def kT (T : ℝ) (l : List (Fin 3)) (x : E3) : ℝ × E3 → ℝ := {p : ℝ × E3 | T < p.1}.indicator (D.kS l x)
 
 lemma gtT_meas (T : ℝ) : MeasurableSet {p : ℝ × E3 | T < p.1} := measurableSet_lt measurable_const measurable_fst
 
+/-- **`τ > T ≥ 1` 的部分。** -/
 theorem kT_sq (l : List (Fin 3)) (x : E3) {T : ℝ} (hT : 1 ≤ T) :
     ∫⁻ p, ENNReal.ofReal (D.kT T l x p ^ 2) ≤ ENNReal.ofReal (D.cS l ^ 2 * T ^ (-(2 * (D.Δ + l.length)))) := by
   have hT0 : 0 < T := by linarith
@@ -102,9 +106,10 @@ theorem kT_sq (l : List (Fin 3)) (x : E3) {T : ℝ} (hT : 1 ≤ T) :
   rw [show -(s + 1) + 1 = -s by ring, neg_div_neg_eq, div_le_iff₀ (by linarith)]
   exact le_mul_of_one_le_right (by positivity) hs1.le
 
--- Squared norm of a derivative kernel.
+/-- `L²` 范数的平方，不依赖 `x`。 -/
 noncomputable def cK (l : List (Fin 3)) : ℝ := D.cS l ^ 2 * 3 / (3 - 2 * D.Δ)
 
+/-- **全部 `τ`。** -/
 theorem kS_sq (l : List (Fin 3)) (x : E3) : ∫⁻ p, ENNReal.ofReal (D.kS l x p ^ 2) ≤ ENNReal.ofReal (D.cK l) := by
   have hm : Measurable fun p => ENNReal.ofReal (D.kS l x p ^ 2) := ((D.kS_meas l x).pow_const 2).ennreal_ofReal
   have h0 : ∫⁻ p, ENNReal.ofReal (D.kS l x p ^ 2) = (∫⁻ p in {p : ℝ × E3 | 1 < p.1}ᶜ, ENNReal.ofReal (D.kS l x p ^ 2)) + ∫⁻ p, ENNReal.ofReal (D.kT 1 l x p ^ 2) := by
@@ -162,9 +167,10 @@ lemma mem_of_sq {f : ℝ × E3 → ℝ} (hf : Measurable f) {C : ℝ} (h : ∫�
 
 lemma kS_mem (l : List (Fin 3)) (x : E3) : MemLp (D.kS l x) 2 (volume : Measure (ℝ × E3)) := mem_of_sq (D.kS_meas l x) (D.kS_sq l x)
 
--- Restriction of a vector to a measurable region.
+/-- 限制到可测集 `A` 上的向量。 -/
 noncomputable def vA (A : Set (ℝ × E3)) (hA : MeasurableSet A) (v : HW) : HW := ((Lp.memLp v).indicator hA).toLp
 
+/-- `L²` 元的范数由平方积分控制。 -/
 lemma norm_of_sq {f : ℝ × E3 → ℝ} (hf : MemLp f 2 (volume : Measure (ℝ × E3))) {C : ℝ} (hC : 0 ≤ C) (h : ∫⁻ p, ENNReal.ofReal (f p ^ 2) ≤ ENNReal.ofReal C) : ‖hf.toLp‖ ^ 2 ≤ C := by
   have h0 : ‖hf.toLp‖ ^ 2 = ∫ p, f p ^ 2 := by
     rw [← real_inner_self_eq_norm_sq, L2.inner_def]

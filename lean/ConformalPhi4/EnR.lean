@@ -1,4 +1,6 @@
-/- Local energy estimates. See `iter`. -/
+/-
+推论 15.11（对固定的最粗的场）：递推的迭代。
+-/
 import ConformalPhi4.EnL
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -19,17 +21,17 @@ section
 
 variable {s : SD} {v : VB s} {b : Sm} {W : ((s.alg b).C → Yc) → ℝ≥0∞} {z : Pos} {ρ₀ ρ ρ' : ℕ}
 
--- Spatial increment in the energy iteration.
+/-- 每一步的宽度。 -/
 noncomputable def Dw (s : SD) (mw : ℕ) : ℕ := (140 + Cn s * mw) * s.L ^ (s.J + 1)
 
--- Conditions on the comparison width.
+/-- 宽度的条件。 -/
 structure SMw (v : VB s) (η : ℝ) (mw : ℕ) : Prop where
   m1 : 1 ≤ mw
   s1 : s1 s ≤ mw
   η0 : 0 < η
   h : 2 * v.A₀ * c4 s * (2 * η / lam s + (2 * η * qϱ s / lam s + (mw : ℝ)⁻¹ ^ 4 * s.ϱ ^ 4) * (s.L : ℝ) ^ 6) ≤ 1 / 4
 
--- Contraction factor after moving the inner term to the left.
+/-- 收缩因子。 -/
 noncomputable def θv (v : VB s) : ℝ := (Ca v + 1 / 2) / (1 + Ca v)
 
 lemma Ca_ge (v : VB s) : 1 ≤ Ca v := by
@@ -41,7 +43,7 @@ lemma Ca_ge (v : VB s) : 1 ≤ Ca v := by
 lemma θv_pos (v : VB s) : 0 < θv v := by have := Ca_ge v; unfold θv; positivity
 lemma θv_lt (v : VB s) : θv v < 1 := by have := Ca_ge v; unfold θv; rw [div_lt_one (by linarith)]; linarith
 
--- Coarse field term in the iteration.
+/-- 最粗的场的贡献。 -/
 noncomputable def Bt (v : VB s) (b : Sm) (z : Pos) (ρ : ℕ) : ℝ := (cg 0 (K0 s) + 5 * 247 ^ 3 * (s.L : ℝ) ^ 3) * Bs (s := s) b z ρ + 2 * v.A₀ * c4 s * B4 (s := s) b z ρ
 
 lemma Bt_nonneg : 0 ≤ Bt v b z ρ := by
@@ -66,10 +68,11 @@ lemma Vq_mono (hW : Wt W) (hle : ∀ σ, W σ ≤ v.W0 b σ) (S : SM v) (hout : 
   rw [Vq_eq, Vq_eq]; have hg := v.g0
   exact add_le_add (add_le_add (aE_mono hW h) (mul_le_mul_of_nonneg_left (eE_mono hW hle S hout h) (by positivity))) (xE_mono hW h)
 
--- Error in one energy inequality.
+/-- 一步的余项。 -/
 noncomputable def Rr (v : VB s) (b : Sm) (W : ((s.alg b).C → Yc) → ℝ≥0∞) (z : Pos) (w η : ℝ) (ρ : ℕ) : ℝ :=
   (2 * nJ s ρ + Bt v b z ρ + Dt s + (Fr W ∅ 0 - Fr (v.W0 b) ∅ 0)) * Z0 b W + 2 * v.A₀ * c4 s * Tt b W z w η ρ
 
+/-- 一步的递推，四次的余项已拆开。 -/
 theorem step2 (hW : Wt W) (hle : ∀ σ, W σ ≤ v.W0 b σ) (S : SM v) {η : ℝ} {mw : ℕ} (M : SMw v η mw) (hout : ∀ k, 2 * (|z k| + (ρ₀ + Dw s mw : ℕ) + 1) ≤ s.ρ₀) :
     Vq v b W z ρ₀ ≤ θv v * Vq v b W z (ρ₀ + Dw s mw) + Rr v b W z (mw * (s.L : ℝ) ^ (s.J + 1)) η (ρ₀ + Dw s mw) := by
   have hP1 : 1 ≤ (s.L : ℝ) ^ (s.J + 1) := one_le_pow₀ s.L1.le
@@ -112,7 +115,7 @@ theorem step2 (hW : Wt W) (hle : ∀ σ, W σ ≤ v.W0 b σ) (S : SM v) {η : �
   have haE : 0 ≤ aE b W z ρ2 := aE_nonneg
   have hn := nJ_nonneg (s := s) ρ2
   have hTt : 0 ≤ Tt b W z w η ρ2 := integral_nonneg fun σ => sE_nonneg _ (f4t_nonneg hw0.le) σ
-
+  -- 四次的余项
   have hwi : w⁻¹ ^ 4 ≤ (mw : ℝ)⁻¹ ^ 4 := by
     refine pow_le_pow_left₀ (by positivity) (inv_anti₀ (by linarith) ?_) 4
     rw [hwd]; exact le_mul_of_one_le_right (by linarith) hP1
@@ -156,6 +159,7 @@ theorem step2 (hW : Wt W) (hle : ∀ σ, W σ ≤ v.W0 b σ) (S : SM v) {η : �
   rw [add_div, θv, div_mul_eq_mul_div]
   exact add_le_add le_rfl (div_le_self hR (by linarith))
 
+/-- **推论 15.11**，对固定的最粗的场。 -/
 theorem iter (hW : Wt W) (hle : ∀ σ, W σ ≤ v.W0 b σ) (S : SM v) {η : ℝ} {mw : ℕ} (M : SMw v η mw) : ∀ (n ρ₀ : ℕ), (∀ k, 2 * (|z k| + (ρ₀ + n * Dw s mw : ℕ) + 1) ≤ s.ρ₀) →
     Vq v b W z ρ₀ ≤ θv v ^ n * Vq v b W z (ρ₀ + n * Dw s mw) + ∑ i ∈ Finset.range n, θv v ^ i * Rr v b W z (mw * (s.L : ℝ) ^ (s.J + 1)) η (ρ₀ + (i + 1) * Dw s mw)
   | 0, ρ₀, _ => by simp

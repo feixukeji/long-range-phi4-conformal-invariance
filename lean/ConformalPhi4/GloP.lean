@@ -1,4 +1,6 @@
-/- Global energy bounds for the infrared limit. See `om2_fix`. -/
+/-
+取 `D` 为胞腔 `c` 中心处的单位块，则 `c` 必被揭示；于是 `E_Q[ω_c²]` 由能量控制。
+-/
 import ConformalPhi4.GloO
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -19,9 +21,10 @@ section
 
 variable {s : SD} {v : VB s} {b : Sm} {W : ((s.alg b).C → Yc) → ℝ≥0∞}
 
--- Center of a noise cell expressed as a unit lattice position.
+/-- 胞腔的中心，作为单位块的位置。 -/
 def cpos (s : SD) (c : Blk) : Pos := fun k => ctr s.L c k
 
+/-- **`c` 必被揭示。** -/
 lemma rev_c {c : Blk} (hD : cpos s c ∈ s.Ds) (c' : (s.alg b).C) (hc : c'.1 = c) (K : SD.Cut s) (σ : (s.alg b).C → Yc) : c' ∈ Ef (St b K) σ := by
   subst hc
   refine stop_all (S := St b K) rfl ⟨c'.1.pos, fun k => by rw [sub_self, abs_zero]; positivity, fun h => ?_⟩
@@ -33,13 +36,14 @@ lemma rev_c {c : Blk} (hD : cpos s c ∈ s.Ds) (c' : (s.alg b).C) (hc : c'.1 = c
   have h5 := side_pos s.odd.pos c'.1
   rw [h3, h4]; linarith
 
--- Coefficient for the noise norm bound.
+/-- 常数。 -/
 noncomputable def Cω (s : SD) : ℝ := s.ϱ ^ 2 + 2 / lam s * (1 + qϱ s * ((s.L : ℝ) ^ 6 + nJ s (r1 s)))
 
 lemma Cω_nonneg : 0 ≤ Cω s := by
   have := lam_pos (s := s); have := qϱ_pos (s := s); have := nJ_nonneg (s := s) (r1 s); have := s.L0
   unfold Cω; positivity
 
+/-- 固定最粗的场时 `ω_c²` 的界。 -/
 lemma om2_fix (hW : Wt W) {c : Blk} (hD : cpos s c ∈ s.Ds) (c' : (s.alg b).C) (hc : c'.1 = c) :
     Integrable (fun σ => s.D.om s.L (s.N + 2) c (σ c').1 ^ 2) (νW b W) ∧ ∫ σ, s.D.om s.L (s.N + 2) c (σ c').1 ^ 2 ∂(νW b W) ≤ Cω s * (Vq v b W (cpos s c) (r1 s) + Z0 b W) := by
   have hν := νW_fin b hW

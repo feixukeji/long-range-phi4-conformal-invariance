@@ -1,4 +1,11 @@
-/- Smoothing and differentiation. See `sum_sm`. -/
+/-
+光滑场的各阶偏导数，以“字”（`Fin 3` 的列表）标记。
+
+* `pw l`：依次求偏导数；`iter_word`：等于 `iteratedFDeriv` 在坐标方向上的值；
+* `iter_bd`：`‖D^n f(x)‖ ≤ Σ_{|l| = n} |∂^l f(x)|`；
+* `sup_int`：紧支时 `|f(x)| ≤ ∫ |∂₀∂₁∂₂ f|`；
+* `sum_sm`：各阶导数的上确界可和时，级数的和仍光滑，并可以逐项求导。
+-/
 import ConformalPhi4.FieldC
 import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.Analysis.Calculus.Deriv.Pi
@@ -16,12 +23,12 @@ namespace Flow
 
 namespace FC
 
--- Coordinate unit vector.
+/-- 坐标方向。 -/
 noncomputable def ev (ν : Fin 3) : E3 := Pi.single ν 1
 
 lemma norm_ev (ν : Fin 3) : ‖ev ν‖ = 1 := by rw [ev, Pi.norm_single, norm_one]
 
--- Derivative indexed by a coordinate word.
+/-- `∂^l`，`l` 是一个字。 -/
 noncomputable def pw : List (Fin 3) → Module.End ℝ Sm
   | [] => 1
   | ν :: l => pd ν * pw l
@@ -34,6 +41,7 @@ lemma pw_append (l l' : List (Fin 3)) (φ : Sm) : pw (l ++ l') φ = pw l (pw l' 
   | nil => rfl
   | cons ν l ih => rw [List.cons_append, pw_cons, pw_cons, ih]
 
+/-- `iteratedFDeriv` 在坐标方向上的值。 -/
 lemma iter_word (φ : Sm) : ∀ (n : ℕ) (w : Fin n → Fin 3) (x : E3),
     iteratedFDeriv ℝ n (φ : E3 → ℝ) x (fun i => ev (w i)) = (pw (List.ofFn w) φ : E3 → ℝ) x
   | 0, w, x => by simp
@@ -75,6 +83,8 @@ lemma iter_bd (φ : Sm) (n : ℕ) (x : E3) :
   refine (mlin_bd _).trans (le_of_eq (Finset.sum_congr rfl fun w _ => ?_))
   rw [iter_word]
 
+/-! ### 紧支的场 -/
+
 lemma pd_cpt {φ : Sm} (h : HasCompactSupport (φ : E3 → ℝ)) (ν : Fin 3) : HasCompactSupport (pd ν φ : E3 → ℝ) := by
   refine (h.fderiv (𝕜 := ℝ)).mono fun y hy => ?_
   rw [Function.mem_support, pd_apply] at hy
@@ -85,6 +95,7 @@ lemma pw_cpt {φ : Sm} (h : HasCompactSupport (φ : E3 → ℝ)) (l : List (Fin 
   | nil => exact h
   | cons ν l ih => exact pd_cpt ih ν
 
+/-- 沿一个坐标积分。 -/
 lemma line_le {φ : Sm} (h : HasCompactSupport (φ : E3 → ℝ)) (ν : Fin 3) (x : E3) :
     ‖(φ : E3 → ℝ) x‖ₑ ≤ (∫⋯∫⁻_{ν}, fun y => ‖(pd ν φ : E3 → ℝ) y‖ₑ) x := by
   rw [lmarginal_singleton]
@@ -101,9 +112,10 @@ lemma line_le {φ : Sm} (h : HasCompactSupport (φ : E3 → ℝ)) (ν : Fin 3) (
   have h4 : HasDerivAt (fun t : ℝ => Function.update x ν t) (Pi.single ν 1) t := hasDerivAt_update x ν t
   exact ((sm_diff φ _).hasFDerivAt.comp_hasDerivAt t h4).deriv
 
--- Mixed derivative in the three distinct coordinates.
+/-- `∂₀∂₁∂₂`。 -/
 abbrev d3 : List (Fin 3) := [0, 1, 2]
 
+/-- 紧支的光滑场的上确界。 -/
 theorem sup_int {φ : Sm} (h : HasCompactSupport (φ : E3 → ℝ)) (x : E3) :
     ‖(φ : E3 → ℝ) x‖ₑ ≤ ∫⁻ y, ‖(pw d3 φ : E3 → ℝ) y‖ₑ := by
   have hm : ∀ ψ : Sm, Measurable fun y => ‖(ψ : E3 → ℝ) y‖ₑ := fun ψ => (sm_cont ψ).measurable.enorm
@@ -118,6 +130,9 @@ theorem sup_int {φ : Sm} (h : HasCompactSupport (φ : E3 → ℝ)) (x : E3) :
   rw [show ({2} ∪ ({1} ∪ {0}) : Finset (Fin 3)) = Finset.univ by decide, lmarginal_univ]
   rfl
 
+/-! ### 级数 -/
+
+/-- 各阶导数一致可和的级数。 -/
 theorem sum_sm {f : ℕ → Sm} {v : List (Fin 3) → ℕ → ℝ} (hv : ∀ l, Summable (v l)) (hf : ∀ l j x, |(pw l (f j) : E3 → ℝ) x| ≤ v l j) :
     ∃ F : Sm, ∀ l x, HasSum (fun j => (pw l (f j) : E3 → ℝ) x) ((pw l F : E3 → ℝ) x) := by
   set V : ℕ → ℕ → ℝ := fun n j => ∑ w : Fin n → Fin 3, v (List.ofFn w) j with hV

@@ -1,4 +1,6 @@
-/- Iteration of the energy bounds. See `prop_15_15`. -/
+/-
+命题 15.15：自举，数值的代入，III，三步合成。
+-/
 import ConformalPhi4.Boot2
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -52,6 +54,7 @@ variable (v) in
 lemma Gb_nonneg (h : HΔ m.s) (M : ℝ) : 0 ≤ Gb v h M := by
   have := Cg6_pos (inv_pos.2 (mul_pos two_pos (Cbg_pos h))); have := Zc_pos v; unfold Gb; positivity
 
+/-- 两个余项的数值。 -/
 lemma two_e {A Q g E Ex : ℝ} (hA : 1 ≤ A) (hQ : 0 ≤ Q) (hg : 0 ≤ g) (h1 : A * Q ≤ E / 2) (h2 : A * g ≤ Ex / 2) (h3 : Ex ≤ E) : Q + g ≤ E ∧ A * (Q + g) ≤ E := by
   have a1 := le_mul_of_one_le_left hQ hA
   have a2 := le_mul_of_one_le_left hg hA
@@ -60,7 +63,7 @@ lemma two_e {A Q g E Ex : ℝ} (hA : 1 ≤ A) (hQ : 0 ≤ Q) (hg : 0 ≤ g) (h1 
   · rw [mul_add]; linarith
 
 include U F in
-
+/-- **自举的一步。** -/
 theorem st1 {j j' e s Λ Λ' : ℝ} {a : ℤ} (ha : a ≤ 11) (hJt : J ≤ m.s.J) (hJ : (m.s.L : ℝ) ^ J ≤ (m.s.ρ₀ : ℝ) ^ j) (hj : j ≤ 0.76) (he : e = 3 + (j - 0.99) * 4.38)
     (T0 : m.Tls J ∅ (m.WW₀ v) (ww m J mw) η ((a + 1) * UU m) (Real.exp (-Λ)) (Real.exp (-Λ))) (hJJ : J' ≤ J) (hJ2 : (m.s.ρ₀ : ℝ) ^ j' < (m.s.L : ℝ) ^ (J' + 1))
     (hB : 4 * K * (3 + 4 * 247 ^ 3 * (m.s.ρ₀ : ℝ) ^ (0.01 : ℝ) + K * (m.s.ρ₀ : ℝ) ^ e) ≤ (m.s.ρ₀ : ℝ) ^ (2 * s))
@@ -124,7 +127,7 @@ theorem st1 {j j' e s Λ Λ' : ℝ} {a : ℤ} (ha : a ≤ 11) (hJt : J ≤ m.s.J
   have p8 : (a - 2) * UU m + (m.s.L : ℤ) ^ (J + 1) + mar m J mw (nn' m) (X ^ (0.99 : ℝ)) ≤ a * UU m := by linarith
   exact tls_step (T := X ^ s) (M := X ^ 2) T0 C hRg hJJ p8 (by positivity) (by positivity) (Real.exp_pos _).le p3 p4 p5 p7 p6
 
--- Three iterations give a uniform bound on the local energy and the number of excluded blocks.
+/-- **命题 15.15。** 存在只依赖 `K` 的 `X₀`，`ρ₀ ≥ X₀` 时，在尺度 `L^J ~ ρ₀^{0.3}` 处，中心附近的能量与坏块数的期望以只依赖参数的常数为界。 -/
 theorem prop_15_15 {K : ℝ} (hK : 2 ≤ K) : ∃ X₀ : ℝ, ∀ (m : Md) (v : VB m.s) (η : ℝ) (mw : ℕ) (h : HΔ m.s), Un m v η mw h K → X₀ ≤ m.s.ρ₀ → (m.s.ρ₀ : ℝ) ^ (0.76 : ℝ) < (m.s.L : ℝ) ^ (m.s.J + 1) →
     ∃ J ≤ m.s.J, (m.s.L : ℝ) ^ J ≤ (m.s.ρ₀ : ℝ) ^ (0.3 : ℝ) ∧ (m.s.ρ₀ : ℝ) ^ (0.3 : ℝ) < (m.s.L : ℝ) ^ (J + 1) ∧ ∀ z : Pos, (∀ i, 16 * |z i| ≤ m.s.ρ₀) →
       ∫⁻ u, ENNReal.ofReal (Vq (v.low J ∅) (m.bJ J u) (Wu J ∅ (m.WW₀ v) u) z (r1 (m.lo J ∅))) ∂m.P ≤ ENNReal.ofReal (6 * k4' v mw h * Zc v) := by
@@ -143,9 +146,9 @@ theorem prop_15_15 {K : ℝ} (hK : 2 ≤ K) : ∃ X₀ : ℝ, ∀ (m : Md) (v : 
   have l0 : J₀ ≤ m.s.J := Nat.lt_succ_iff.1 ((pow_lt_pow_iff_right₀ hL1).1 (a1.trans_lt hJt))
   have l1 : J₁ ≤ J₀ := Nat.lt_succ_iff.1 ((pow_lt_pow_iff_right₀ hL1).1 ((b1.trans o1).trans_lt a2))
   have l2 : J₂ ≤ J₁ := Nat.lt_succ_iff.1 ((pow_lt_pow_iff_right₀ hL1).1 ((c1.trans o2).trans_lt b2))
-
+  -- 第零步
   have T0 := st0 U F l0 a1 a2
-
+  -- 第一步
   have hexp1 : (m.s.ρ₀ : ℝ) ^ (0.9 : ℝ) ≤ m.s.ρ₀ := by
     calc _ ≤ (m.s.ρ₀ : ℝ) ^ (1 : ℝ) := Real.rpow_le_rpow_of_exponent_le hX1 (by norm_num)
       _ = _ := Real.rpow_one _
@@ -155,7 +158,7 @@ theorem prop_15_15 {K : ℝ} (hK : 2 ≤ K) : ∃ X₀ : ℝ, ∀ (m : Md) (v : 
   have T1 := st1 U F (a := 11) (j := 0.76) (j' := 0.55) (e := 1.9926) (s := 1.06) (Λ := m.s.ρ₀) (Λ' := (m.s.ρ₀ : ℝ) ^ (0.9 : ℝ)) le_rfl l0 a1 le_rfl (by norm_num) T0 l1 b2
     (by rw [show (2 : ℝ) * 1.06 = 2.12 by norm_num]; exact F.B0) (by rw [show (2 : ℝ) * 1.06 = 2.12 by norm_num, show (4 : ℝ) * 0.55 = 2.2 by norm_num]; exact F.T1a)
     (by rw [show (2 : ℝ) * 1.06 = 2.12 by norm_num, show (7 : ℝ) * 0.55 = 3.85 by norm_num]; exact F.T1b) F.P1 hexp1
-
+  -- 第二步
   have T2 := st1 U F (a := 8) (j := 0.55) (j' := 0.3) (e := 1.0728) (s := 0.56) (Λ := (m.s.ρ₀ : ℝ) ^ (0.9 : ℝ)) (Λ' := (m.s.ρ₀ : ℝ) ^ (0.5 : ℝ)) (by norm_num) (l1.trans l0) b1 (by norm_num) (by norm_num) T1 l2 c2
     (by rw [show (2 : ℝ) * 0.56 = 1.12 by norm_num]; exact F.B1) (by rw [show (2 : ℝ) * 0.56 = 1.12 by norm_num, show (4 : ℝ) * 0.3 = 1.2 by norm_num]; exact F.T2a)
     (by rw [show (2 : ℝ) * 0.56 = 1.12 by norm_num, show (7 : ℝ) * 0.3 = 2.1 by norm_num]; exact F.T2b) F.P2 hexp2

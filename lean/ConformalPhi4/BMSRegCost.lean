@@ -1,6 +1,6 @@
-/- Reg cost in the renormalization group. See `hC`. -/
 import ConformalPhi4.BMSThresholds
 
+/-! 统一的正则块指数上界。在所有小量阈值之前选择 C₁。 -/
 namespace ConformalPhi4.BMS
 open Flow Flow.FC Tiling ConformalPhi4.Lattice Reveal Reveal.Alg CD Cpt
 noncomputable section
@@ -34,15 +34,10 @@ variable {ρ : Mollifier R3} {N : NoiseBasis ρ} {P : Plan N} {e : ℝ}
 namespace Thresholds
 variable (B : Thresholds P)
 
--- Bound on first-order field terms.
 def cost1 := (CG P.L 6 + CR (n1 N.r) (SD.Ce 6) P.L 6)*B.r
--- Cost of the fourth power on a regular block.
 def cost4 (P : Plan N) := C4 (CZ (n1 N.r) (SD.Ce 6) P.L 6) P.L
--- Regularity threshold for the derivatives.
 def regQ := CNw (n1 N.r) (SD.Ce 6) P.L 6 * B.r
--- Bound for the regular field amplitude.
 def regM := CA P.L 6 * B.r + B.cost1
--- Uniform cost per terminal block.
 def C₁ := max 1 (Real.exp (P.κ * ((mi 6).card * B.regQ^2)) *
   (2 * Real.exp ((10*(B.a + |B.regM|)^4+138) * (P.coeff / N.lo * P.c^4))))
 

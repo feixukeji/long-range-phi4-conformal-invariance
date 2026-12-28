@@ -1,12 +1,11 @@
-/- Plan in the renormalization group. See `exists_plan`. -/
 import ConformalPhi4.BMSNoiseBasis
 
+/-! B0 的依赖顺序。先固定调节子和两个强度下的 B2 常数，再选奇数 L。 -/
 open MeasureTheory Filter Set Topology
 namespace ConformalPhi4.BMS
 open Flow Flow.FC
 noncomputable section
 
--- Constant in the Taylor estimate for a marked polymer.
 def insertCost (c G : ℝ) := 2^8 * (1 + G/c)
 
 private theorem large_odd (m : ℕ) (K T X : ℝ) :
@@ -35,7 +34,7 @@ private theorem large_odd (m : ℕ) (K T X : ℝ) :
 
 variable {ρ : Mollifier R3}
 
--- Model and scale choices made before epsilon.
+/-- 这些量在取 ε 以前一次选定。 -/
 structure Plan (N : NoiseBasis ρ) where
   A : ℝ
   κ : ℝ

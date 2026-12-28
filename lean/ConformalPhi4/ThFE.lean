@@ -1,4 +1,6 @@
-/- Removal of the infrared cutoff. See `theorem_F`. -/
+/-
+**定理 F**（局部泛函的收敛）：整个模型上的陈述。
+-/
 import ConformalPhi4.ThFD
 import ConformalPhi4.Boot3
 
@@ -25,10 +27,10 @@ section
 
 variable {m : Md} (v : VB m.s) {J : ℕ}
 
--- Product of the observable and weight.
+/-- 观测量乘权。 -/
 noncomputable def OW (𝒪 : Sm → ℝ) (u : m.Om) : ℝ≥0∞ := ENNReal.ofReal (𝒪 (m.φ u)) * m.WW₀ v u
 
--- Expectation under the finite-volume critical law.
+/-- **`𝒪` 在截断的临界测度下的期望。** -/
 noncomputable def EP (𝒪 : Sm → ℝ) : ℝ := (∫⁻ u, OW v 𝒪 u ∂m.P).toReal / Zc v
 
 variable {v}
@@ -45,6 +47,7 @@ lemma EP_eq {𝒪 : Sm → ℝ} (h1 : ∀ φ, 𝒪 φ ≤ 1) : ∫⁻ u, OW v �
 
 lemma EP_nonneg (𝒪 : Sm → ℝ) : 0 ≤ EP v 𝒪 := div_nonneg ENNReal.toReal_nonneg (Zc_pos v).le
 
+/-- 固定外层噪声时，就是带插入的权。 -/
 lemma OW_mrg (hJ : J ≤ m.s.J) {𝒪 : Sm → ℝ} (h0 : ∀ φ, 0 ≤ 𝒪 φ) (u : m.Om) (σ : ((m.lo J ∅).alg (m.bJ J u)).C → Yc) :
     OW v 𝒪 (m.mrg J ∅ σ u) = WO (v.low J ∅) (m.bJ J u) 𝒪 σ := by
   unfold OW WO
@@ -55,10 +58,10 @@ lemma OW_mrg (hJ : J ≤ m.s.J) {𝒪 : Sm → ℝ} (h0 : ∀ φ, 0 ≤ 𝒪 φ)
   congr 1; ring
 
 variable (v J) in
-
--- Total mass of configurations with too little integration depth.
+/-- 停止水平低的总质量。 -/
 noncomputable def Bdm (p : Pos) (K : ℕ) : ℝ≥0∞ := ∫⁻ u, bdm (v.low J ∅) (m.bJ J u) p K ∂m.P
 
+/-- 对外层噪声积分。 -/
 theorem glo_O (hJ : J ≤ m.s.J) (S : SM v) {𝒪 : Sm → ℝ} (hO : Measurable 𝒪) (h0 : ∀ φ, 0 ≤ 𝒪 φ) (h1 : ∀ φ, 𝒪 φ ≤ 1) {So : Finset Blk} {c C θ : ℝ} (I : InsP v 𝒪 So c C θ)
     {p : Pos} (hp : (⟨0, p⟩ : Blk) ∈ So) {K : ℕ} (hK : 2 ≤ K) (hKJ : K ≤ J) (hSo : ∀ x ∈ So, x.lev = 0 ∧ ∀ i, |x.pos i - p i| ≤ (m.s.L : ℤ) ^ K) :
     ENNReal.ofReal (EP v 𝒪 * Zc v) ≤ ENNReal.ofReal (c + C * θ ^ K) * ENNReal.ofReal (Zc v) + Bdm v J p K ∧
@@ -88,6 +91,7 @@ theorem glo_O (hJ : J ≤ m.s.J) (S : SM v) {𝒪 : Sm → ℝ} (hO : Measurable
           lintegral_mono fun u => by rw [e1]; exact (key u).2
       _ = _ := by rw [lintegral_add_left mO, lintegral_add_left (mz _), iz, lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]; rfl
 
+/-- 坏块数的期望给出停止水平低的总质量的界。 -/
 theorem Bdm_le (hJ : J ≤ m.s.J) (p : Pos) {K : ℕ} (hK : 1 ≤ K) (hKJ : K < J) {A : ℝ}
     (hA : ∫⁻ u, ENNReal.ofReal (Vq (v.low J ∅) (m.bJ J u) (Wu J ∅ (m.WW₀ v) u) p (r1 (m.lo J ∅))) ∂m.P ≤ ENNReal.ofReal A) :
     Bdm v J p K ≤ ENNReal.ofReal (A / ((J : ℝ) - K)) := by
@@ -107,6 +111,7 @@ theorem Bdm_le (hJ : J ≤ m.s.J) (p : Pos) {K : ℕ} (hK : 1 ≤ K) (hKJ : K < 
     _ ≤ (ENNReal.ofReal ((J : ℝ) - K))⁻¹ * ENNReal.ofReal A := mul_le_mul_right h1 _
     _ = _ := by rw [← ENNReal.ofReal_inv_of_pos hJK, ← ENNReal.ofReal_mul (by positivity)]; congr 1; ring
 
+/-- **误差的显式形式。** -/
 theorem err_O (hJ : J ≤ m.s.J) (S : SM v) {𝒪 : Sm → ℝ} (hO : Measurable 𝒪) (h0 : ∀ φ, 0 ≤ 𝒪 φ) (h1 : ∀ φ, 𝒪 φ ≤ 1) {So : Finset Blk} {c C θ : ℝ} (I : InsP v 𝒪 So c C θ)
     {p : Pos} (hp : (⟨0, p⟩ : Blk) ∈ So) {K : ℕ} (hK : 2 ≤ K) (hKJ : K < J) (hSo : ∀ x ∈ So, x.lev = 0 ∧ ∀ i, |x.pos i - p i| ≤ (m.s.L : ℤ) ^ K) {A : ℝ} (hA0 : 0 ≤ A)
     (hA : ∫⁻ u, ENNReal.ofReal (Vq (v.low J ∅) (m.bJ J u) (Wu J ∅ (m.WW₀ v) u) p (r1 (m.lo J ∅))) ∂m.P ≤ ENNReal.ofReal (A * Zc v)) :
@@ -136,13 +141,15 @@ theorem err_O (hJ : J ≤ m.s.J) (S : SM v) {𝒪 : Sm → ℝ} (hO : Measurable
   have k3 : 0 ≤ c * D := by positivity
   rw [abs_le]; constructor <;> linarith
 
+/-- **定理 F（局部泛函）。** 参数固定、区域的大小 `ρ₀ → ∞` 时，`𝒪` 的期望趋于引理 15.7 的常数 `c`，一致地对中心附近的位置 `p`。
+`c` 与截断（`V0` 在 `|x| > ρ₀/2` 处的取法）无关。 -/
 theorem theorem_F {K : ℝ} (hK : 2 ≤ K) {C θ : ℝ} (hθ : 0 ≤ θ) (hθ1 : θ < 1) (R : ℕ) {ε : ℝ} (hε : 0 < ε) :
     ∃ X₀ : ℝ, ∀ (m : Md) (v : VB m.s) (η : ℝ) (mw : ℕ) (h : HΔ m.s), Un m v η mw h K → k4' v mw h ≤ K → X₀ ≤ m.s.ρ₀ → (m.s.ρ₀ : ℝ) ^ (0.76 : ℝ) < (m.s.L : ℝ) ^ (m.s.J + 1) →
       ∀ (𝒪 : Sm → ℝ) (So : Finset Blk) (c : ℝ) (p : Pos), Measurable 𝒪 → (∀ φ, 0 ≤ 𝒪 φ) → (∀ φ, 𝒪 φ ≤ 1) → InsP v 𝒪 So c C θ → c ≤ K → (⟨0, p⟩ : Blk) ∈ So →
         (∀ x ∈ So, x.lev = 0 ∧ ∀ i, |x.pos i - p i| ≤ R) → (∀ i, 16 * |p i| ≤ m.s.ρ₀) → |EP v 𝒪 - c| ≤ ε := by
   obtain ⟨X₁, hX₁⟩ := prop_15_15 hK
   have hK0 : 0 < K := by linarith
-
+  -- 停止水平
   obtain ⟨k₀, hk₀⟩ := ((tendsto_pow_atTop_nhds_zero_of_lt_one hθ hθ1).const_mul (|C| + 1)).eventually (gt_mem_nhds (show (|C| + 1) * 0 < ε / 2 by rw [mul_zero]; positivity)) |>.exists_forall_of_atTop
   set k := max k₀ (max 2 R) with hk
   have k1 : (|C| + 1) * θ ^ k < ε / 2 := hk₀ k (le_max_left _ _)
@@ -155,7 +162,7 @@ theorem theorem_F {K : ℝ} (hK : 2 ≤ K) {C θ : ℝ} (hθ : 0 ≤ θ) (hθ1 :
   obtain ⟨J, hJ, j1, j2, hV⟩ := hX₁ m v η mw h U ((le_max_left _ _).trans hρ) hJt
   have hL := U.hL
   have hL1 := m.s.L1
-
+  -- `J` 足够大
   have hJN : N < J := by
     by_contra hcon
     rw [not_lt] at hcon

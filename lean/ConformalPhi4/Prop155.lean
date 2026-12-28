@@ -1,4 +1,13 @@
-/- The partition function with a variable stopping scale. See `prop_15_5`. -/
+/-
+**命题 15.5**：可变尺度的配分函数。
+
+`Zi J Φ` 是对第 `0, …, J-1` 层未揭示的噪声逐层积分所得的 `Z_𝔈(Φ)`。对正则的 `Φ`，
+
+  `-ln Z_𝔈 = E(Ω) + ∑_x V_x(Φ) + ∑_Y j_Y(Φ)`，`∑_{Y ∋ x} ‖j_Y‖ ≤ 6 β`，
+
+`j_Y` 只依赖 `Y` 上的场，支在由层 `≥ 1` 的块组成的连通的 `Y` 上；界与 `J`、`Ω` 无关。
+前提只有：无穷体积的流的定义（`Bulk`、`IsFlow`）、附录 B 的估计（`Bulk.Est`）、参数的小性（`SmallI2`）。
+-/
 import ConformalPhi4.VarFlow
 import ConformalPhi4.GasTerm
 
@@ -18,6 +27,7 @@ section
 variable {𝔽 : Type*} [AddCommGroup 𝔽] [Module ℝ 𝔽] [MeasurableSpace 𝔽] [MeasurableAdd₂ 𝔽]
   [MeasurableNeg 𝔽] {L : ℕ}
 
+/-- `𝒯_i` 中与 `x` 接触的块的个数。 -/
 lemma deg_tl {Om : ℕ → Finset (Fin 3 → ℤ)} (h : Levels L Om) (i : ℕ) {x : Blk}
     (hx : x ∈ tl L Om i) : ((tl L Om i).filter (Tch L x)).card ≤ 2 * Dg L := by
   have hlev : ∀ {x y : Blk}, x ∈ tl L Om i → y ∈ tl L Om i → Tch L x y → y.lev ≤ x.lev + 1 := by
@@ -70,25 +80,26 @@ namespace Bulk
 
 variable {F : Fld 𝔽 L} (B : Bulk F) (Om : ℕ → Finset (Fin 3 → ℤ)) (V0 : Blk → 𝔽 → ℝ)
 
--- Successive integrals over the hidden layers.
+/-- 逐层积分：`Zi 0 = e^{-V}`，`Zi (i+1)` 是再对第 `i` 层未揭示的噪声积分。`Zi J Φ` 就是 `Z_𝔈`，`Φ` 是
+已揭示的噪声产生的场。 -/
 noncomputable def Zi : ℕ → 𝔽 → ℝ
   | 0, φ => ∏ x ∈ act Om 0, Real.exp (-V0 x φ)
   | i + 1, φ => ∫ ω, Zi i ((B.N i).fs (B.cells Om i) ω + φ) ∂(B.N i).P
 
--- Regularity on the positive-level terminal blocks.
+/-- 正则的场（在 `Y` 的层 `≥ 1` 的块上）：调节子与 `e^{V}` 有界。 -/
 def Reg (B : Bulk F) (C₁ : ℝ) (Y : Finset Blk) (Φ : 𝔽) : Prop :=
   ∀ x ∈ Y, 1 ≤ x.lev → ∀ f, F.p x f ≤ 1 →
     F.G x Φ * J (fun s : ℝ => ((Real.exp (B.V x (Φ + s • f)) : ℝ) : ℂ)) 0 ≤ C₁
 
--- Activity normalized by the inverse local weights at the last step.
+/-- 末端的聚合物活动度 `z(Y) = 𝖪_J(Y) e^{V(Y)}`。 -/
 noncomputable def zz (i : ℕ) (Y : Finset Blk) (φ : 𝔽) : ℝ :=
   B.Kv Om V0 i Y φ * ∏ x ∈ Y, Real.exp (B.Vv V0 x φ)
 
--- Contribution of a connected family to the logarithm.
+/-- **`j_Y`**。 -/
 noncomputable def jY (i : ℕ) (Y : Finset Blk) (φ : 𝔽) : ℝ :=
   -jj (Tch L) (fun Z => B.zz Om V0 i Z φ) Y
 
--- Vacuum energy determined solely by the active regions.
+/-- 真空能，只依赖 `Ω`。 -/
 noncomputable def EΩ (i : ℕ) : ℝ := -∑ j ∈ range i, ∑ l ∈ act Om (j + 1), B.E0 l
 
 variable {B Om V0} {κ₀ cP R M₁ M a β C₁ ρ : ℝ}
@@ -97,6 +108,7 @@ lemma tl_zero : tl L Om 0 = act Om 0 := by
   ext x; rw [mem_tl, mem_fz]
   exact ⟨fun h => h.resolve_left fun h1 => absurd h1.1 (Nat.not_lt_zero _), Or.inr⟩
 
+/-- **(15.11)**：逐层积分的精确公式。 -/
 theorem Zi_eq (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hκ : 0 ≤ κ₀) (hcP : 0 ≤ cP) (hR : 2 < R)
     (h : Levels L Om) (hV0 : ∀ x, F.Nice {x} (V0 x)) (hV00 : ∀ x ∈ mg L Om 0, V0 x = B.V x) :
     ∀ (i : ℕ) (φ : 𝔽), B.Zi Om V0 i φ = Real.exp (-B.EΩ Om i) * B.ZZ Om V0 i φ := by
@@ -124,6 +136,7 @@ theorem Zi_eq (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hκ : 0 ≤ κ₀) (hcP :
     rw [cE, ← Real.exp_sum, ← Real.exp_add, EΩ, EΩ, sum_range_succ]
     congr 1; ring
 
+/-- 聚合物气体与 `Ξ`。 -/
 lemma ZZ_eq (hrefl : ∀ x, Tch L x x) (i : ℕ) (φ : 𝔽) : B.ZZ Om V0 i φ =
     Real.exp (-∑ x ∈ tl L Om i, B.Vv V0 x φ) *
       Xi (Tch L) (fun Z => B.zz Om V0 i Z φ) (tl L Om i) := by
@@ -157,6 +170,7 @@ lemma nice_zz (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hκ : 0 ≤ κ₀) (hcP :
   (nice_Kv hB hE hκ hcP hR h i Y).mul (Nice.prod _ fun x hx =>
     (nice_Vv hV0 x).exp.mono (singleton_subset_iff.2 hx))
 
+/-- 活动度为零：含第 0 层的块，或不连通。 -/
 lemma zz_zero (h : Levels L Om) {i : ℕ} {Y : Finset Blk} (hY : ¬ Conn (Tch L) Y) (φ : 𝔽) :
     B.zz Om V0 i Y φ = 0 := by
   rw [zz, Kv_conn h i Y hY]; exact zero_mul _
@@ -189,7 +203,7 @@ lemma zz_lev0 (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hR : 2 < R) (h : Levels L
     · rw [Kv_sub h i Y hY]; rfl
   rw [zz, h1, zero_mul]
 
--- Bounds needed to sum the last polymer gas.
+/-- 参数的条件。 -/
 structure SmallEnd (L : ℕ) (C₁ M₁ β ρ : ℝ) : Prop where
   C₁_ge : 1 ≤ C₁
   ρ_ge : 32 * Dg L ≤ ρ
@@ -206,6 +220,7 @@ lemma SmallEnd.M1 (he : SmallEnd L C₁ M₁ β ρ) : 1 ≤ M₁ := by
   have h2 : 1 ≤ ρ * 2 ^ (2 * Dg L) := by nlinarith [he.ρ1]
   nlinarith [he.C₁_ge]
 
+/-- 沿直线的收敛条件，区域取 `Y`。 -/
 lemma hypR (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hR : 2 < R) (h : Levels L Om)
     (hs : SmallI2 L κ₀ (2 ^ Dg L) cP (ρR R) M₁ M a β) (he : SmallEnd L C₁ M₁ β ρ)
     (hV0 : ∀ x, F.Nice {x} (V0 x)) {i : ℕ} {Y : Finset Blk} (hY : Y ⊆ tl L Om i) {Φ f : 𝔽}
@@ -268,23 +283,23 @@ lemma hypR (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hR : 2 < R) (h : Levels L Om
       exact mem_filter.2 ⟨mem_powerset.2 ((mem_powerset.1 h3).trans hY), h4⟩
     · exact mul_nonneg (gw_nonneg (one_le_γl he.M1 i) Z) (hk Z)
 
--- Field-independent majorant for a logarithmic term and its derivatives.
+/-- `‖j_Y‖` 的界，与场无关。 -/
 noncomputable def bY (β ρ : ℝ) (Y : Finset Blk) : ℝ := 6 * β * Y.card * (2 / ρ) ^ Y.card
 
--- Estimate the logarithm of the partition function for spatially varying integration depths.
+/-- **命题 15.5。** -/
 theorem prop_15_5 (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hR : 2 < R) (h : Levels L Om)
     (hs : SmallI2 L κ₀ (2 ^ Dg L) cP (ρR R) M₁ M a β) (he : SmallEnd L C₁ M₁ β ρ)
     (hV0 : ∀ x, F.Nice {x} (V0 x)) (hV00 : ∀ x ∈ mg L Om 0, V0 x = B.V x) (i : ℕ) :
-
+    -- 公式
     (∀ Φ, B.Reg C₁ (tl L Om i) Φ → 0 < B.Zi Om V0 i Φ ∧
       -Real.log (B.Zi Om V0 i Φ) = B.EΩ Om i + ∑ x ∈ tl L Om i, B.Vv V0 x Φ +
         ∑ Y ∈ (tl L Om i).powerset, B.jY Om V0 i Y Φ) ∧
-
+    -- `j_Y` 只依赖 `Y` 上的场
     (∀ Y Φ Ψ, (∀ x ∈ Y, F.p x (Φ - Ψ) = 0) → B.jY Om V0 i Y Φ = B.jY Om V0 i Y Ψ) ∧
-
+    -- 支在层 `≥ 1` 的块的连通并上
     (∀ Y ⊆ tl L Om i, ∀ Φ, B.Reg C₁ Y Φ → ¬ (Conn (Tch L) Y ∧ ∀ x ∈ Y, 1 ≤ x.lev) →
       B.jY Om V0 i Y Φ = 0) ∧
-
+    -- 范数的界
     (∀ Y ⊆ tl L Om i, ∀ Φ, B.Reg C₁ Y Φ → ∀ f, (∀ x ∈ Y, F.p x f ≤ 1) →
       D2at (fun s : ℝ => ((B.jY Om V0 i Y (Φ + s • f) : ℝ) : ℂ)) 0 ∧
       J (fun s : ℝ => ((B.jY Om V0 i Y (Φ + s • f) : ℝ) : ℂ)) 0 ≤ bY β ρ Y) ∧

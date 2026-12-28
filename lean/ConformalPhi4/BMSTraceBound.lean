@@ -1,7 +1,7 @@
-/- Trace bound in the renormalization group. See `TraceBound.trace`. -/
 import ConformalPhi4.BMSIntegralJet
 import ConformalPhi4.BMSOrbitVacuum
 
+/-! 由 B2(i) 在 Sobolev 单位球上的界，取得闭块迹的连续性。 -/
 open MeasureTheory Finset
 namespace ConformalPhi4.BMS
 open Flow Flow.FC Tiling Classical
@@ -41,7 +41,6 @@ private theorem unit_energy (φ : Field σ hσ X) (hφ : ‖φ‖ ≤ 1) :
   · refine le_trans (b := ∑ _x : X, (1:ℝ)) ?_ (by simp)
     exact sum_le_sum fun x _ => h x _
 
--- Control of the trace by the block direction seminorm.
 def TraceBound (σ : ℕ) (hσ : 2 ≤ σ) (X : Finset Blk) : Prop :=
   ∃ C : ℝ, 0 ≤ C ∧ ∀ φ : Field σ hσ X, directionNorm σ hσ X φ ≤ C * ‖φ‖
 

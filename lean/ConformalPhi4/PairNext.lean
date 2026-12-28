@@ -1,4 +1,6 @@
-/- Comparison of two renormalization steps. See `kD_sum`. -/
+/-
+两组数据下的一步映射之差：把单项的界合起来，再对聚合物求和（权 `M^{|X|}`，`M = L⁵` 就是附录 B 的 `A(X)`）。
+-/
 import ConformalPhi4.PairStep
 
 open Finset MeasureTheory ProbabilityTheory Filter Topology
@@ -22,6 +24,7 @@ variable {𝔽 : Type*} [AddCommGroup 𝔽] [Module ℝ 𝔽] [MeasurableSpace �
 
 namespace TwoHyp
 
+/-- 合成 `Step.Est`（对成对的范数系）。 -/
 theorem est (h : TwoHyp F n i τ R cP CH P ζ V Vt Fn K k H) (hτ : 0 < τ) (hodd : Odd L)
     (hA : ∀ l ∈ A, l.lev = i + 1) (hcP : 0 ≤ cP) (hCH : 1 ≤ CH) (hR : 2 < R) :
     Step.Est (PairBd (F.BdN n) τ) (Tch L) (up (L := L)) (kids L A) ∅ (kids L A) (SmA L A)
@@ -49,10 +52,11 @@ theorem est (h : TwoHyp F n i τ R cP CH P ζ V Vt Fn K k H) (hτ : 0 < τ) (hod
 
 variable {E0 : Bool → Blk → ℝ}
 
--- Scalar bound on the change in the output activity.
+/-- 一步之后活动度之差的数值界。 -/
 noncomputable def kD (L : ℕ) (CH cP ρ : ℝ) (k : Finset Blk → ℝ) (Z : Finset Blk) : ℝ :=
   8 ^ Z.card * kNew (Tch L) (up (L := L)) (kids L (nb Z)) ∅ (kids L (nb Z)) (SmA L (nb Z)) (64 * CH) cP ρ k Z
 
+/-- **一步之后两组活动度的界与差的界。** -/
 theorem next_pair (h : TwoHyp F n i τ R cP CH P ζ V Vt Fn K k H) (hτ : 0 < τ) (hodd : Odd L)
     (hcP : 0 ≤ cP) (hCH : 1 ≤ CH) (hR : 2 < R) (hE0 : ∀ b (l : Blk), |E0 b l| ≤ Real.log 2)
     (hE1 : ∀ l : Blk, |E0 true l - E0 false l| ≤ 1 / τ) {Z : Finset Blk} (hZ : IsPoly L (i + 1) Z) :
@@ -92,7 +96,7 @@ theorem next_pair (h : TwoHyp F n i τ R cP CH P ζ V Vt Fn K k H) (hτ : 0 < τ
     have e1 : m ≤ kN := by nlinarith [mul_nonneg hτ.le hd]
     have e2 : d ≤ kN / τ := by rw [le_div_iff₀ hτ]; nlinarith
     refine ⟨hN.mono b0 e1, hN.mono b1 e1, BW.mono (hN.mono bd e2) fun φ => le_of_eq (by ring)⟩
-
+  -- 真空能
   have hcs : F.PS n τ Z (fun r : 𝔽 × Bool => ∏ l ∈ Z, Real.exp (-E0 r.2 l)) fun _ => 4 ^ Z.card := by
     have h3 : ∀ l ∈ Z, F.PS n τ {l} (fun r : 𝔽 × Bool => Real.exp (-E0 r.2 l)) fun _ => 2 := by
       intro l _
@@ -157,6 +161,7 @@ end TwoHyp
 
 attribute [local irreducible] Dg
 
+/-- **对聚合物求和。** -/
 theorem kD_sum (hodd : Odd L) (hL : 180 ≤ L) (hcP : 0 ≤ cP) (hCH : 1 ≤ CH) {ρ : ℝ} (hρ : 0 ≤ ρ) {M κ a : ℝ}
     (hM : (Real.exp 4 * (8 * (64 * CH))) ^ 9 ≤ M) (hk : ∀ X, 0 ≤ k X) (hk0 : ∀ X, ¬ IsPoly L i X → k X = 0)
     (hκ0 : 0 ≤ κ)

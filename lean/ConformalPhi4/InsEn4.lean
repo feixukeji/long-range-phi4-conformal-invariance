@@ -1,4 +1,6 @@
-/- Transport of a local insertion. See `fam_e4`. -/
+/-
+单位块上能量的期望的一致界：对外层噪声积分，用于区域族。
+-/
 import ConformalPhi4.InsEn3
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -21,6 +23,7 @@ section
 
 variable {m : Md} {v : VB m.s} {J : ℕ}
 
+/-- 对外层噪声积分。 -/
 theorem glo_e4 (hJ : J ≤ m.s.J) (hJ1 : 1 ≤ J) (S : SM v) {p : Pos} {c C θ : ℝ} (I : InsP v (e4 p) {⟨0, p⟩} c C θ)
     (hout : ∀ k, 2 * (|p k| + (r1 (m.lo J ∅) : ℕ) + 1) ≤ m.s.ρ₀) {A : ℝ}
     (hA : ∫⁻ u, ENNReal.ofReal (Vq (v.low J ∅) (m.bJ J u) (Wu J ∅ (m.WW₀ v) u) p (r1 (m.lo J ∅))) ∂m.P ≤ ENNReal.ofReal A) :
@@ -44,12 +47,13 @@ theorem glo_e4 (hJ : J ≤ m.s.J) (hJ1 : 1 ≤ J) (S : SM v) {p : Pos} {c C θ :
         rw [lintegral_add_left (hz.ennreal_ofReal.const_mul _), lintegral_const_mul _ hz.ennreal_ofReal, hZ, lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
     _ ≤ _ := add_le_add le_rfl (mul_le_mul_right hA _)
 
+/-- **中心附近每个单位块上能量的期望有一致的界。** -/
 theorem near_e4 {K : ℝ} (hK : 2 ≤ K) :
     ∃ X₀ : ℝ, ∀ (m : Md) (v : VB m.s) (η : ℝ) (mw : ℕ) (h : HΔ m.s), Un m v η mw h K → k4' v mw h ≤ K → X₀ ≤ m.s.ρ₀ → (m.s.ρ₀ : ℝ) ^ (0.76 : ℝ) < (m.s.L : ℝ) ^ (m.s.J + 1) →
       ∀ (p : Pos) (c C θ : ℝ), InsP v (e4 p) {⟨0, p⟩} c C θ → (∀ i, 16 * |p i| ≤ m.s.ρ₀) → ∫⁻ u, OW v (e4 p) u ∂m.P ≤ ENNReal.ofReal ((c + C * θ + 2 / v.g₀ * (6 * K)) * Zc v) := by
   obtain ⟨X₁, hX₁⟩ := prop_15_15 hK
   have hK0 : 0 < K := by linarith
-
+  -- 区域的条件
   have t1 : Tendsto (fun X : ℝ => X ^ (0.7 : ℝ)) atTop atTop := tendsto_rpow_atTop (by norm_num)
   obtain ⟨X₂, hX₂⟩ := (t1.eventually_ge_atTop (8 * K + 8)).exists_forall_of_atTop
   refine ⟨max (max X₁ X₂) ((K ^ 2) ^ 4), fun m v η mw h U hk4 hρ hJt p c C θ I hpr => ?_⟩
@@ -105,6 +109,7 @@ section
 
 variable {s : SD} {v : VB s}
 
+/-- **区域族中能量的一致界。** -/
 theorem fam_e4 (h : HΔ s) (S : SM v) {η : ℝ} {mw : ℕ} (M : SMw v η mw) (hN : 2 ≤ s.N) (I : InsD v) (cM : ℝ) {cu : ℝ} (hcu : 0 ≤ cu) :
     ∃ X₀ B : ℝ, 0 ≤ B ∧ ∀ (g : Gm s) (w : V0d v g), GmB g w cM cu → (g.ρ₀ : ℝ) ^ (0.76 : ℝ) < (s.L : ℝ) ^ (g.J + 1) → X₀ ≤ g.ρ₀ →
       ∀ p : Pos, (∀ i, 16 * |p i| ≤ g.ρ₀) → ∫⁻ φ, ENNReal.ofReal (e4 p φ) ∂(Md.gib w.vb) ≤ ENNReal.ofReal B := by

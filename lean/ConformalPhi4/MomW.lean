@@ -1,4 +1,6 @@
-/- Weighted moments. See `near_sum`. -/
+/-
+加权的一阶矩：近处用每个单位块的能量，远处用粗界。
+-/
 import ConformalPhi4.InsEn4
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -14,7 +16,7 @@ namespace FC
 
 open Tiling ConformalPhi4.Lattice Reveal Reveal.Alg CD Cpt Cluster
 
--- Polynomial weight used for the moment estimate.
+/-- 权。 -/
 noncomputable def ww7 (y : E3) : ℝ := (1 + ‖y‖) ^ (-(7 : ℝ))
 
 lemma ww7_pos (y : E3) : 0 < ww7 y := Real.rpow_pos_of_pos (by positivity) _
@@ -23,7 +25,7 @@ lemma ww7_cont : Continuous ww7 := Continuous.rpow_const (by fun_prop) fun y => 
 
 lemma ww7_int : Integrable ww7 volume := integrable_one_add_norm (by simp; norm_num)
 
--- Cutoff for the weighted test.
+/-- 截断。 -/
 noncomputable def eta (R : ℝ) (y : E3) : ℝ := max 0 (min 1 (R + 1 - ‖y‖))
 
 lemma eta_cont (R : ℝ) : Continuous (eta R) := by unfold eta; fun_prop
@@ -38,6 +40,7 @@ lemma eta_cs (R : ℝ) {f : E3 → ℝ} (hf : Continuous f) : Integrable (fun y 
   ((eta_cont R).mul hf).integrable_of_hasCompactSupport (HasCompactSupport.intro (isCompact_closedBall (0 : E3) (R + 1)) fun y hy => by
     rw [mem_closedBall_zero_iff, not_le] at hy; show eta R y * f y = 0; rw [eta_zero hy.le, zero_mul])
 
+/-- 一阶矩的分解。 -/
 theorem mom_bound {Ω : Type*} [MeasurableSpace Ω] {Q : Measure Ω} [IsProbabilityMeasure Q] {X : Ω → E3 → ℝ} (hXm : Measurable (Function.uncurry X)) (hXc : ∀ ω, Continuous (X ω)) {R B C₁ C₂ : ℝ}
     (hB : 0 ≤ B) (hC₂ : 0 ≤ C₂) (hnear : ∫⁻ ω, ENNReal.ofReal (∫ y, eta R y * (ww7 y * X ω y ^ 4)) ∂Q ≤ ENNReal.ofReal B)
     (hfar : ∀ y, ∫⁻ ω, ENNReal.ofReal |X ω y| ∂Q ≤ ENNReal.ofReal C₁) (hC : ∀ y : E3, R < ‖y‖ → C₁ ≤ C₂ * (1 + ‖y‖) ^ (3 : ℝ)) :
@@ -45,7 +48,7 @@ theorem mom_bound {Ω : Type*} [MeasurableSpace Ω] {Q : Measure Ω} [IsProbabil
   have hI4 : Integrable (fun y : E3 => (1 + ‖y‖) ^ (-(4 : ℝ))) volume := integrable_one_add_norm (by simp; norm_num)
   have hmX : Measurable fun q : Ω × E3 => |X q.1 q.2| := continuous_abs.measurable.comp hXm
   have hSm : MeasurableSet {y : E3 | R < ‖y‖} := measurableSet_lt measurable_const measurable_norm
-
+  -- 逐点
   have h1 : ∀ ω y, ENNReal.ofReal (|X ω y| * ww7 y) ≤ ENNReal.ofReal (ww7 y) + ENNReal.ofReal (eta R y * (ww7 y * X ω y ^ 4)) + {y : E3 | R < ‖y‖}.indicator (fun y => ENNReal.ofReal (|X ω y| * ww7 y)) y := fun ω y => by
     have hw := ww7_pos y
     by_cases hy : R < ‖y‖
@@ -72,7 +75,7 @@ theorem mom_bound {Ω : Type*} [MeasurableSpace Ω] {Q : Measure Ω} [IsProbabil
   have mN : Measurable fun ω => ENNReal.ofReal (∫ y, eta R y * (ww7 y * X ω y ^ 4)) := by
     have : Measurable fun q : Ω × E3 => eta R q.2 * (ww7 q.2 * X q.1 q.2 ^ 4) := ((eta_cont R).measurable.comp measurable_snd).mul ((ww7_cont.measurable.comp measurable_snd).mul (hXm.pow_const 4))
     exact this.stronglyMeasurable.integral_prod_right'.measurable.ennreal_ofReal
-
+  -- 远处
   have h3 : ∫⁻ ω, (∫⁻ y, {y : E3 | R < ‖y‖}.indicator (fun y => ENNReal.ofReal (|X ω y| * ww7 y)) y) ∂Q ≤ ENNReal.ofReal (C₂ * ∫ y : E3, (1 + ‖y‖) ^ (-(4 : ℝ))) := by
     rw [lintegral_lintegral_swap mf.aemeasurable, ← integral_const_mul,
       ofReal_integral_eq_lintegral_ofReal (hI4.const_mul _) (ae_of_all _ fun y => mul_nonneg hC₂ (Real.rpow_pos_of_pos (by positivity) _).le)]
@@ -98,6 +101,7 @@ theorem mom_bound {Ω : Type*} [MeasurableSpace Ω] {Q : Measure Ω} [IsProbabil
     _ ≤ ENNReal.ofReal (∫ y, ww7 y) + ENNReal.ofReal B + ENNReal.ofReal (C₂ * ∫ y : E3, (1 + ‖y‖) ^ (-(4 : ℝ))) := add_le_add (add_le_add le_rfl hnear) h3
     _ = _ := by rw [← ENNReal.ofReal_add hw0 hB, ← ENNReal.ofReal_add (by positivity) (by positivity)]
 
+/-- 块内权的比较。 -/
 lemma ww7_cmp {x : Blk} {y y' : E3} (hy : y ∈ cb x) (hy' : y' ∈ cb x) : ww7 y ≤ 2 ^ (7 : ℝ) * ww7 y' := by
   have h1 : ‖y' - y‖ ≤ 1 := by
     refine (pi_norm_le_iff_of_nonneg zero_le_one).2 fun k => ?_
@@ -113,6 +117,7 @@ lemma ww7_cmp {x : Blk} {y y' : E3} (hy : y ∈ cb x) (hy' : y' ∈ cb x) : ww7 
   refine (Real.rpow_le_rpow p2.le h2 (by norm_num)).trans (le_of_eq ?_)
   rw [mul_comm]
 
+/-- **近处的四次矩由每个单位块的能量控制。** -/
 theorem near_sum {𝔤 : Measure Sm} {n₀ : ℕ} {B : ℝ} (hB : 0 ≤ B) (h : ∀ p : Pos, (∀ i, |p i| ≤ n₀) → ∫⁻ φ, ENNReal.ofReal (e4 p φ) ∂𝔤 ≤ ENNReal.ofReal B) {R : ℝ} (hR : R + 1 ≤ n₀) :
     ∫⁻ φ : Sm, ENNReal.ofReal (∫ y, eta R y * (ww7 y * (φ : E3 → ℝ) y ^ 4)) ∂𝔤 ≤ ENNReal.ofReal (4 ^ (7 : ℝ) * B * ∫ y, ww7 y) := by
   set W : Blk → ℝ := fun x => 2 ^ (7 : ℝ) * ww7 fun k => x.pos k with hW

@@ -1,4 +1,6 @@
-/- Local energy estimates. See `ex_K`. -/
+/-
+命题 15.10 的迭代（推论 15.11）：四次的余项的拆分，截断函数的存在，几何级数的迭代。
+-/
 import ConformalPhi4.EnK2
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -20,8 +22,7 @@ section
 variable {s : SD} {v : VB s} {b : Sm} {W : ((s.alg b).C → Yc) → ℝ≥0∞} {z : Pos} {ρ₀ ρ ρ' : ℕ}
 
 variable (b) in
-
--- Fourth-power error restricted to the large-noise event.
+/-- 四次的项的尾部。 -/
 noncomputable def f4t (w η : ℝ) (c : (s.alg b).C) (y : Yc) : ℝ :=
   if η * w ^ 4 * (s.L : ℝ) ^ (3 * c.1.lev) < s.D.om s.L (s.N + 2) c.1 y.1 ^ 2 then f4 b w c y else 0
 
@@ -65,12 +66,12 @@ lemma f4_split {w η : ℝ} (hw : 0 < w) (hη : 0 ≤ η) (c : (s.alg b).C) (y :
       linarith
 
 variable (b W z) in
-
--- Tail of the fourth-power cost.
+/-- 噪声的尾项。 -/
 noncomputable def Tt (w η : ℝ) (ρ : ℕ) : ℝ := ∫ σ, sE b (K0 s) (InR s.L z ρ) (f4t b w η) σ ∂(νW b W)
 
 lemma T4_eq (w : ℝ) : T4 (s := s) b W z w ρ = ∫ σ, sE b (K0 s) (InR s.L z ρ) (f4 b w) σ ∂(νW b W) := rfl
 
+/-- 四次的余项的拆分。 -/
 theorem T4_split (hW : Wt W) {w η : ℝ} (hw : 0 < w) (hη : 0 ≤ η) (hρ : ρ + s.L ^ (s.J + 1) ≤ ρ') :
     T4 (s := s) b W z w ρ ≤ 2 * η / lam s * aE b W z ρ' + (2 * η * qϱ s / lam s + w⁻¹ ^ 4 * s.ϱ ^ 4) * ((s.L : ℝ) ^ 6 * xE b W z ρ' + nJ s ρ' * Z0 b W) + Tt b W z w η ρ' := by
   have hl := lam_pos (s := s); have hq := qϱ_pos (s := s); have hϱ := s.ϱ1
@@ -106,11 +107,12 @@ theorem T4_split (hW : Wt W) {w η : ℝ} (hw : 0 < w) (hη : 0 ≤ η) (hρ : �
     _ ≤ η * (2 / lam s * aE b W z ρ' + 2 * qϱ s / lam s * Y) + w⁻¹ ^ 4 * s.ϱ ^ 4 * Y + Tt b W z w η ρ' := add_le_add (add_le_add a6 a7) a4
     _ = _ := by ring
 
--- Width of an iteration in units of the largest layer.
+/-- 每一步的宽度（以 `L^{J+1}` 为单位）。 -/
 noncomputable def Cn (s : SD) : ℕ := ⌈(ex_cut (s.N + 2)).choose⌉₊
 
 lemma Cn_ge : (ex_cut (s.N + 2)).choose ≤ Cn s := Nat.le_ceil _
 
+/-- **截断函数的存在。** -/
 theorem ex_K (z : Pos) (ρ₀ mw : ℕ) (hmw : 1 ≤ mw) (hout : ∀ k, 2 * (|z k| + (ρ₀ + (13 + Cn s * mw) * s.L ^ (s.J + 1) : ℕ) + 1) ≤ s.ρ₀) :
     ∃ K : SD.Cut s, K.w = mw * (s.L : ℝ) ^ (s.J + 1) ∧ Rgn K z (ρ₀ + (13 + Cn s * mw) * s.L ^ (s.J + 1)) ∧ Inn K z ρ₀ (ρ₀ + (13 + Cn s * mw) * s.L ^ (s.J + 1)) := by
   obtain ⟨hC1, hC⟩ := (ex_cut (s.N + 2)).choose_spec

@@ -1,4 +1,6 @@
-/- Weak convergence of laws. See `weak_of_char`. -/
+/-
+`𝒮'(ℝ^d)`（弱-* 拓扑）上的弱收敛：紧性加特征泛函在稠密集上收敛，推出弱收敛到一个概率测度。
+-/
 import ConformalPhi4.FieldBorel
 import Mathlib.MeasureTheory.Measure.Prokhorov
 
@@ -21,6 +23,7 @@ lemma ev_inducing : IsInducing (ev : Field E → 𝓢(E, ℝ) → ℝ) := ⟨rfl
 lemma P_cont (m : ℕ) : Continuous (P E m) :=
   Seminorm.continuous_finsetSup fun q _ => (schwartz_withSeminorms ℝ E ℝ).continuous_seminorm q
 
+/-- `K_{m,N}` 是弱-* 紧的。 -/
 theorem KK_compact (m N : ℕ) : IsCompact (KK E m N) := by
   rw [ev_inducing.isCompact_iff]
   have h1 : ev '' KK E m N = {g : 𝓢(E, ℝ) → ℝ | (∀ f, g f ∈ Icc (-(N * P E m f)) (N * P E m f)) ∧ (∀ f h, g (f + h) = g f + g h) ∧ ∀ (c : ℝ) f, g (c • f) = c * g f} := by
@@ -63,14 +66,17 @@ lemma cexp_cont (f : 𝓢(E, ℝ)) : Continuous fun φ : Field E => Complex.exp 
 lemma cexp_norm (f : 𝓢(E, ℝ)) (φ : Field E) : ‖Complex.exp (φ f * Complex.I)‖ ≤ 1 := by
   rw [Complex.norm_exp_ofReal_mul_I]
 
+/-- 特征泛函对试验函数连续。 -/
 lemma char_cont (ν : Measure (Field E)) [IsFiniteMeasure ν] : Continuous fun f : 𝓢(E, ℝ) => ∫ φ : Field E, Complex.exp (φ f * Complex.I) ∂ν := by
   refine continuous_of_dominated (bound := fun _ => 1) (fun f => (cexp_cont f).aestronglyMeasurable) (fun f => ae_of_all _ (cexp_norm f)) (integrable_const _) (ae_of_all _ fun φ => ?_)
   exact Complex.continuous_exp.comp ((Complex.continuous_ofReal.comp (φ : 𝓢(E, ℝ) →L[ℝ] ℝ).continuous).mul continuous_const)
 
+/-- 特征泛函在稠密集上相等就够了。 -/
 theorem ext_dense {ν ν' : Measure (Field E)} [IsFiniteMeasure ν] [IsFiniteMeasure ν'] {D : Set 𝓢(E, ℝ)} (hD : Dense D)
     (h : ∀ f ∈ D, ∫ φ : Field E, Complex.exp (φ f * Complex.I) ∂ν = ∫ φ : Field E, Complex.exp (φ f * Complex.I) ∂ν') : ν = ν' :=
   ext_charFun fun f => congrFun ((char_cont ν).ext_on hD (char_cont ν') h) f
 
+/-- 特征泛函是概率测度的连续函数。 -/
 lemma char_meas_cont (f : 𝓢(E, ℝ)) : Continuous fun ν : ProbabilityMeasure (Field E) => ∫ φ : Field E, Complex.exp (φ f * Complex.I) ∂(ν : Measure (Field E)) := by
   have h1 : ∀ g : Field E →ᵇ ℝ, Continuous fun ν : ProbabilityMeasure (Field E) => ∫ φ, g φ ∂(ν : Measure (Field E)) := fun g => by
     rw [continuous_iff_continuousAt]
@@ -88,6 +94,7 @@ lemma char_meas_cont (f : 𝓢(E, ℝ)) : Continuous fun ν : ProbabilityMeasure
   simp only [e]
   exact (Complex.continuous_ofReal.comp (h1 c)).add ((Complex.continuous_ofReal.comp (h1 s)).mul continuous_const)
 
+/-- **弱收敛的判据。** 一列概率测度对 `K_{m,N}` 一致紧，特征泛函在稠密集上收敛，则弱收敛到一个概率测度。 -/
 theorem weak_of_char {ν : ℕ → Measure (Field E)} [∀ n, IsProbabilityMeasure (ν n)]
     (ht : ∀ ε : ℝ≥0∞, 0 < ε → ∃ m N : ℕ, ∀ n, ν n (KK E m N)ᶜ ≤ ε) {D : Set 𝓢(E, ℝ)} (hD : Dense D) {c : 𝓢(E, ℝ) → ℂ}
     (h : ∀ f ∈ D, Tendsto (fun n => ∫ φ : Field E, Complex.exp (φ f * Complex.I) ∂(ν n)) atTop (𝓝 (c f))) :

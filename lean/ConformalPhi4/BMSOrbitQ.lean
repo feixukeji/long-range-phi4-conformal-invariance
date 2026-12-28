@@ -1,6 +1,6 @@
-/- Orbit q in the renormalization group. See `Q_smooth`. -/
 import ConformalPhi4.BMSOrbitKernels
 
+/-! 固定有限层上 Q 的正则性。计算奇异核的统一界仍使用 B5。 -/
 open MeasureTheory Finset
 open scoped ENNReal
 namespace ConformalPhi4.BMS

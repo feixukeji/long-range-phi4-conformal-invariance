@@ -1,4 +1,10 @@
-/- Scalar inequalities for the induction. See `ks_sum`. -/
+/-
+命题 15.5 的归纳假设 (I2)，数值部分。
+
+`ks i Z` 是可变尺度铺砌 `𝒯_i` 上活动度 `𝖪_i(Z)` 的数值界：体的 `Z` 用引理 15.6 的 `kb`，其余的由递推 `kNew` 得到。
+结论 `ks_sum`：对一切 `i` 与一切块 `x`，`∑_{Z ∋ x} 𝖠_i(Z) ks_i(Z) ≤ β`，`𝖠_i(Z) = M₁^{2|Z_a| + |Z_f|}`，
+同一个 `β` 对一切 `i` 成立。
+-/
 import ConformalPhi4.Num156
 
 open Finset
@@ -16,11 +22,12 @@ section
 
 variable {L : ℕ} {Om : ℕ → Finset (Fin 3 → ℤ)}
 
--- Bulk polymer together with its required buffer.
+/-- 体的聚合物：连同邻域都在 `Ω_i` 中。 -/
 def Bk (Om : ℕ → Finset (Fin 3 → ℤ)) (i : ℕ) (Z : Finset Blk) : Prop := nb Z ⊆ act Om i
 
 lemma Bk.sub {i : ℕ} {Z : Finset Blk} (h : Bk Om i Z) : Z ⊆ act Om i := (self_nb Z).trans h
 
+/-- 含于 `mg` 的聚合物是体的。 -/
 lemma bk_mg (h : Levels L Om) {i : ℕ} {X : Finset Blk} (hX : X ⊆ mg L Om i) : Bk Om i X := by
   intro y hy
   obtain ⟨x, hx, hy⟩ := mem_biUnion.1 hy
@@ -35,7 +42,7 @@ lemma bk_mg (h : Levels L Om) {i : ℕ} {X : Finset Blk} (hX : X ⊆ mg L Om i) 
   push_cast at h4
   rw [h7] at h6; linarith
 
--- Majorant on the mixed tiling at the current step.
+/-- `𝖪_i` 的数值界。 -/
 noncomputable def ks (L : ℕ) (Om : ℕ → Finset (Fin 3 → ℤ)) (κ₀ C p ρ : ℝ) : ℕ → Finset Blk → ℝ
   | 0, _ => 0
   | i + 1, Z => if Conn (Tch L) Z then
@@ -66,7 +73,7 @@ lemma ks_bk {i : ℕ} {Z : Finset Blk} (h : Conn (Tch L) Z) (hb : Bk Om i Z) :
   | zero => rfl
   | succ i => rw [ks, if_pos h, if_pos hb]
 
--- Smallness conditions for the boundary induction.
+/-- 参数的条件。 -/
 structure SmallI2 (L : ℕ) (κ₀ C p ρ M₁ M a β : ℝ) : Prop where
   s156 : Small156 L κ₀ C p ρ M a
   M₁_ge : 8 * Dg L * (Real.exp 4 * C) ^ 217 ≤ M₁
@@ -76,6 +83,7 @@ structure SmallI2 (L : ℕ) (κ₀ C p ρ M₁ M a β : ℝ) : Prop where
 
 attribute [local irreducible] Dg
 
+/-- 按像点求和不超过按原像点求和。 -/
 lemma sum_image_le' {S : Finset Blk} {q : Blk → Blk} {g : Finset Blk → ℝ} (hg : ∀ X, 0 ≤ g X)
     {x : Blk} {n b : ℝ} (hS' : ((S.filter fun y => q y = x).card : ℝ) ≤ n)
     (hb : ∀ y, ∑ X ∈ S.powerset.filter (fun X => y ∈ X), g X ≤ b) (hb0 : 0 ≤ b) :
@@ -84,6 +92,7 @@ lemma sum_image_le' {S : Finset Blk} {q : Blk → Blk} {g : Finset Blk → ℝ} 
   rw [sum_const, nsmul_eq_mul]
   exact mul_le_mul_of_nonneg_right hS' hb0
 
+/-- **(I2)，数值部分**；第 0 层的块从不进入聚合物。 -/
 theorem ks_sum0 (h : Levels L Om) {M₁ M a β : ℝ} (hs : SmallI2 L κ₀ C p ρ M₁ M a β) (i : ℕ) :
     ∀ x : Blk, ∑ Z ∈ (tl L Om i).powerset.filter (fun Z => x ∈ Z),
       gw (γl Om M₁ i) Z * ks L Om κ₀ C p ρ i Z ≤ if x.lev = 0 then 0 else β := by
@@ -121,7 +130,7 @@ theorem ks_sum0 (h : Levels L Om) {M₁ M a β : ℝ} (hs : SmallI2 L κ₀ C p 
       split_ifs; exacts [hβ0, le_rfl]
     set k := ks L Om κ₀ C p ρ i with hk
     set q := cls L Om i with hq
-
+    -- 单项
     have hterm : ∀ X ∈ polys (tl L Om i), (X \ fz L Om i).Nonempty →
         gw (γe (fz L Om i) (γl Om M₁ (i + 1)) 4) (X.image q) * (C ^ (X \ fz L Om i).card * k X) ≤
           (if X ⊆ mg L Om i then M ^ X.card * kb L κ₀ C p ρ i X else 0) +
@@ -164,7 +173,7 @@ theorem ks_sum0 (h : Levels L Om) {M₁ M a β : ℝ} (hs : SmallI2 L κ₀ C p 
         refine mul_le_mul_of_nonneg_right ?_ (hkn i X)
         rw [div_mul_eq_mul_div, le_div_iff₀ hM0]
         linarith
-
+    -- 冻结的单项
     have htermF : ∀ X, X ⊆ fz L Om i → X ⊆ tl L Om i →
         gw (γe (fz L Om i) (γl Om M₁ (i + 1)) 4) (X.image q) * (C ^ (X \ fz L Om i).card * k X) =
           gw (γl Om M₁ i) X * k X := by
@@ -188,7 +197,7 @@ theorem ks_sum0 (h : Levels L Om) {M₁ M a β : ℝ} (hs : SmallI2 L κ₀ C p 
         (kb_sum h.odd h.large hs' i (mg L Om i) (fun l hl => (mem_mg.1 hl).1) y)
       obtain ⟨h1, h2⟩ := mem_filter.1 hX
       exact mem_filter.2 ⟨mem_powerset.2 h2, (mem_filter.1 h1).2⟩
-
+    -- `Mx`
     have hMx1 : ∀ x ∈ act Om (i + 1),
         Mx q (tl L Om i) (fz L Om i) C (γl Om M₁ (i + 1)) k x ≤ Dg L * (a + θ * β) := by
       intro x hx

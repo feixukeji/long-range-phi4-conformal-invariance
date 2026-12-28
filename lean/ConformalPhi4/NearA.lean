@@ -1,4 +1,6 @@
-/- Estimates near a boundary. See `fin_disj`. -/
+/-
+引理 15.12，近处：终块铺满 `𝖰` 且互不相交；权 `ϖ`。
+-/
 import ConformalPhi4.ShF5
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -60,6 +62,7 @@ section
 
 variable {s : SD} {b : Sm} {S : Strat (s.alg b).C} {σ : (s.alg b).C → Yc}
 
+/-- 终块盖住 `𝖰` 的邻域。 -/
 theorem fin_cover {x : E3} (hx : ∀ k, |x k| ≤ s.M) : ∃ Q ∈ fin' S σ, x ∈ Qh s.L Q := by
   set p : ℕ → Prop := fun j => (cof s.L j x).pos ∈ Ωf S σ j with hp
   have h0 : p 0 := by
@@ -81,6 +84,7 @@ theorem fin_cover {x : E3} (hx : ∀ k, |x k| ≤ s.M) : ∃ Q ∈ fin' S σ, x 
   · have h5 : j + 1 ≤ s.J := Om_le s.odd.pos (by omega) h3
     omega
 
+/-- 终块互不相交。 -/
 theorem fin_disj {Q Q' : Blk} (hQ : Q ∈ fin' S σ) (hQ' : Q' ∈ fin' S σ) {x : E3} (h : x ∈ Qh s.L Q) (h' : x ∈ Qh s.L Q') : Q = Q' := by
   have hL := s.odd.pos
   have key : ∀ {Q Q' : Blk}, Q ∈ fin' S σ → Q' ∈ fin' S σ → x ∈ Qh s.L Q → x ∈ Qh s.L Q' → ¬ Q.lev < Q'.lev := fun {Q Q'} hQ hQ' h h' hlt => by

@@ -1,13 +1,12 @@
-/- Orbit bulk in the renormalization group. See `E0_lift`. -/
 import ConformalPhi4.BMSOrbitExtraction
 import ConformalPhi4.EstOf
 
+/-! 抽取多项式的系数与局部性；临界轨道对应的体流数据。 -/
 open Finset MeasureTheory
 namespace ConformalPhi4.BMS
 open Flow Flow.FC Tiling Layers Classical
 noncomputable section
 
--- Measurability data for the block integrals.
 private def BMeas (f : E3 → ℝ) := Measurable f ∧ ∃ M : ℝ, ∀ y, |f y| ≤ M
 
 private theorem BMeas.mul {f : E3 → ℝ} (hf : BMeas f) (c : ℝ) :
@@ -104,7 +103,6 @@ theorem nice_F1 (W : Finset Blk) (l : Blk) : O.fldO.Nice {l} (O.F1 W l) := by
     simp only [if_neg h]
     exact h₁.sub (Fld.nice_const _ _)
 
--- Infinite-volume background induced by the orbit.
 def bulk : Bulk O.fldO where
   N := O.noise
   V := O.V

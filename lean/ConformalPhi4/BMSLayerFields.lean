@@ -1,5 +1,6 @@
-/- Layer fields in the renormalization group. See `layerFieldEquiv_restrictSmooth`. -/
 import ConformalPhi4.BMSActivity
+
+/-! Change a level label while preserving the normalized Sobolev coordinates. -/
 
 open Finset
 
@@ -7,12 +8,11 @@ namespace ConformalPhi4.BMS
 
 open Flow Flow.FC Tiling
 
--- Change of the level label at fixed lattice position.
+/-- A change of the level label that keeps the normalized block position. -/
 def blockAtLayer (j : ℕ) (x : Blk) : Blk := ⟨j, x.pos⟩
 
 open Classical in
-
--- Equivalence of block sets before and after relabeling.
+/-- Relabeling a single-level block set preserves the index set up to equivalence. -/
 def layerBlockEquiv {X : Finset Blk} {i : ℕ} (hX : ∀ x ∈ X, x.lev = i) (j : ℕ) :
     X ≃ ↥(X.image (blockAtLayer j)) where
   toFun x := ⟨blockAtLayer j x.val, mem_image_of_mem _ x.property⟩
@@ -30,8 +30,7 @@ def layerBlockEquiv {X : Finset Blk} {i : ℕ} (hX : ∀ x ∈ X, x.lev = i) (j 
     exact Blk.ext hlev rfl
 
 open Classical in
-
--- Transport the glued Sobolev data between identical block coordinates.
+/-- The field spaces before and after relabeling are linearly isometric. -/
 noncomputable def layerFieldEquiv {σ : ℕ} {hσ : 2 ≤ σ} {X : Finset Blk} {i : ℕ}
     (hX : ∀ x ∈ X, x.lev = i) (j : ℕ) : Field σ hσ X ≃ₗᵢ[ℝ] Field σ hσ (X.image (blockAtLayer j)) := by
   let Y := X.image (blockAtLayer j)
@@ -85,7 +84,7 @@ noncomputable def layerFieldEquiv {σ : ℕ} {hσ : 2 ≤ σ} {X : Finset Blk} {
     exact Fintype.sum_equiv e.symm _ _ fun _ => rfl
 
 open Classical in
-
+/-- Relabeling commutes with restriction of a smooth field in normalized coordinates. -/
 theorem layerFieldEquiv_restrictSmooth {σ : ℕ} {hσ : 2 ≤ σ} {X : Finset Blk} {i : ℕ}
     (hX : ∀ x ∈ X, x.lev = i) (j : ℕ) (φ : Sm) :
     layerFieldEquiv (hσ := hσ) hX j (restrictSmooth σ hσ X φ) =

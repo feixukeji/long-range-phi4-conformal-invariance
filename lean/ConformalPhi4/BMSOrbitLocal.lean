@@ -1,6 +1,6 @@
-/- Orbit local in the renormalization group. See `B4`. -/
 import ConformalPhi4.BMSLocalSmooth
 
+/-! 从 B3、B4 的逐场界到物理坐标的方向喷射。 -/
 open MeasureTheory Finset
 open scoped ENNReal
 namespace ConformalPhi4.BMS
@@ -36,7 +36,6 @@ theorem local_direction (P : CPar) {L : ℕ} {x : Blk} {f : Sm} (hf : pn P L x f
 namespace Orbit
 variable {ρ : Mollifier R3} {N : NoiseBasis ρ} {P : Plan N} {e : ℝ} (O : Orbit P e)
 
--- Field restriction used in local functionals.
 abbrev fieldAt (X : Finset Blk) := restrictSmooth O.S.par.σ O.S.rg.hσ X
 
 theorem hpos : 0 < O.S.rg.h := Flow.FC.hpos O.S.par

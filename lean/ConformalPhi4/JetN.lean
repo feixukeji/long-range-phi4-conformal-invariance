@@ -1,4 +1,8 @@
-/- Derivatives of polymer activities. See `Jn_entire`. -/
+/-
+`n` 阶射流的范数（引理 14.2(b) 用）：`Jn n g t = ∑_{m ≤ n} ‖g^{(m)}(t)‖ / m!`。
+
+它是附录 B 的 `‖·‖_h`（`n₀ = n`）沿同一方向的部分，次可乘；与多线性的定义只差常数 `n^n / n!`。
+-/
 import ConformalPhi4.ParamInt
 import ConformalPhi4.ClusterBound
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
@@ -13,7 +17,7 @@ namespace ConformalPhi4
 
 namespace JetN
 
--- Jet norm with the number of derivatives as a parameter.
+/-- `n` 阶射流的范数。 -/
 noncomputable def Jn (n : ℕ) (g : ℝ → ℂ) (t : ℝ) : ℝ :=
   ∑ m ∈ range (n + 1), ‖iteratedDeriv m g t‖ / (m.factorial : ℝ)
 
@@ -77,6 +81,7 @@ lemma Jn_sub_le (hf : ContDiff ℝ n f) (hg : ContDiff ℝ n g) (t : ℝ) :
   rw [Jn_neg] at h1
   simpa only [sub_eq_add_neg] using h1
 
+/-- **次可乘。** -/
 lemma Jn_mul_le (hf : ContDiff ℝ n f) (hg : ContDiff ℝ n g) (t : ℝ) :
     Jn n (fun s => f s * g s) t ≤ Jn n f t * Jn n g t := by
   set a : ℕ → ℝ := fun m => ‖iteratedDeriv m f t‖ / (m.factorial : ℝ) with ha
@@ -144,10 +149,13 @@ lemma Jn_prod_le {β : Type*} (s : Finset β) {a : β → ℝ → ℂ} (h : ∀ 
     exact (Jn_mul_le (h i (mem_insert_self _ _)) h1 t).trans
       (mul_le_mul_of_nonneg_left (ih fun j hj => h j (mem_insert_of_mem hj)) (Jn_nonneg _ _ _))
 
+/-- 平移。 -/
 lemma Jn_shift (n : ℕ) (g : ℝ → ℂ) (t s : ℝ) : Jn n (fun r => g (t + r)) s = Jn n g (t + s) := by
   unfold Jn
   refine sum_congr rfl fun m _ => ?_
   rw [iteratedDeriv_comp_const_add]
+
+/-! ### 积分号下求导 -/
 
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
 
@@ -224,6 +232,7 @@ theorem iter_integral {G : Ω → ℝ → ℂ} (hm : ∀ t, Measurable fun ω =>
   exact Eventually.of_forall fun ω => (norm_iter_le hmn _ _).trans
     (mul_le_mul_of_nonneg_left (hb ω s hs) (by positivity))
 
+/-- 积分的射流不超过射流的界的积分。 -/
 theorem Jn_integral_le {G : Ω → ℝ → ℂ} (hm : ∀ t, Measurable fun ω => G ω t)
     (hd : ∀ ω, ContDiff ℝ n (G ω)) (hb : ∀ t₀, ∃ b : Ω → ℝ, Integrable b μ ∧ ∀ ω, ∀ t ∈ Metric.ball t₀ 1,
       Jn n (G ω) t ≤ b ω) (t : ℝ) {W : Ω → ℝ} (hW : Integrable W μ) (hGW : ∀ ω, Jn n (G ω) t ≤ W ω) :
@@ -245,6 +254,9 @@ theorem Jn_integral_le {G : Ω → ℝ → ℂ} (hm : ∀ t, Measurable fun ω =
     _ = ∫ ω, Jn n (G ω) t ∂μ := (integral_finsetSum _ hi).symm
     _ ≤ _ := integral_mono (integrable_finsetSum _ hi) hW hGW
 
+/-! ### 整函数的射流 -/
+
+/-- 实轴上的导数就是复导数。 -/
 lemma iter_ofReal {H : ℂ → ℂ} (hH : Differentiable ℂ H) :
     ∀ m : ℕ, iteratedDeriv m (fun s : ℝ => H s) = fun s : ℝ => iteratedDeriv m H s
   | 0 => by simp
@@ -261,6 +273,7 @@ lemma contDiff_ofReal {H : ℂ → ℂ} (hH : Differentiable ℂ H) (n : ℕ) :
   have h1 : ContDiff ℝ n H := (hH.contDiff (n := n)).restrict_scalars ℝ
   exact h1.comp Complex.ofRealCLM.contDiff
 
+/-- **Cauchy 估计**：`|H| ≤ M` 于 `|z| ≤ 2`，则射流 `≤ 2 M`。 -/
 theorem Jn_entire {H : ℂ → ℂ} (hH : Differentiable ℂ H) {M : ℝ} (hM : 0 ≤ M)
     (h : ∀ z : ℂ, ‖z‖ ≤ 2 → ‖H z‖ ≤ M) (n : ℕ) : Jn n (fun s : ℝ => H s) 0 ≤ 2 * M := by
   have h1 : ∀ m ≤ n, ‖iteratedDeriv m (fun s : ℝ => H s) 0‖ ≤ (m.factorial : ℝ) * (M * (1 / 2) ^ m) := by

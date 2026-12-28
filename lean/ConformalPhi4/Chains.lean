@@ -1,4 +1,7 @@
-/- Scale sums over chains. See `sum_over_scales`. -/
+/-
+第 15.3 节的前因链计数：引理 15.4 的核心不等式 (15.9)，以及对尺度 `j` 的求和。
+纯度量空间里的组合论证，不涉及场论，不用 [2]。
+-/
 import Mathlib.Topology.MetricSpace.Pseudo.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Field.GeomSum
@@ -16,12 +19,16 @@ namespace ConformalPhi4
 
 namespace Chains
 
--- Geometrically decreasing weight of a predecessor in the counting inequality.
+/-- (15.9) 的权。`i` 是原因的层；`term a` 表示原因是 `D` 或 `ℝ³ ∖ 𝖰`，权恒为 1。
+`j ≤ i + 1` 时权为 1，否则为 `L^{-(j-i-1)}`。 -/
 noncomputable def weight (L : ℝ) (i j : ℕ) : ℝ := (L ^ (j - (i + 1)))⁻¹
 
 lemma weight_nonneg {L : ℝ} (hL : 1 ≤ L) (i j : ℕ) : 0 ≤ weight L i j := by
   unfold weight; positivity
 
+/-- **(15.9)**。`A` 是全部原因的有限集，`time` 是出现的次序，`i a` 是层，`N a` 是集合。
+假设：层 `< j` 的非终端原因有更早的前因，距离 `≤ 3n L^{i+1}`，且直径 `≤ 5 L^{i+1}`。
+点 `q` 与某个原因 `a₀` 的距离 `≤ 3n L^j`。则与 `q` 的距离 `≤ 12 n L^j` 的原因的权之和 `≥ 1`。 -/
 theorem one_le_sum_weight {X A : Type*} [PseudoMetricSpace X] [Fintype A] {L n : ℝ} (hL : 1 ≤ L)
     (hn : 5 ≤ n) (N : A → Set X) (i time : A → ℕ) (term : A → Prop) [DecidablePred term] {j : ℕ}
     (hdiam : ∀ a, ¬ term a → i a < j → ∀ x ∈ N a, ∀ y ∈ N a, dist x y ≤ 5 * L ^ (i a + 1))
@@ -40,7 +47,7 @@ theorem one_le_sum_weight {X A : Type*} [PseudoMetricSpace X] [Fintype A] {L n :
   let Sg : ℕ → ℝ := fun T => ∑ a ∈ near.filter fun a => time a ≤ T, W a
   have hSmono : ∀ T, Sg T ≤ ∑ a ∈ near, W a := fun T =>
     sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun a _ _ => hW0 a
-
+  -- 归纳断言
   have key : ∀ T a, time a = T → ∀ x ∈ N a, dist q x ≤ 12 * n * L ^ j →
       1 ≤ Sg T ∨ 12 * n * L ^ j < dist q x + 4 * n * L ^ j * Sg T := by
     intro T
@@ -109,6 +116,9 @@ theorem one_le_sum_weight {X A : Type*} [PseudoMetricSpace X] [Fintype A] {L n :
       mul_le_mul_of_nonneg_left hlt.le (by positivity)
     linarith
 
+/-- 对 `j` 求和：起点 `m ≤ i + 1`、集合直径 `≤ 5 L^{i+1}` 的原因，与它的距离 `≤ 12 n L^j` 的
+`L^j`-块至多 `C (1 + 5 L^{i+1-j})³` 个（`j ≤ i+1`）、`216 C` 个（`j > i+1`），所以它名下的总权
+`≤ 463 C L^{3(i+1-m)}`。 -/
 theorem sum_over_scales {L : ℝ} (hL : 2 ≤ L) (p M : ℕ) :
     ∑ k ∈ range (p + 1), (1 + 5 * L ^ k) ^ 3 + 216 * ∑ k ∈ range M, (L ^ (k + 1))⁻¹
       ≤ 463 * L ^ (3 * p) := by

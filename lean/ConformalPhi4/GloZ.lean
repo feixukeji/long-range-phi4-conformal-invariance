@@ -1,4 +1,6 @@
-/- Global energy bounds for the infrared limit. See `V_bd`. -/
+/-
+自举的一步，III：尾项的传递与初始的尾项。
+-/
 import ConformalPhi4.GloY
 import ConformalPhi4.GloY1
 
@@ -23,15 +25,14 @@ section
 variable {m : Md} {v : VB m.s} {J J' : ℕ} {η : ℝ} {mw : ℕ} {r r' r'' : ℤ} {Λ Λ' : ℝ} {h : HΔ m.s} {d : ℝ} {k q : ℕ}
 
 variable (v) in
-
--- Gaussian remainder for the coarse field.
+/-- 场的 Gauss 余项。 -/
 noncomputable def Gb (h : HΔ m.s) (M : ℝ) : ℝ := 2 * Cg6 (inv_pos.2 (mul_pos two_pos (Cbg_pos h))) * (2 / Zc v) * Real.exp (-((2 * Cbg h)⁻¹ * M ^ 2 / 2))
 
 variable (v) in
-
--- Gaussian remainder for the cell noise.
+/-- 噪声的 Gauss 余项。 -/
 noncomputable def Gω (M : ℝ) : ℝ := 2 * Cg6 (m.s.D.lam0_pos m.s.odd.pos (m.s.N + 2)) * (2 * nw (m.s.N + 2) / Zc v) * Real.exp (-(m.s.D.lam0 m.s.L (m.s.N + 2) * M ^ 2 / 2))
 
+/-- 由概率的界得到尾项。 -/
 theorem tls_of (hJ : J ≤ m.s.J) (hmw : 1 ≤ mw) (hη : 0 ≤ η) (h : HΔ m.s) (hRg : (r : ℝ) + 2 * (m.s.L : ℝ) ^ J < m.Rg) {M Tb Tω pb pω E : ℝ} (hM : 0 ≤ M) (hTb : 0 ≤ Tb) (hTω : 0 ≤ Tω) (hE : 0 ≤ E)
     (h1 : Tb ^ 2 ≤ ((m.s.L : ℝ) ^ J) ^ 7) (h2 : Tω ^ 2 ≤ η * ww m J mw ^ 4)
     (hb : ∀ P ∈ (m.lo J ∅).Cs, (∀ i, |ctr m.s.L P i| ≤ r) → pA v {u | Tb < (m.lo J ∅).bQ (m.bJ J u) P} ≤ pb)
@@ -53,6 +54,7 @@ theorem tls_of (hJ : J ≤ m.s.J) (hmw : 1 ≤ mw) (hη : 0 ≤ η) (h : HΔ m.s
         (Finset.card_filter_le _ _).trans (le_of_eq (by rw [Finset.card_univ, Fintype.card_coe]))
       exact_mod_cast h3
 
+/-- **初始的尾项。** -/
 theorem tls0 (hJ : J ≤ m.s.J) (hmw : 1 ≤ mw) (hη : 0 ≤ η) (h : HΔ m.s) (hRg : (r : ℝ) + 2 * (m.s.L : ℝ) ^ J < m.Rg) {M T E : ℝ} (hM : 0 ≤ M) (hT : 0 ≤ T) (hE : 0 ≤ E)
     (h1 : T ^ 2 ≤ ((m.s.L : ℝ) ^ J) ^ 7) (h2 : T ^ 2 ≤ η * ww m J mw ^ 4)
     (e1 : M ^ 4 * (2 / Zc v * Real.exp (-((2 * Cbg h)⁻¹ * T ^ 2))) + Gb v h M ≤ E)
@@ -61,6 +63,7 @@ theorem tls0 (hJ : J ≤ m.s.J) (hmw : 1 ≤ mw) (hη : 0 ≤ η) (h : HΔ m.s) 
   have hC : 0 < Cg6 (m.s.D.lam0_pos m.s.odd.pos (m.s.N + 2)) := Cg6_pos _
   exact tls_of hJ hmw hη h hRg hM hT hT hE h1 h2 (fun P _ hP => gau_b v hJ h hP hRg T hT) (fun c _ _ => gau_om v _ c T hT) e1 (by unfold Gω; positivity) e2
 
+/-- **尾项的传递。** -/
 theorem tls_step (T0 : m.Tls J ∅ (m.WW₀ v) (ww m J mw) η r (Real.exp (-Λ)) (Real.exp (-Λ))) (C : Cnd m v J ∅ η mw h d r r' k q) (hRg : (r : ℝ) + 2 * (m.s.L : ℝ) ^ J < m.Rg)
     (hJ' : J' ≤ J) (hr'' : r'' + (m.s.L : ℤ) ^ (J + 1) + mar m J mw k d ≤ r') {M T E : ℝ} (hM : 0 ≤ M) (hT : 0 ≤ T) (hE : 0 ≤ E)
     (hB : 4 * Ks v mw h * Bst v J d k q ≤ T ^ 2)
@@ -99,6 +102,7 @@ lemma δ0 : δδ v (m.WW₀ v) = 0 := by unfold δδ; rw [div_self (Zc_pos v).ne
 
 lemma Dt0 : Dt (m.lo J ∅) = 0 := by unfold Dt; exact if_pos rfl
 
+/-- **能量的期望**（`D = ∅`，没有倾斜）。 -/
 theorem V_bd (T0 : m.Tls J ∅ (m.WW₀ v) (ww m J mw) η r (Real.exp (-Λ)) (Real.exp (-Λ))) (hΛ : 0 ≤ Λ) (C : Cnd m v J ∅ η mw h d r r' k q) (hRg : (r : ℝ) + 2 * (m.s.L : ℝ) ^ J < m.Rg)
     {z : Pos} (hz : ∀ i, |z i| + mar m J mw k d ≤ r') :
     ∫⁻ u, ENNReal.ofReal (Vq (v.low J ∅) (m.bJ J u) (Wu J ∅ (m.WW₀ v) u) z (r1 (m.lo J ∅))) ∂m.P ≤

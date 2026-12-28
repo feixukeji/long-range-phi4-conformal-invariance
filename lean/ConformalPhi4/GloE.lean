@@ -1,4 +1,6 @@
-/- Global energy bounds for the infrared limit. See `int_RV`. -/
+/-
+`V` 的期望的界，与近处的二阶矩（整个模型）。
+-/
 import ConformalPhi4.GloD
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -29,7 +31,7 @@ namespace Md
 variable {m : Md} {v : VB m.s} {J : ℕ} {Ds : Finset Pos} {𝒲 : m.Om → ℝ≥0∞} (G : m.GW v 𝒲) {η : ℝ} {mw : ℕ} {r : ℤ} {S S₄ T₄ : ℝ}
 
 include G in
-
+/-- **`V` 的期望。** -/
 theorem int_RV (H : m.Hy J Ds 𝒲 (ww m J mw) η r S S₄ T₄) (hJ : J ≤ m.s.J) (hρ : 0 ≤ m.s.ρ₀) (n : ℕ) {z : Pos} (hz : ∀ k, |z k| + (r1 (m.lo J Ds) + n * Dw (m.lo J Ds) mw : ℕ) ≤ r) :
     ∫⁻ u, RV v J Ds 𝒲 η mw n z u ∂m.P ≤ ENNReal.ofReal (VBd v J Ds 𝒲 mw S S₄ T₄ n * ZZ 𝒲) := by
   have hw : 0 ≤ ww m J mw := by have := m.s.L0; unfold ww; positivity
@@ -55,7 +57,7 @@ theorem int_RV (H : m.Hy J Ds 𝒲 (ww m J mw) η r S S₄ T₄) (hJ : J ≤ m.s
   have hN1 : N ≤ Nθ (v.low J Ds) mw := nJ_sum (v.low J Ds) mw n
   set a1 := (cg 0 (K0 (m.lo J Ds)) + 5 * 247 ^ 3 * (m.s.L : ℝ) ^ 3) * S + 2 * v.A₀ * c4 (m.lo J Ds) * S₄ with ha1
   have ha0 : 0 ≤ a1 := by positivity
-
+  -- 各项
   have t1 := G.int_F (J := J) (Ds := Ds) hJ
   have t2 := G.int_z (J := J) (Ds := Ds) hJ
   have t3 : ∀ i ∈ Finset.range n, ∫⁻ u, ENNReal.ofReal (Bt (v.low J Ds) (m.bJ J u) z (r1 (m.lo J Ds) + (i + 1) * Dw (m.lo J Ds) mw)) * ENNReal.ofReal (zu J Ds 𝒲 u) ∂m.P ≤ ENNReal.ofReal (a1 * nJ (m.lo J Ds) (r1 (m.lo J Ds) + (i + 1) * Dw (m.lo J Ds) mw) * ZZ 𝒲) := fun i hi => by

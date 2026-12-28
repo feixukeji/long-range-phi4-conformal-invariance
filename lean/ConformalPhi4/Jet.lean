@@ -1,4 +1,10 @@
-/- Derivatives of polymer activities. See `J_inv_le`. -/
+/-
+沿直线的二阶射流：`g : ℝ → ℂ` 在 `t` 处的 `J g t = |g| + |g'| + |g''| / 2`。
+
+活动度的范数 `‖K(X, φ)‖_h` 只用到二阶（命题 15.5 只要求 `D j`、`D² j` 的界），并且只用同一个方向：
+`g(t) = K(X, φ + t f)`。[2] 的范数含九阶导数与任意方向，控制这里的量，所以以 [2] 的估计为输入时只会更弱。
+本文件证明次可乘性、对 `exp`、倒数、对数的界。
+-/
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Add
@@ -12,11 +18,11 @@ namespace ConformalPhi4
 
 namespace Jet
 
--- Twice differentiable at a given parameter.
+/-- 在 `t` 处二次可导。 -/
 def D2at (g : ℝ → ℂ) (t : ℝ) : Prop :=
   (∀ᶠ s in 𝓝 t, DifferentiableAt ℝ g s) ∧ DifferentiableAt ℝ (deriv g) t
 
--- Weighted norm of the second-order jet.
+/-- 射流的范数。 -/
 noncomputable def J (g : ℝ → ℂ) (t : ℝ) : ℝ := ‖g t‖ + ‖deriv g t‖ + ‖deriv (deriv g) t‖ / 2
 
 variable {f g : ℝ → ℂ} {t : ℝ}
@@ -48,6 +54,8 @@ lemma d2at_const (c : ℂ) (t : ℝ) : D2at (fun _ => c) t :=
 @[simp] lemma J_const (c : ℂ) (t : ℝ) : J (fun _ => c) t = ‖c‖ := by
   simp [J]
 
+/-! ### 加法 -/
+
 lemma deriv_add_ev (hf : D2at f t) (hg : D2at g t) :
     deriv (fun s => f s + g s) =ᶠ[𝓝 t] fun s => deriv f s + deriv g s := by
   filter_upwards [hf.1, hg.1] with s h1 h2 using deriv_fun_add h1 h2
@@ -66,6 +74,8 @@ lemma J_add_le (hf : D2at f t) (hg : D2at g t) : J (fun s => f s + g s) t ≤ J 
   have h5 := norm_add_le (deriv (deriv f) t) (deriv (deriv g) t)
   linarith
 
+/-! ### 乘法 -/
+
 lemma deriv_mul_ev (hf : D2at f t) (hg : D2at g t) :
     deriv (fun s => f s * g s) =ᶠ[𝓝 t] fun s => deriv f s * g s + f s * deriv g s := by
   filter_upwards [hf.1, hg.1] with s h1 h2 using deriv_fun_mul h1 h2
@@ -82,6 +92,7 @@ lemma deriv2_mul (hf : D2at f t) (hg : D2at g t) : deriv (deriv fun s => f s * g
     deriv_fun_mul hf.diff hg.2]
   ring
 
+/-- **次可乘性。** -/
 lemma J_mul_le (hf : D2at f t) (hg : D2at g t) : J (fun s => f s * g s) t ≤ J f t * J g t := by
   have h1 : deriv (fun s => f s * g s) t = deriv f t * g t + f t * deriv g t :=
     deriv_fun_mul hf.diff hg.diff
@@ -160,6 +171,8 @@ lemma J_prod_le {β : Type*} (s : Finset β) {a : β → ℝ → ℂ} (h : ∀ i
       (D2at.prod s fun j hj => h j (mem_insert_of_mem hj))).trans
       (mul_le_mul_of_nonneg_left (ih fun j hj => h j (mem_insert_of_mem hj)) (J_nonneg _ _))
 
+/-! ### 指数、倒数、对数 -/
+
 lemma deriv_exp_ev (hg : D2at g t) :
     deriv (fun s => Complex.exp (g s)) =ᶠ[𝓝 t] fun s => Complex.exp (g s) * deriv g s := by
   filter_upwards [hg.1] with s h1 using h1.hasDerivAt.cexp.deriv
@@ -188,6 +201,7 @@ lemma D2at.inv (hg : D2at g t) (h0 : g t ≠ 0) : D2at (fun s => (g s)⁻¹) t :
   exact (((hg.diff.fun_inv h0).fun_mul (hg.diff.fun_inv h0)).fun_mul hg.2).fun_neg.congr_of_eventuallyEq
     (deriv_inv_ev hg h0)
 
+/-- 倒数的界，由 `v = 1 - u v`，`u = g - 1`。 -/
 lemma J_inv_le (hg : D2at g t) {θ : ℝ} (hθ : θ < 1) (h : J (fun s => g s - 1) t ≤ θ) :
     g t ≠ 0 ∧ J (fun s => (g s)⁻¹) t ≤ (1 - θ)⁻¹ := by
   have h0 : g t ≠ 0 := by

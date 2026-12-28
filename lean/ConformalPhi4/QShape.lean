@@ -1,4 +1,9 @@
-/- The quadratic contribution to the activity. See `θQ_near`. -/
+/-
+二阶活动度 `Q(X, φ; C, w, g)`（附录 B 的 B0），写成 `Shape` 的形式。
+
+`w^{(2)}`、`w^{(3)}` 的核本身不可积；`:(φ_x² - φ_y²)²:_C` 与 `:(φ_x - φ_y)²:_C` 都带一个因子 `|x - y|²`
+（场是 Lipschitz 的，`C(0) - C(x) = O(|x|²)`），除以它、乘进核里之后，核受 `nk` 控制。
+-/
 import ConformalPhi4.Kernel
 import ConformalPhi4.ExpDiff
 import ConformalPhi4.Num156
@@ -13,7 +18,7 @@ namespace Flow
 
 open Tiling JetN PolFun ConformalPhi4.Lattice Cluster
 
--- Wick covariance and weighted kernels.
+/-- Wick 协方差与核。 -/
 structure CW where
   C : E3 → ℝ
   w1 : E3 → ℝ
@@ -22,7 +27,7 @@ structure CW where
 
 namespace CW
 
--- Uniform bounds for the bilocal integrals.
+/-- 前提 `(C1)`–`(C5)`、`w ∈ 𝒲` 中用到的部分。 -/
 structure Ok (c : CW) (B : ℝ) : Prop where
   Cm : Measurable c.C
   m1 : Measurable c.w1
@@ -37,7 +42,7 @@ structure Ok (c : CW) (B : ℝ) : Prop where
   l2 : ∀ x ≠ 0, |c.w2 x| ≤ B * ‖x‖ ^ (-(13 / 4) : ℝ)
   l3 : ∀ x ≠ 0, |c.w3 x| ≤ B * ‖x‖ ^ (-(19 / 4) : ℝ)
 
--- Control of the difference between two kernel data sets.
+/-- 两组数据相差 `O(δ)`。 -/
 structure Nr (c c' : CW) (δ : ℝ) : Prop where
   C_le : ∀ x, |c.C x - c'.C x| ≤ δ
   C_sub : ∀ x, |(c.C 0 - c.C x) - (c'.C 0 - c'.C x)| ≤ δ * ‖x‖ ^ 2
@@ -47,19 +52,19 @@ structure Nr (c c' : CW) (δ : ℝ) : Prop where
 
 end CW
 
--- Joint Wick product of two cubic fields.
+/-- `:φ_x³ φ_y³:_C`，`c₀ = C(0)`，`r = C(x - y)`。 -/
 def W33 (u v c₀ r : ℝ) : ℝ :=
   u ^ 3 * v ^ 3 - 3 * c₀ * (u * v ^ 3 + u ^ 3 * v) + 9 * c₀ ^ 2 * u * v - 9 * r * u ^ 2 * v ^ 2 +
     9 * c₀ * r * (u ^ 2 + v ^ 2) - 9 * c₀ ^ 2 * r + 18 * r ^ 2 * u * v - 6 * r ^ 3
 
--- Wick ordering of the square of a difference of squares.
+/-- `:(φ_x² - φ_y²)²:_C`。 -/
 def W22 (u v c₀ r : ℝ) : ℝ :=
   (u ^ 2 - v ^ 2) ^ 2 - 4 * c₀ * (u - v) ^ 2 - 8 * (c₀ - r) * u * v + 4 * (c₀ - r) * (c₀ + r)
 
--- Wick ordering of the squared field difference.
+/-- `:(φ_x - φ_y)²:_C`。 -/
 def W11 (u v c₀ r : ℝ) : ℝ := (u - v) ^ 2 - 2 * c₀ + 2 * r
 
--- Polynomial in kernel coefficients and field variables.
+/-- 多项式（变量：`g, ŵ₁, ŵ₂, ŵ₃, C(0), C(x-y), (C(0) - C(x-y))/|x-y|², φ_x, φ_y, (φ_x - φ_y)/|x-y|`）。 -/
 noncomputable def ΦQ (v : Fin 10 → ℂ) : ℂ :=
   v 0 ^ 2 * (((8 : ℝ) : ℂ) * v 1 * (v 7 ^ 3 * v 8 ^ 3 - ((3 : ℝ) : ℂ) * v 4 * (v 7 * v 8 ^ 3 + v 7 ^ 3 * v 8) +
       ((9 : ℝ) : ℂ) * v 4 ^ 2 * v 7 * v 8 - ((9 : ℝ) : ℂ) * v 5 * v 7 ^ 2 * v 8 ^ 2 +
@@ -76,7 +81,7 @@ lemma ΦQ_pol : IsPol ΦQ := by
   repeat' first | exact P _ | exact K _ | refine IsPol.sub ?_ ?_ | refine IsPol.add ?_ ?_ | refine IsPol.pow ?_ _ |
     refine IsPol.mul ?_ ?_
 
--- Bounded factor after removing the singular weight.
+/-- 除以核之后的 `w`。 -/
 noncomputable def wh (w : E3 → ℝ) (m : ℕ) (x : E3) : ℝ := w x * ‖x‖ ^ m / nk x
 
 lemma wh_meas {w : E3 → ℝ} (hw : Measurable w) (m : ℕ) : Measurable (wh w m) :=
@@ -113,22 +118,23 @@ namespace FSp
 
 variable (E : FSp F)
 
--- Values and divided differences at the two points.
+/-- 点对处的场值与差商。 -/
 noncomputable def eQ (j : ℕ) (r : E3 × E3) : Fin 10 → 𝔽 →ₗ[ℝ] ℝ :=
   ![0, 0, 0, 0, 0, 0, 0, E.evj j r.1, E.evj j r.2, ‖r.1 - r.2‖⁻¹ • (E.evj j r.1 - E.evj j r.2)]
 
--- Coefficients of the bilocal polynomial.
+/-- 系数。 -/
 noncomputable def θQ (c : CW) (g : ℝ) (r : E3 × E3) : Fin 10 → ℝ :=
   ![g, wh c.w1 0 (r.1 - r.2), wh c.w2 2 (r.1 - r.2), wh c.w3 2 (r.1 - r.2), c.C 0, c.C (r.1 - r.2),
     (c.C 0 - c.C (r.1 - r.2)) / ‖r.1 - r.2‖ ^ 2, 0, 0, 0]
 
--- Quadratic activity on a pair domain.
+/-- `Q(X, φ; C, w, g)`。 -/
 noncomputable def Qf (j : ℕ) (X : Finset Blk) (c : CW) (g : ℝ) (φ : 𝔽) : ℝ :=
   g ^ 2 * ∫ r in tX X,
     (8 * c.w1 (r.1 - r.2) * W33 (E.evj j r.1 φ) (E.evj j r.2 φ) (c.C 0) (c.C (r.1 - r.2)) -
       18 * c.w2 (r.1 - r.2) * W22 (E.evj j r.1 φ) (E.evj j r.2 φ) (c.C 0) (c.C (r.1 - r.2)) -
       24 * c.w3 (r.1 - r.2) * W11 (E.evj j r.1 φ) (E.evj j r.2 φ) (c.C 0) (c.C (r.1 - r.2)))
 
+/-- 恰由两个块（可以相同）组成的连通集，两块接触。 -/
 lemma tch_pair (hL : 0 < L) {X : Finset Blk} (hX : Conn (Tch L) X) {a b : Blk} (ha : a ∈ X) (hb : b ∈ X)
     (h : ∀ x ∈ X, x = a ∨ x = b) : Tch L a b := by
   by_contra hn
@@ -189,7 +195,7 @@ lemma eQ_le (hL : 0 < L) {j : ℕ} {X : Finset Blk} (hX : IsPoly L j X) :
       _ ≤ 6 * E.h * (F.p a φ + F.p b φ) * 1 := mul_le_mul_of_nonneg_left h8 (by positivity)
       _ ≤ _ := by nlinarith
 
--- Integral representation of that activity.
+/-- `Q` 的形状。 -/
 noncomputable def SQ (hL : 0 < L) (j : ℕ) (X : Finset Blk) (hX : IsPoly L j X) : Shape F X where
   α := E3 × E3
   m := volume.restrict (tX X)
@@ -229,6 +235,7 @@ variable {E}
 lemma ae_ne' (X : Finset Blk) : ∀ᵐ r ∂((volume : Measure (E3 × E3)).restrict (tX X)), ∀ k, (r.1 - r.2) k ≠ 0 :=
   ae_restrict_of_ae ae_ne
 
+/-- `Q` 等于它的形状的积分。 -/
 theorem Qf_eq (hL : 0 < L) {j : ℕ} {X : Finset Blk} (hX : IsPoly L j X) {c : CW} {B : ℝ} (hc : c.Ok B) (g : ℝ) :
     E.Qf j X c g = (E.SQ hL j X hX).T (θQ c g) := by
   funext φ
@@ -279,6 +286,7 @@ theorem Qf_eq (hL : 0 < L) {j : ℕ} {X : Finset Blk} (hX : IsPoly L j X) {c : C
     (d ^ 2 * (u + v) ^ 2 - 4 * c.C 0 * d ^ 2 - 8 * G * u * v + 4 * G * (c.C 0 + c.C x))) * e2 +
     (g ^ 2 * 24 * (d ^ 2 - 2 * G)) * e3
 
+/-- 系数有界。 -/
 theorem θQ_adm (hL : 0 < L) {j : ℕ} {X : Finset Blk} (hX : IsPoly L j X) {c : CW} {B : ℝ} (hB : 0 ≤ B)
     (hc : c.Ok B) {g : ℝ} (hg : |g| ≤ B) : (E.SQ hL j X hX).Adm (θQ c g) B where
   meas := by
@@ -319,6 +327,7 @@ theorem θQ_adm (hL : 0 < L) {j : ℕ} {X : Finset Blk} (hX : IsPoly L j X) {c :
     · exact hz
     · exact hz
 
+/-- 系数之差。 -/
 theorem θQ_near (hL : 0 < L) {j : ℕ} {X : Finset Blk} (hX : IsPoly L j X) {c c' : CW} {B δ : ℝ} (hδ : 0 ≤ δ)
     (hc : c.Ok B) (hc' : c'.Ok B) (hn : c.Nr c' δ) {g g' : ℝ} (hg : |g - g'| ≤ δ) :
     ∀ᵐ r ∂(E.SQ hL j X hX).m, ∀ i, |θQ c g r i - θQ c' g' r i| ≤ δ := by

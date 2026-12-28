@@ -1,4 +1,12 @@
-/- Transport of a local insertion. See `ins_step`. -/
+/-
+局部插入的流（引理 15.7）：定义与精确的一步。
+
+* `yv i`：锚块，`y_0 = x₀`，`y_{i+1}` 是 `y_i` 的闭包所在的块；
+* `Kh i w`：含锚块的聚合物上是插入 `w`，其余是 `𝖪_i`；
+* `InsZ i w`：插入 `w` 的配分函数，是 `w` 的线性泛函；
+* `LL i w`：一步映射 `𝓛 w`；`ins_step`：`∫ InsZ_i(w) = c_E · InsZ_{i+1}(𝓛 w)`；
+* `LL_bd`、`LL_rest`：`𝓛 w` 与 `𝓛 w - 𝓛⁰ w` 的范数。
+-/
 import ConformalPhi4.InsAnchor
 import ConformalPhi4.VarFlow
 
@@ -18,7 +26,7 @@ section
 variable {𝔽 : Type*} [AddCommGroup 𝔽] [Module ℝ 𝔽] [MeasurableSpace 𝔽] [MeasurableAdd₂ 𝔽]
   [MeasurableNeg 𝔽] {L : ℕ}
 
--- Block containing the anchor in the current tiling.
+/-- 锚块。 -/
 noncomputable def yv (L : ℕ) (Om : ℕ → Finset (Fin 3 → ℤ)) (x₀ : Blk) : ℕ → Blk
   | 0 => x₀
   | i + 1 => cls L Om i (yv L Om x₀ i)
@@ -32,16 +40,16 @@ namespace Bulk
 
 variable {F : Fld 𝔽 L} (B : Bulk F) (Om : ℕ → Finset (Fin 3 → ℤ)) (V0 : Blk → 𝔽 → ℝ) (x₀ : Blk)
 
--- Activity with the mark substituted on sets containing the anchor.
+/-- 含锚块的聚合物上是 `w`，其余是 `𝖪_i`。 -/
 noncomputable def Kh (i : ℕ) (w : Finset Blk → 𝔽 → ℝ) (X : Finset Blk) : 𝔽 → ℝ :=
   if yv L Om x₀ i ∈ X then w X else B.Kv Om V0 i X
 
--- Partition sum with one marked activity.
+/-- 插入 `w` 的配分函数。 -/
 noncomputable def InsZ (i : ℕ) (w : Finset Blk → 𝔽 → ℝ) (φ : 𝔽) : ℝ :=
   gasOn (Tch L) (tl L Om i) (z0 (yv L Om x₀ i) fun x => Real.exp (-B.Vv V0 x φ))
     (fun X => B.Kh Om V0 x₀ i w X φ)
 
--- Full transformation of a mark.
+/-- 一步映射 `𝓛 w`。 -/
 noncomputable def LL (i : ℕ) (w : Finset Blk → 𝔽 → ℝ) (Z : Finset Blk) (φ : 𝔽) : ℝ :=
   Knew (Tch L) (cls L Om i) (tl L Om i) (SmA L ((mg L Om i).image (cls L Om i)))
     (𝔼 (B.N i)) (z0 (yv L Om x₀ i) (vS (mg L Om i) B.Vt (B.Vv V0) φ))
@@ -51,7 +59,7 @@ noncomputable def LL (i : ℕ) (w : Finset Blk → 𝔽 → ℝ) (Z : Finset Blk
       (B.vn ((mg L Om i).image (cls L Om i)) (B.Vv V0) φ))
     (B.cst ((mg L Om i).image (cls L Om i))) Z
 
--- Principal term with no ordinary attachments.
+/-- 主项 `𝓛⁰ w`。 -/
 noncomputable def LL0 (i : ℕ) (w : Finset Blk → 𝔽 → ℝ) (Z : Finset Blk) (φ : 𝔽) : ℝ :=
   (∏ l ∈ Z, B.cst ((mg L Om i).image (cls L Om i)) l)⁻¹ *
     ∑ X ∈ (polys (tl L Om i)).filter (fun X => yv L Om x₀ i ∈ X ∧ X.image (cls L Om i) = Z),
@@ -60,6 +68,7 @@ noncomputable def LL0 (i : ℕ) (w : Finset Blk → 𝔽 → ℝ) (Z : Finset Bl
 
 variable {B Om V0 x₀} {κ₀ cP R : ℝ} {i : ℕ}
 
+/-- 一步的单项估计。 -/
 lemma ins_est (hE : B.Est κ₀ cP R) (hcP : 0 ≤ cP) (hR : 2 < R) (h : Levels L Om)
     (h0 : x₀ ∈ act Om 0) (i : ℕ) {w : Finset Blk → 𝔽 → ℝ} {k : Finset Blk → ℝ} (hk : ∀ X, 0 ≤ k X)
     (hK : ∀ X ∈ polys (tl L Om i), F.Bd X (B.Kh Om V0 x₀ i w X) (k X)) :
@@ -76,6 +85,7 @@ lemma ins_est (hE : B.Est κ₀ cP R) (hcP : 0 ≤ cP) (hR : 2 < R) (h : Levels 
   exact anchorEst (normSys F) (est hE (sdV h i) (xdV h i) (Vo := B.Vv V0) hcP hR hK hk)
     (pow_nonneg (by norm_num) _) hcP hρ hk (𝔼_zero _) (yv_mem h h0 i)
 
+/-- `𝓛 w` 的范数。 -/
 theorem LL_bd (hE : B.Est κ₀ cP R) (hcP : 0 ≤ cP) (hR : 2 < R) (h : Levels L Om)
     (h0 : x₀ ∈ act Om 0) (i : ℕ) {w : Finset Blk → 𝔽 → ℝ} {k : Finset Blk → ℝ} (hk : ∀ X, 0 ≤ k X)
     (hK : ∀ X ∈ polys (tl L Om i), F.Bd X (B.Kh Om V0 x₀ i w X) (k X)) {Z : Finset Blk}
@@ -89,6 +99,7 @@ theorem LL_bd (hE : B.Est κ₀ cP R) (hcP : 0 ≤ cP) (hR : 2 < R) (h : Levels 
   exact bd_Knew (normSys F) (tch_refl h.odd.pos) (ins_est hE hcP hR h h0 i hk hK)
     (pow_nonneg (by norm_num) _) hcP hρ hk (by rw [image_tl h i]; exact hZ) (𝔼_zero _)
 
+/-- 余项 `𝓛 w - 𝓛⁰ w` 的范数。 -/
 theorem LL_rest (hE : B.Est κ₀ cP R) (hcP : 0 ≤ cP) (hR : 2 < R) (h : Levels L Om)
     (h0 : x₀ ∈ act Om 0) (i : ℕ) {w : Finset Blk → 𝔽 → ℝ} {k : Finset Blk → ℝ} (hk : ∀ X, 0 ≤ k X)
     (hK : ∀ X ∈ polys (tl L Om i), F.Bd X (B.Kh Om V0 x₀ i w X) (k X)) {τ : ℝ} (hτ : 0 < τ)
@@ -121,6 +132,7 @@ theorem LL_rest (hE : B.Est κ₀ cP R) (hcP : 0 ≤ cP) (hR : 2 < R) (h : Level
   simp only [h2]
   exact h1
 
+/-- 不含锚块的聚合物上，`𝓛` 给出 `𝖪_{i+1}`。 -/
 lemma LL_off (h : Levels L Om) (h0 : x₀ ∈ act Om 0) (i : ℕ) (w : Finset Blk → 𝔽 → ℝ)
     {Z : Finset Blk} (hZ : Z ⊆ tl L Om (i + 1)) (hy : yv L Om x₀ (i + 1) ∉ Z) (φ : 𝔽) :
     B.LL Om V0 x₀ i w Z φ = B.Kv Om V0 (i + 1) Z φ := by
@@ -129,6 +141,7 @@ lemma LL_off (h : Levels L Om) (h0 : x₀ ∈ act Om 0) (i : ℕ) (w : Finset Bl
   funext ω
   rw [KS, KS, Kh, if_neg hX]
 
+/-- **插入的一步**（引理 9.2）：对第 `i` 层未揭示的噪声积分。 -/
 theorem ins_step (hE : B.Est κ₀ cP R) (hcP : 0 ≤ cP) (hR : 2 < R)
     (h : Levels L Om) (h0 : x₀ ∈ act Om 0) (hV0 : ∀ x, F.Nice {x} (V0 x))
     (hV00 : ∀ x ∈ mg L Om 0, V0 x = B.V x) (i : ℕ) {w : Finset Blk → 𝔽 → ℝ}

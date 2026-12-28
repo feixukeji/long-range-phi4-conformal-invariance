@@ -1,6 +1,6 @@
-/- Orbit regulator in the renormalization group. See `direction_scale`. -/
 import ConformalPhi4.BMSOrbitIsFlow
 
+/-! 实际胞腔噪声的 B1 与 B1h；插入方向的尺度收缩。 -/
 open Finset MeasureTheory
 open scoped InnerProductSpace Pointwise
 namespace ConformalPhi4.BMS

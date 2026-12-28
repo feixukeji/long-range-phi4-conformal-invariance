@@ -1,4 +1,7 @@
-/- Comparison of reference and mollified covariances. See `lemma_14_1_b_pos`. -/
+/-
+引理 14.1(b) 的正定性：`u = g * g`、`w = ρ * ρ`（`g`、`ρ` 偶、连续、紧支）时，`Γ_k` 是正定函数；
+并且 `Γ_k(x - y)` 是 `∫ τ^{p-1} ∫ h_τ(τx - z) h_τ(τy - z) dz dτ` 的形式。
+-/
 import ConformalPhi4.Cov141
 
 open MeasureTheory Filter Topology Set Function
@@ -12,7 +15,7 @@ namespace Cov141
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
   [FiniteDimensional ℝ E] {μ : Measure E} [μ.IsAddHaarMeasure]
 
--- Convolution square of the reference bump.
+/-- 自卷积。 -/
 noncomputable def cv (μ : Measure E) (g : E → ℝ) (x : E) : ℝ := ∫ z, g z * g (x - z) ∂μ
 
 variable {g ρ : E → ℝ}
@@ -28,6 +31,7 @@ lemma cs_int {F : E → ℝ} (hF : Continuous F) {R : ℝ} (h : ∀ x, R < ‖x�
   refine hF.integrable_of_hasCompactSupport (HasCompactSupport.intro (isCompact_closedBall (0 : E) R) fun x hx => ?_)
   rw [Metric.mem_closedBall, dist_zero_right, not_le] at hx; exact h x hx
 
+/-- `∑ c_i c_j (g*g)(A_i - A_j) = ∫ (∑ c_i g(A_i - z))² dz ≥ 0`。 -/
 lemma cv_nonneg (hgc : Continuous g) (hg : ∀ x, g (-x) = g x) {R : ℝ} (hs : ∀ x, R < ‖x‖ → g x = 0)
     {ι : Type*} (S : Finset ι) (c : ι → ℝ) (A : ι → E) :
     0 ≤ ∑ i ∈ S, ∑ j ∈ S, c i * c j * cv μ g (A i - A j) := by
@@ -81,13 +85,14 @@ lemma sm_supp {f : E → ℝ} {R : ℝ} (hρs : ∀ x, R < ‖x‖ → ρ x = 0)
     have h2 := mul_le_mul_of_nonneg_left (not_lt.1 hy) (abs_nonneg σ)
     simp only [hfs (x - σ • y) (by linarith), mul_zero, Pi.zero_apply]
 
+/-- `(g*g) * (ρ*ρ)_σ = (g*ρ_σ) * (g*ρ_σ)`。 -/
 lemma cv_sm (hgc : Continuous g) (hρc : Continuous ρ) {R : ℝ} (hgs : ∀ x, R < ‖x‖ → g x = 0)
     (hρs : ∀ x, R < ‖x‖ → ρ x = 0) (σ : ℝ) (X : E) :
     sm μ (cv μ ρ) σ (cv μ g) X = cv μ (sm μ ρ σ g) X := by
   have hR : 0 ≤ |R| := abs_nonneg R
   have hgs' : ∀ x, |R| < ‖x‖ → g x = 0 := fun x hx => hgs x ((le_abs_self R).trans_lt hx)
   have hρs' : ∀ x, |R| < ‖x‖ → ρ x = 0 := fun x hx => hρs x ((le_abs_self R).trans_lt hx)
-
+  -- 左边 = ∫ρ(a)∫ρ(b)∫ g(z) g(X - σa - σb - z)
   have h1 : sm μ (cv μ ρ) σ (cv μ g) X = ∫ a, ρ a * ∫ b, ρ b * cv μ g (X - σ • a - σ • b) ∂μ ∂μ := by
     have hcv : Continuous (cv μ g) := cv_cont hgc hgs
     calc sm μ (cv μ ρ) σ (cv μ g) X = ∫ y, ∫ a, ρ a * ρ (y - a) * cv μ g (X - σ • y) ∂μ ∂μ := by
@@ -109,7 +114,7 @@ lemma cv_sm (hgc : Continuous g) (hρc : Continuous ρ) {R : ℝ} (hgs : ∀ x, 
           refine integral_congr_ae (Eventually.of_forall fun b => ?_)
           beta_reduce
           rw [add_sub_cancel_right, smul_add, show X - (σ • b + σ • a) = X - σ • a - σ • b by abel]; ring
-
+  -- `∫ (f * ρ_σ)(z) g(Y - z) dz = ∫ ρ(b) ∫ f(z) g(Y - σ b - z) dz db`
   have key : ∀ {f : E → ℝ} (_ : Continuous f) (r : ℝ) (_ : ∀ x, r < ‖x‖ → f x = 0) (Y : E),
       ∫ z, sm μ ρ σ g z * f (Y - z) ∂μ = ∫ b, ρ b * ∫ z, g z * f (Y - σ • b - z) ∂μ ∂μ := by
     intro f hf r hr Y
@@ -150,6 +155,7 @@ section main
 
 variable {p L s R : ℝ}
 
+/-- `Γ_k(x) = ∫_{1/L}^1 τ^{p-1} (h_τ * h_τ)(τ x) dτ`，`h_τ = g * ρ_{τ s}`。 -/
 theorem Gk_eq (hp : 1 ≤ p) (hgc : Continuous g) (hρc : Continuous ρ) (hgs : ∀ x, R < ‖x‖ → g x = 0)
     (hρs : ∀ x, R < ‖x‖ → ρ x = 0) (L s : ℝ) (x : E) :
     Gk μ p (cv μ g) (cv μ ρ) L s x =
@@ -192,7 +198,7 @@ theorem Gk_eq (hp : 1 ≤ p) (hgc : Continuous g) (hρc : Continuous ρ) (hgs : 
   beta_reduce
   rw [smul_sub, smul_smul]; ring
 
--- Positivity of the finite covariance matrix of smoothed fluctuations.
+/-- **引理 14.1(b)**，正定性。 -/
 theorem lemma_14_1_b_pos (hp : 1 ≤ p) (hgc : Continuous g) (hρc : Continuous ρ) (hgs : ∀ x, R < ‖x‖ → g x = 0)
     (hρs : ∀ x, R < ‖x‖ → ρ x = 0) (hg : ∀ x, g (-x) = g x) (hρ : ∀ x, ρ (-x) = ρ x) (hL : 1 ≤ L) (s : ℝ)
     {ι : Type*} (S : Finset ι) (c : ι → ℝ) (x : ι → E) :

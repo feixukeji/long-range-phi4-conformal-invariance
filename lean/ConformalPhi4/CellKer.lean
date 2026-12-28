@@ -1,4 +1,12 @@
-/- The finite range decomposition into cells. See `cell_bd`. -/
+/-
+§15.2：各层白噪声的核。
+
+`𝗀`、`ρ` 光滑、紧支、偶。`S τ = τ^{-Δ-2} ρ * 𝗀(·/τ)`。第 `i` 层、位置 `a` 的胞腔是 `T_i × Q_{i,a}`，
+`T_0 = (0, L]`，`T_i = (L^i, L^{i+1}]`，`Q_{i,a}` 是边长 `L^i` 的半开方体。胞腔的核是
+`x ↦ 1_{T × Q}(τ, y) S τ (x - y) ∈ L²(ℝ × ℝ³)`。
+
+* `cell_bd`：(15.1)：`‖∂^l k_c(x)‖ ≤ C_l L^{-i(Δ+|l|)}`，`C_l` 只依赖 `L`、`ρ`、`𝗀`。
+-/
 import ConformalPhi4.L2Ker
 import ConformalPhi4.SmConv
 import ConformalPhi4.Tiling
@@ -17,7 +25,7 @@ namespace FC
 
 open Tiling ConformalPhi4.Lattice
 
--- Translate a smooth function.
+/-- 平移 `φ(· - y)`。 -/
 noncomputable def shf (y : E3) : Sm →ₗ[ℝ] Sm where
   toFun φ := ⟨fun x => (φ : E3 → ℝ) (x - y), (sm φ).comp (contDiff_id.sub contDiff_const)⟩
   map_add' φ ψ := rfl
@@ -44,7 +52,7 @@ lemma pw_scl (l : List (Fin 3)) (c s : ℝ) (φ : Sm) : pw l (scl c s φ) = scl 
   | nil => simp
   | cons ν l ih => rw [pw_cons, ih, pd_scl, pw_cons, List.length_cons, pow_succ, mul_assoc]
 
--- Kernel and cutoff data for the noise cells.
+/-- 核的数据。 -/
 structure CD where
   ρ : Sm
   g : Sm
@@ -69,10 +77,10 @@ lemma ρc : Cs D.ρ := HasCompactSupport.intro (isCompact_closedBall (0 : E3) (1
 lemma gc : Cs D.g := HasCompactSupport.intro (isCompact_closedBall (0 : E3) (1 / 4)) fun x hx => D.gs x (by
   rwa [Metric.mem_closedBall, dist_zero_right, not_le] at hx)
 
--- Unnormalized bump dilated by the length parameter.
+/-- `𝗀(·/τ)`。 -/
 noncomputable def gt (τ : ℝ) : Sm := scl 1 τ⁻¹ D.g
 
--- Smoothed shell kernel.
+/-- `S τ = τ^{-Δ-2} ρ * 𝗀(·/τ)`。 -/
 noncomputable def S (τ : ℝ) : Sm := τ ^ (-D.Δ - 2) • cvl D.ρ (D.gt τ)
 
 lemma gt_cpt {τ : ℝ} (hτ : 0 < τ) : Cs (D.gt τ) :=
@@ -89,6 +97,7 @@ lemma pw_S (l : List (Fin 3)) (τ : ℝ) (x : E3) :
   rw [cvl_apply (pw_cpt D.ρc l)]
   simp [gt]
 
+/-- 支集。 -/
 lemma S_supp {τ : ℝ} (hτ : 0 < τ) {x : E3} (hx : τ / 4 + 1 / 16 < ‖x‖) (l : List (Fin 3)) : (pw l (D.S τ) : E3 → ℝ) x = 0 := by
   have h0 : ∀ y ∈ {y : E3 | τ / 4 + 1 / 16 < ‖y‖}, (D.S τ : E3 → ℝ) y = 0 := fun y hy => by
     have h1 := D.pw_S [] τ y
@@ -108,7 +117,7 @@ lemma S_supp {τ : ℝ} (hτ : 0 < τ) {x : E3} (hx : τ / 4 + 1 / 16 < ‖x‖)
   | nil => exact h0 x hx
   | cons ν l ih => exact pd_loc hU ν (fun y hy => ih hy) x hx
 
--- Integral of the absolute value.
+/-- `∫ |f|`。 -/
 noncomputable def n1 (f : Sm) : ℝ := ∫ z, |(f : E3 → ℝ) z|
 
 lemma n1_nonneg (f : Sm) : 0 ≤ n1 f := integral_nonneg fun _ => abs_nonneg _
@@ -117,7 +126,7 @@ lemma ex_sup {f : Sm} (hf : Cs f) : ∃ B : ℝ, 0 ≤ B ∧ ∀ x, |(f : E3 →
   obtain ⟨B, hB⟩ := (sm_cont f).bounded_above_of_compact_support hf
   exact ⟨max B 0, le_max_right _ _, fun x => (hB x).trans (le_max_left _ _)⟩
 
--- Supremum of a smooth function in absolute value.
+/-- 光滑函数绝对值的上确界。 -/
 noncomputable def supAbs (f : Sm) : ℝ := ⨆ x : E3, |(f : E3 → ℝ) x|
 
 lemma le_supAbs {f : Sm} (hf : Cs f) (x : E3) : |(f : E3 → ℝ) x| ≤ supAbs f := by
@@ -130,10 +139,10 @@ lemma supAbs_nonneg {f : Sm} (hf : Cs f) : 0 ≤ supAbs f :=
 lemma supAbs_le {f : Sm} {B : ℝ} (hB : ∀ x, |(f : E3 → ℝ) x| ≤ B) : supAbs f ≤ B :=
   ciSup_le hB
 
--- Bound on derivatives of the mollifier.
+/-- `sup |∂^l ρ|`。 -/
 noncomputable def sρ (l : List (Fin 3)) : ℝ := supAbs (pw l D.ρ)
 
--- Bound on derivatives of the bump.
+/-- `sup |∂^l 𝗀|`。 -/
 noncomputable def sg (l : List (Fin 3)) : ℝ := supAbs (pw l D.g)
 
 lemma sρ_nonneg (l : List (Fin 3)) : 0 ≤ D.sρ l := supAbs_nonneg (pw_cpt D.ρc l)
@@ -161,6 +170,7 @@ lemma n1_gt {τ : ℝ} (hτ : 0 < τ) : n1 (D.gt τ) = τ ^ 3 * n1 D.g := by
   refine integral_congr_ae (ae_of_all _ fun x => ?_)
   simp [gt]
 
+/-- 导数落在 `ρ` 上。 -/
 lemma S_bd0 (l : List (Fin 3)) {τ : ℝ} (hτ : 0 < τ) (x : E3) : |(pw l (D.S τ) : E3 → ℝ) x| ≤ D.sρ l * n1 D.g * τ ^ (1 - D.Δ) := by
   rw [S, map_smul, pw_cvl_left D.ρc]
   show |τ ^ (-D.Δ - 2) * (cvl (pw l D.ρ) (D.gt τ) : E3 → ℝ) x| ≤ _
@@ -173,6 +183,7 @@ lemma S_bd0 (l : List (Fin 3)) {τ : ℝ} (hτ : 0 < τ) (x : E3) : |(pw l (D.S 
     rw [← Real.rpow_natCast τ 3, ← Real.rpow_add hτ]; congr 1; push_cast; ring
   rw [h3]; ring
 
+/-- 导数落在 `𝗀` 上。 -/
 lemma S_bd1 (l : List (Fin 3)) {τ : ℝ} (hτ : 0 < τ) (x : E3) :
     |(pw l (D.S τ) : E3 → ℝ) x| ≤ n1 D.ρ * D.sg l * τ ^ (-D.Δ - 2 - l.length) := by
   rw [S, map_smul, pw_cvl_right D.ρc]
@@ -186,13 +197,15 @@ lemma S_bd1 (l : List (Fin 3)) {τ : ℝ} (hτ : 0 < τ) (x : E3) :
     rw [Real.rpow_sub hτ, Real.rpow_natCast, inv_pow]; rfl
   rw [h3, n1]; ring
 
--- Interval of lengths in one layer.
+/-! ### 胞腔 -/
+
+/-- 层的 `τ` 的范围。 -/
 def Tl (L : ℕ) (i : ℕ) : Set ℝ := if i = 0 then Ioc 0 (L : ℝ) else Ioc ((L : ℝ) ^ i) ((L : ℝ) ^ (i + 1))
 
--- Half-open spatial cube.
+/-- 半开的方体。 -/
 def Qh (L : ℕ) (c : Blk) : Set E3 := Set.pi univ fun k => Ico ((L : ℝ) ^ c.lev * (c.pos k - 1 / 2)) ((L : ℝ) ^ c.lev * (c.pos k + 1 / 2))
 
--- Space-time region of a cell.
+/-- 胞腔。 -/
 def cel (L : ℕ) (c : Blk) : Set (ℝ × E3) := Tl L c.lev ×ˢ Qh L c
 
 variable {L : ℕ}
@@ -226,17 +239,15 @@ lemma Qh_vol (hL : 0 < L) (c : Blk) : volume (Qh L c) = ENNReal.ofReal (((L : �
   rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← ENNReal.ofReal_pow (by positivity)]
 
 open Classical in
-
--- Shell functions on that cell.
+/-- 胞腔的函数族。 -/
 noncomputable def Sc (L : ℕ) (c : Blk) (p : ℝ × E3) : Sm := if p ∈ cel L c then shf p.2 (D.S p.1) else 0
 
--- Coefficient in the integrable majorant.
+/-- 控制函数中的常数。 -/
 noncomputable def mb (L : ℕ) (l : List (Fin 3)) (i : ℕ) (τ : ℝ) : ℝ :=
   if i = 0 then |D.sρ l * n1 D.g| * |τ| ^ (1 - D.Δ) else |n1 D.ρ * D.sg l| * ((L : ℝ) ^ i) ^ (-D.Δ - 2 - l.length)
 
 open Classical in
-
--- Dominating function for the kernels.
+/-- 控制函数。 -/
 noncomputable def gl (L : ℕ) (c : Blk) (l : List (Fin 3)) (p : ℝ × E3) : ℝ := if p ∈ cel L c then D.mb L l c.lev p.1 else 0
 
 lemma mb_nonneg (l : List (Fin 3)) (i : ℕ) (τ : ℝ) : 0 ≤ D.mb L l i τ := by unfold mb; split_ifs <;> positivity
@@ -274,7 +285,7 @@ lemma mb_meas (l : List (Fin 3)) (i : ℕ) : Measurable (D.mb L l i) := by
   · fun_prop
   · exact measurable_const
 
--- Squared integral of the majorant over a layer.
+/-- `∫_{T_i} mb²`。 -/
 noncomputable def Mi (L : ℕ) (l : List (Fin 3)) (i : ℕ) : ℝ := ∫ τ in Tl L i, D.mb L l i τ ^ 2
 
 lemma mb_int (hL : 0 < L) (l : List (Fin 3)) (i : ℕ) : IntegrableOn (fun τ => D.mb L l i τ ^ 2) (Tl L i) := by
@@ -314,10 +325,10 @@ lemma dm (hL : 0 < L) (c : Blk) : Dm (volume : Measure (ℝ × E3)) (D.Sc L c) (
     · rw [indicator_of_mem h, if_pos h]; exact D.S_mb hL l h.1 _
     · rw [indicator_of_notMem h, if_neg h, abs_zero]
 
--- Radius of the influence region.
+/-- 胞腔的场的支集（半宽）。 -/
 noncomputable def Rc (L : ℕ) (i : ℕ) : ℝ := (L : ℝ) ^ i / 2 + (L : ℝ) ^ (i + 1) / 4 + 1 / 16
 
--- Box containing the support of a cell field.
+/-- 支集所在的方体。 -/
 def Bc (L : ℕ) (c : Blk) : Set E3 := Set.pi univ fun k => Icc ((ctr L c k : ℝ) - Rc L c.lev) ((ctr L c k : ℝ) + Rc L c.lev)
 
 lemma Bc_cpt (c : Blk) : IsCompact (Bc L c) := isCompact_univ_pi fun _ => isCompact_Icc
@@ -345,14 +356,14 @@ lemma Sc_supp (hL : 0 < L) (c : Blk) (p : ℝ × E3) {x : E3} (hx : x ∉ Bc L c
     linarith
   · rw [indicator_of_notMem h]
 
--- Hilbert space of the white noise.
+/-- 白噪声的空间。 -/
 noncomputable abbrev HW := Lp ℝ 2 (volume : Measure (ℝ × E3))
 
--- Integral kernel for one cell.
+/-- **胞腔的核。** -/
 noncomputable def ker (hL : 0 < L) (c : Blk) : Kr HW :=
   (D.dm hL c).ker (R := Bc L c) (Bc_cpt c) fun p _ hx => D.Sc_supp hL c p hx
 
--- Constant controlling the cell variance.
+/-- `C_l`。 -/
 noncomputable def Ck (L : ℕ) (l : List (Fin 3)) : ℝ :=
   √(D.Mi L l 0) + |n1 D.ρ * D.sg l| * √L
 
@@ -370,6 +381,7 @@ lemma gl_norm (hL : 0 < L) (c : Blk) (l : List (Fin 3)) : ‖(D.gl_mem hL c l).t
   congr 1
   rw [setIntegral_const, smul_eq_mul, mul_one, Measure.real, Qh_vol hL, ENNReal.toReal_ofReal (by positivity)]
 
+/-- **(15.1)。** -/
 theorem cell_bd (hL : 1 < L) (c : Blk) (l : List (Fin 3)) (x : E3) :
     ‖((D.ker (by omega : 0 < L) c).Dw l).k x‖ ≤ D.Ck L l * ((L : ℝ) ^ c.lev) ^ (-(D.Δ + l.length)) := by
   have hL0 : 0 < L := by omega

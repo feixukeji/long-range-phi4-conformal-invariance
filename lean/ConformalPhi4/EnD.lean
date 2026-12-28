@@ -1,4 +1,6 @@
-/- Local energy estimates. See `Fdiff`. -/
+/-
+命题 15.10：竞争者与原来的场的自由能之差，逐点的界。
+-/
 import ConformalPhi4.EnReg
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -19,10 +21,10 @@ section
 
 variable {s : SD} {v : VB s} (b : Sm) {K : SD.Cut s} (H : EH v K)
 
--- Comparison rule for exposed cells.
+/-- 竞争者的揭示规则。 -/
 noncomputable abbrev St (b : Sm) (K : SD.Cut s) : Strat (s.alg b).C := (SD.cpt K b).strat
 
--- Interior and radius conditions for the comparison.
+/-- 区域的条件：中心是整点，区域在 `𝖰` 中。 -/
 structure Rgn (K : SD.Cut s) (z : Pos) (ρ : ℕ) : Prop where
   hz : ∀ k, K.z k = z k
   hρ : K.r₂ + 6 * (s.L : ℝ) ^ (s.J + 1) ≤ ρ
@@ -30,11 +32,11 @@ structure Rgn (K : SD.Cut s) (z : Pos) (ρ : ℕ) : Prop where
 
 variable {z : Pos} {ρ : ℕ} (R : Rgn K z ρ) {σ : (s.alg b).C → Yc}
 
--- Terminal blocks whose fields can change.
+/-- 场被改变的终块。 -/
 noncomputable def T1 (b : Sm) (K : SD.Cut s) (z : Pos) (ρ : ℕ) (σ : (s.alg b).C → Yc) : Finset Blk := (fin' (St b K) σ).filter (InR s.L z ρ)
 
 include R in
-
+/-- 区域之外的终块上场不变。 -/
 lemma far {Q : Blk} (hQ : Q ∈ fin' (St b K) σ) (h : Q ∉ T1 b K z ρ σ) {x : E3} (hx : x ∈ Cq s.L Q) :
     K.r₂ + 3 * (s.L : ℝ) ^ (s.J + 1) < ‖x - K.z‖ := by
   by_contra h1; push Not at h1
@@ -62,7 +64,7 @@ lemma Vv_nice (x : Blk) : (fld v.P s.L s.odd).Nice {x} (v.B.Vv v.V0 x) := by
   · exact v.B.nice_V x
 
 include R in
-
+/-- 势能之差只来自区域中的终块。 -/
 lemma V_sum : ∑ Q ∈ fin' (St b K) σ, v.B.Vv v.V0 Q ((SD.cpt K b).Phi' (St b K) σ) - ∑ Q ∈ fin' (St b K) σ, v.B.Vv v.V0 Q ((SD.cpt K b).Phi (St b K) σ) =
     ∑ Q ∈ T1 b K z ρ σ, (v.B.Vv v.V0 Q ((SD.cpt K b).Phi' (St b K) σ) - v.B.Vv v.V0 Q ((SD.cpt K b).Phi (St b K) σ)) := by
   rw [← Finset.sum_sub_distrib]
@@ -71,7 +73,7 @@ lemma V_sum : ∑ Q ∈ fin' (St b K) σ, v.B.Vv v.V0 Q ((SD.cpt K b).Phi' (St b
   rw [(Vv_nice (v := v) Q).loc _ _ fun x hx => by rw [Finset.mem_singleton.1 hx]; exact far_p b R hQ h, sub_self]
 
 include R H in
-
+/-- `j_Y` 之差。 -/
 lemma j_sum : ∑ Y ∈ (fin' (St b K) σ).powerset, v.B.jY (Ωf (St b K) σ) v.V0 s.J Y ((SD.cpt K b).Phi' (St b K) σ) -
     ∑ Y ∈ (fin' (St b K) σ).powerset, v.B.jY (Ωf (St b K) σ) v.V0 s.J Y ((SD.cpt K b).Phi (St b K) σ) ≤ 12 * v.β * (T1 b K z ρ σ).card := by
   obtain ⟨_, p2, p3, p4, p5⟩ := v.p155 b (St b K) σ
@@ -115,6 +117,8 @@ lemma j_sum : ∑ Y ∈ (fin' (St b K) σ).powerset, v.B.jY (Ωf (St b K) σ) v.
   rw [Finset.filter_filter] at h2
   linarith
 
+/-! ### 各块的能量 -/
+
 lemma en_ml_zero {Δ : ℝ} {L : ℕ} {a φ : Sm} {Q : Blk} (h : ∀ x ∈ Qh L Q, (a : E3 → ℝ) x = 0) : en Δ L (ml a φ) Q = 0 := by
   have h1 : ∫ x in Qh L Q, (ml a φ : E3 → ℝ) x ^ 4 = ∫ _x in Qh L Q, (0 : ℝ) := setIntegral_congr_fun (Qh_meas Q) fun x hx => by
     show ((a : E3 → ℝ) x * (φ : E3 → ℝ) x) ^ 4 = 0
@@ -128,6 +132,7 @@ lemma en_mono {Δ : ℝ} {L : ℕ} {φ ψ : Sm} {Q : Blk} (h : ∀ x ∈ Qh L Q,
   have := pow_le_pow_left₀ (abs_nonneg _) (h x hx) 4
   rwa [← abs_pow, ← abs_pow, abs_of_nonneg (by positivity), abs_of_nonneg (by positivity)] at this
 
+/-- 块的体积换成单位。 -/
 lemma en_add {Δ : ℝ} {L : ℕ} (hL : 0 < L) {φ ψ : Sm} {Q : Blk} {c : ℝ} (hc : 0 ≤ c)
     (h : ∀ x ∈ Qh L Q, |(φ : E3 → ℝ) x| ≤ |(ψ : E3 → ℝ) x| + c * ((L : ℝ) ^ Q.lev) ^ (-Δ)) : en Δ L φ Q ≤ 8 * en Δ L ψ Q + 8 * c ^ 4 := by
   have hL' : (0 : ℝ) < L := by exact_mod_cast hL
@@ -169,21 +174,23 @@ lemma en_sum0 {Δ : ℝ} {L : ℕ} (hL : 0 < L) {F : Finset Blk} (h : ∀ Q ∈ 
   refine Finset.sum_congr rfl fun Q hQ => ?_
   rw [en, h Q hQ, pow_zero, Real.one_rpow, one_mul]
 
--- Residual from irregular cells at level zero.
+/-! ### 逐点的能量不等式 -/
+
+/-- 不正则的胞腔在水平 0 处的余项。 -/
 noncomputable def U1 (b : Sm) (K : SD.Cut s) (σ : (s.alg b).C → Yc) : ℝ :=
   ∑ c ∈ Ef (St b K) σ, if (SD.cpt K b).Rg c.1 then K.w⁻¹ ^ 4 * ((s.L : ℝ) ^ (3 * c.1.lev))⁻¹ * s.D.om s.L (s.N + 2) c.1 (σ c).1 ^ 4 else 0
 
--- Large spare noise contribution.
+/-- 大的备用噪声。 -/
 noncomputable def U2 (b : Sm) (K : SD.Cut s) (z : Pos) (ρ : ℕ) (σ : (s.alg b).C → Yc) : ℝ :=
   ∑ c ∈ (Ef (St b K) σ).filter (fun c => InR s.L z (ρ + 2 * s.L ^ (s.J + 1)) c.1), if s.ϱ < s.D.om s.L (s.N + 2) c.1 (σ c).2 then s.D.om s.L (s.N + 2) c.1 (σ c).2 ^ 6 else 0
 
--- Residual coarse field at level zero.
+/-- 最粗的场在水平 0 处的余项。 -/
 noncomputable def U3 (b : Sm) (K : SD.Cut s) : ℝ := ∑ P ∈ s.Cs, if (SD.cpt K b).FQ P ≠ 0 then (((s.L : ℝ) ^ s.J) ^ 7)⁻¹ * s.bQ b P ^ 4 else 0
 
--- Coefficient in the fourth-power estimate.
+/-- (15.15)、(15.17) 前的常数。 -/
 noncomputable def c4 (s : SD) : ℝ := C4 (CZ (n1 s.D.ρ) (SD.Ce s.N) s.L s.N) s.L
 
--- Cost per block in the energy comparison.
+/-- 每块的常数。 -/
 noncomputable def c3 (v : VB s) : ℝ := 12 * v.β + 16 * v.A₀ * c1 s ^ 4 + 2 * v.A₀ + (v.A₀ ^ 2 / (2 * v.g₀) + v.A₀) + 2 * v.A₀ * (c4 s * s.ϱ ^ 4)
 
 variable (v) in
@@ -193,7 +200,7 @@ lemma c4_nonneg : 0 ≤ c4 s := by
   unfold c4 C4; have := s.L0; positivity
 
 include H in
-
+/-- 水平 `≥ 1` 的终块。 -/
 lemma lev1_diff {Q : Blk} (hQ : Q ∈ fin' (St b K) σ) (hk : 1 ≤ Q.lev) :
     v.B.Vv v.V0 Q ((SD.cpt K b).Phi' (St b K) σ) + v.g₀ / 2 * en s.D.Δ s.L ((SD.cpt K b).Phi (St b K) σ) Q ≤ v.B.Vv v.V0 Q ((SD.cpt K b).Phi (St b K) σ) +
       16 * v.A₀ * en s.D.Δ s.L (ml K.a ((SD.cpt K b).Phi (St b K) σ)) Q + (16 * v.A₀ * c1 s ^ 4 + 2 * v.A₀ + (v.A₀ ^ 2 / (2 * v.g₀) + v.A₀)) := by
@@ -210,7 +217,7 @@ lemma lev1_diff {Q : Blk} (hQ : Q ∈ fin' (St b K) σ) (hk : 1 ≤ Q.lev) :
   rw [e, e]; linarith
 
 include R in
-
+/-- 区域中的单位块上，势能是体的势能。 -/
 lemma lev0_V {Q : Blk} (hQ : Q ∈ T1 b K z ρ σ) (hk : Q.lev = 0) (φ : Sm) : v.B.Vv v.V0 Q φ = v.B.V Q φ := by
   rw [Bulk.Vv, if_pos hk, v.V00 Q hk fun k => ?_]
   have h1 := (Finset.mem_filter.1 hQ).2 k
@@ -221,7 +228,7 @@ lemma lev0_V {Q : Blk} (hQ : Q ∈ T1 b K z ρ σ) (hk : Q.lev = 0) (φ : Sm) : 
   linarith
 
 include R in
-
+/-- 水平 0 的块上竞争者的能量。 -/
 lemma lev0_en (F : Finset Blk) (hF : F = (T1 b K z ρ σ).filter fun Q => Q.lev = 0) : ∑ Q ∈ F, en s.D.Δ s.L ((SD.cpt K b).Phi' (St b K) σ) Q ≤
     64 * ∑ Q ∈ F, en s.D.Δ s.L (ml K.a ((SD.cpt K b).Phi (St b K) σ)) Q + c4 s * (s.ϱ ^ 4 * F.card + U1 b K σ + U2 b K z ρ σ + U3 b K) := by
   have hF0 : ∀ Q ∈ F, Q.lev = 0 := fun Q hQ => by rw [hF] at hQ; exact (Finset.mem_filter.1 hQ).2
@@ -270,14 +277,14 @@ lemma lev0_en (F : Finset Blk) (hF : F = (T1 b K z ρ σ).filter fun Q => Q.lev 
   have a5 := mul_le_mul_of_nonneg_left a1 (by positivity : 0 ≤ s.ϱ ^ 4)
   exact add_le_add (add_le_add (add_le_add a5 a2) a3) a4
 
--- Admissible realization of the cell variables.
+/-- 噪声在好的集合中。 -/
 def Dok (b : Sm) (σ : (s.alg b).C → Yc) : Prop := ∀ c, (σ c).1 ∈ (s.D.GG s.L c.1).Dom ∧ (σ c).2 ∈ (s.D.GG s.L c.1).Dom
 
--- Terminal blocks in the transition annulus.
+/-- 过渡区中的终块。 -/
 noncomputable def Tr (b : Sm) (K : SD.Cut s) (z : Pos) (ρ : ℕ) (σ : (s.alg b).C → Yc) : Finset Blk := (T1 b K z ρ σ).filter fun Q => ¬ ∀ x ∈ Qh s.L Q, (K.a : E3 → ℝ) x = 0
 
 include R H in
-
+/-- **竞争者的自由能，逐点的界。** -/
 theorem Fdiff (hσ : Dok b σ) : Fr (v.W0 b) (Ef (St b K) σ) ((St b K).om' σ) + v.g₀ / 2 * ∑ Q ∈ T1 b K z ρ σ, en s.D.Δ s.L ((SD.cpt K b).Phi (St b K) σ) Q ≤
     Fr (v.W0 b) (Ef (St b K) σ) σ + 128 * v.A₀ * ∑ Q ∈ Tr b K z ρ σ, en s.D.Δ s.L ((SD.cpt K b).Phi (St b K) σ) Q +
       c3 v * (T1 b K z ρ σ).card + 2 * v.A₀ * c4 s * (U1 b K σ + U2 b K z ρ σ + U3 b K) := by
@@ -297,19 +304,19 @@ theorem Fdiff (hσ : Dok b σ) : Fr (v.W0 b) (Ef (St b K) σ) ((St b K).om' σ) 
   have f3 := V_sum (v := v) b R (σ := σ)
   have f4 := j_sum b H R (σ := σ)
   rw [← hΦ, ← hΦ'] at f3 f4
-
+  -- 按水平分开
   set F := (T1 b K z ρ σ).filter fun Q => Q.lev = 0 with hF
   set G := (T1 b K z ρ σ).filter fun Q => ¬ Q.lev = 0 with hG
   have sp : ∀ f : Blk → ℝ, ∑ Q ∈ T1 b K z ρ σ, f Q = ∑ Q ∈ F, f Q + ∑ Q ∈ G, f Q := fun f => (Finset.sum_filter_add_sum_filter_not _ _ _).symm
   have hcard : ((T1 b K z ρ σ).card : ℝ) = F.card + G.card := by exact_mod_cast (Finset.card_filter_add_card_filter_not (s := T1 b K z ρ σ) fun Q : Blk => Q.lev = 0).symm
-
+  -- 过渡区
   have t1 : ∑ Q ∈ T1 b K z ρ σ, en s.D.Δ s.L (ml K.a Φ) Q ≤ ∑ Q ∈ Tr b K z ρ σ, en s.D.Δ s.L Φ Q := by
     rw [Tr, ← Finset.sum_filter_add_sum_filter_not (T1 b K z ρ σ) (fun Q => ∀ x ∈ Qh s.L Q, (K.a : E3 → ℝ) x = 0)]
     rw [Finset.sum_eq_zero fun Q hQ => en_ml_zero (Finset.mem_filter.1 hQ).2, zero_add]
     refine Finset.sum_le_sum fun Q _ => en_mono fun x _ => ?_
     show |(K.a : E3 → ℝ) x * (Φ : E3 → ℝ) x| ≤ _
     rw [abs_mul]; exact mul_le_of_le_one_left (abs_nonneg _) ((SD.ok K b).a_le x)
-
+  -- 水平 `≥ 1`
   set c₀ := v.A₀ ^ 2 / (2 * v.g₀) + v.A₀ with hc₀
   have hc₀0 : 0 ≤ c₀ := by have := v.g0; positivity
   have u1 : ∑ Q ∈ G, (v.B.Vv v.V0 Q Φ' - v.B.Vv v.V0 Q Φ) ≤ 16 * v.A₀ * ∑ Q ∈ G, en s.D.Δ s.L (ml K.a Φ) Q - v.g₀ / 2 * ∑ Q ∈ G, en s.D.Δ s.L Φ Q +
@@ -320,7 +327,7 @@ theorem Fdiff (hσ : Dok b σ) : Fr (v.W0 b) (Ef (St b K) σ) ((St b K).om' σ) 
       linarith
     refine (Finset.sum_le_sum h1).trans (le_of_eq ?_)
     rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.mul_sum, Finset.sum_const, nsmul_eq_mul]; ring
-
+  -- 水平 0
   have u2 : ∑ Q ∈ F, (v.B.Vv v.V0 Q Φ' - v.B.Vv v.V0 Q Φ) ≤ 2 * v.A₀ * ∑ Q ∈ F, en s.D.Δ s.L Φ' Q - v.g₀ / 2 * ∑ Q ∈ F, en s.D.Δ s.L Φ Q + (2 * v.A₀ + c₀) * F.card := by
     have h1 : ∀ Q ∈ F, v.B.Vv v.V0 Q Φ' - v.B.Vv v.V0 Q Φ ≤ 2 * v.A₀ * en s.D.Δ s.L Φ' Q - v.g₀ / 2 * en s.D.Δ s.L Φ Q + (2 * v.A₀ + c₀) := fun Q hQ => by
       obtain ⟨h2, h3⟩ := Finset.mem_filter.1 hQ

@@ -1,4 +1,13 @@
-/- The last active scale. See `deep`. -/
+/-
+§15.3：由“坏块”决定的最大水平族。
+
+`bad j a`：第 `j ≥ 1` 层的块 `a` 碰到 `A_j`。`Om j` 由下往上确定：`Ω_0` 是给定的有限箱子 `Bx`；`L^{j+1}`-块
+`a ∈ Ω_{j+1}`，当且仅当它不坏、`j + 1 ≤ J`，并且周围 `10 L` 个 `L^j`-块以内都在 `Ω_j` 中。
+
+* `levels`：它是水平族（(15.4)）。
+* `anti`：`bad` 越多，`Ω` 越小。
+* `near_bad`：**(15.5)**：不在 `Ω_j` 中的块与某个层 `j' ≤ j` 的坏块的距离 `≤ 11 L^j`。
+-/
 import ConformalPhi4.Tiling
 
 open Finset
@@ -14,12 +23,12 @@ open Tiling ConformalPhi4.Lattice
 open Classical in
 section
 
--- Lattice positions of block centers.
+/-- 位置。 -/
 abbrev Pos := Fin 3 → ℤ
 
 variable (L J : ℕ) (Bx : Finset Pos) (bad : ℕ → Pos → Prop)
 
--- Maximal family of allowed active regions.
+/-- 最大的水平族。 -/
 noncomputable def Om : ℕ → Finset Pos
   | 0 => Bx
   | j + 1 => ((Om j).image (par L)).filter fun a => j + 1 ≤ J ∧ ¬ bad (j + 1) a ∧
@@ -55,6 +64,7 @@ lemma anti (hL : 0 < L) {bad' : ℕ → Pos → Prop} (h : ∀ j a, bad j a → 
     obtain ⟨h1, h2, h3⟩ := (mem_Om_succ hL).1 ha
     exact (mem_Om_succ hL).2 ⟨h1, fun hb => h2 (h _ _ hb), fun b hb => anti hL h j (h3 b hb)⟩
 
+/-- **(15.5)**。距离以中心计，逐个坐标。 -/
 theorem near_bad (hL : 180 ≤ L) : ∀ (j : ℕ), j ≤ J → ∀ a : Pos, a ∉ Om L J Bx bad j →
     ∃ j' ≤ j, ∃ a' : Pos, (if j' = 0 then a' ∉ Bx else bad j' a') ∧
       ∀ i, |ctr L ⟨j, a⟩ i - ctr L ⟨j', a'⟩ i| ≤ 11 * (L : ℤ) ^ j
@@ -81,6 +91,7 @@ theorem near_bad (hL : 180 ≤ L) : ∀ (j : ℕ), j ≤ J → ∀ a : Pos, a �
       have h8 : 11 * (L : ℤ) ^ j ≤ (L : ℤ) ^ (j + 1) := by rw [pow_succ]; nlinarith
       linarith
 
+/-- 层 `j` 的块在 `Ω_j` 中，则它的祖先链以下都在：第 `j' ≤ j` 层、中心相距 `≤ 5 L^j` 的块都在 `Ω_{j'}` 中。 -/
 theorem deep (hodd : Odd L) (hL : 180 ≤ L) {j : ℕ} : ∀ (d : ℕ) {a : Pos}, a ∈ Om L J Bx bad (j + d + 1) → ∀ b : Pos,
     (∀ i, |ctr L ⟨j, b⟩ i - ctr L ⟨j + d + 1, a⟩ i| ≤ 9 * (L : ℤ) ^ (j + d + 1)) → b ∈ Om L J Bx bad j
   | 0, a, ha, b, hb => by
@@ -93,7 +104,7 @@ theorem deep (hodd : Odd L) (hL : 180 ≤ L) {j : ℕ} : ∀ (d : ℕ) {a : Pos}
     by_contra hc; push Not at hc
     nlinarith
   | d + 1, a, ha, b, hb => by
-
+    -- `b` 的第 `j + d + 1` 层祖先
     have hlv := levels (J := J) (Bx := Bx) (bad := bad) hodd hL
     obtain ⟨h1, h2⟩ := iter_up hlv ⟨j, b⟩ (d + 1)
     set y := (up (L := L))^[d + 1] ⟨j, b⟩ with hy

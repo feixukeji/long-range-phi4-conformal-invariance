@@ -1,4 +1,10 @@
-/- Geometry of the block lattice. See `card_ge_of_far`. -/
+/-
+`ℤ³` 上的块几何：引理 9.1(a) 与 (15.12) 用到的两条。
+
+  * `card_closure_le`：接触连通的 `X`，`|X| ≥ 9`，`L ≥ 180` 时 `9 |L⁻¹X̄^L| ≤ 8 |X|`；
+  * `card_ge_of_far`：连通集若含 `x` 与一个离 `x` 不小于 `r` 的点，则它在离 `x` 小于 `r` 处至少有 `r` 个点
+    （允许远处的点属于别的尺度，所以陈述成一般的“高度函数”形式）。
+-/
 import ConformalPhi4.Walk
 
 open Finset
@@ -11,7 +17,7 @@ namespace Lattice
 
 open Cluster
 
--- Contact of closed unit blocks including edges and vertices.
+/-- 两个单位块接触（含棱、顶点）。 -/
 def Touch (x y : Fin 3 → ℤ) : Prop := ∀ i, |x i - y i| ≤ 1
 
 lemma touch_refl (x : Fin 3 → ℤ) : Touch x x := fun i => by simp
@@ -19,7 +25,7 @@ lemma touch_refl (x : Fin 3 → ℤ) : Touch x x := fun i => by simp
 lemma touch_symm {x y : Fin 3 → ℤ} (h : Touch x y) : Touch y x := fun i => by
   rw [abs_sub_comm]; exact h i
 
--- Parent block in the next odd tiling.
+/-- `x` 所在的 `L`-块（`L` 为奇数时中心在 `Lℤ³`）。 -/
 def par (L : ℤ) (x : Fin 3 → ℤ) : Fin 3 → ℤ := fun i => (x i + L / 2) / L
 
 lemma par_near {L : ℤ} (hL : 0 < L) {a b : ℤ} (h : |a - b| ≤ L - 1) :
@@ -36,6 +42,7 @@ lemma par_near {L : ℤ} (hL : 0 < L) {a b : ℤ} (h : |a - b| ≤ L - 1) :
 lemma par_touch {L : ℤ} (hL : 1 < L) {x y : Fin 3 → ℤ} (h : Touch x y) :
     Touch (par L x) (par L y) := fun i => par_near (by linarith) ((h i).trans (by linarith))
 
+/-- 两两接触的块至多 8 个。 -/
 lemma card_le_eight {S : Finset (Fin 3 → ℤ)} (h : ∀ x ∈ S, ∀ y ∈ S, Touch x y) : S.card ≤ 8 := by
   rcases S.eq_empty_or_nonempty with rfl | hne
   · simp
@@ -80,6 +87,7 @@ lemma chain_near : ∀ l : List (Fin 3 → ℤ), l.IsChain Touch → ∀ x ∈ l
     · rw [abs_sub_comm]; linarith [hhead x hx' i]
     · linarith [ih' x hx' y hy' i]
 
+/-- **取 `L`-闭包时块数的减少。** -/
 theorem card_closure_le {L : ℕ} (hL : 180 ≤ L) {X : Finset (Fin 3 → ℤ)} (hX : Conn Touch X)
     (h9 : 9 ≤ X.card) : 9 * (X.image (par L)).card ≤ 8 * X.card := by
   have h := Walk.card_image_le (T := Touch) (fun _ _ => touch_symm) (par L) (m := L) (N := 8)
@@ -99,7 +107,8 @@ theorem card_closure_le {L : ℕ} (hL : 180 ≤ L) {X : Finset (Fin 3 → ℤ)} 
     linarith
 
 open Classical in
-
+/-- 接触连通的集合中，高度 `d`（接触的两点至多差 1）从 `0` 走到 `≥ r`，则每个中间高度都出现，
+所以高度 `< r` 的点至少有 `r` 个。 -/
 theorem card_ge_of_far {ι : Type*} {T : ι → ι → Prop} {X : Finset ι} (hX : Conn T X)
     (d : ι → ℕ) (hd : ∀ x ∈ X, ∀ y ∈ X, T x y → d y ≤ d x + 1) {x y : ι} (hx : x ∈ X)
     (hx0 : d x = 0) (hy : y ∈ X) {r : ℕ} (hyr : r ≤ d y) :

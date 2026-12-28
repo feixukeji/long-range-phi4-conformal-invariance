@@ -1,4 +1,9 @@
-/- Translation invariance in weak form. See `eq_of_weak_translation`. -/
+/-
+连续函数 `T` 在开集 `U` 上沿方向 `v` 的弱导数为零（只对乘积型试验函数检验），
+则 `T` 沿含于 `U` 的平行于 `v` 的线段不变。
+
+这是引理 6.3 的替代：先用反演把 `ξ_b` 的流拉直成平移，就不需要流盒坐标。
+-/
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Calculus.BumpFunction.Normed
@@ -21,10 +26,10 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F
 instance volume_isNegInvariant : (volume : Measure E).IsNegInvariant :=
   ⟨(LinearIsometryEquiv.neg ℝ (E := E)).measurePreserving.map_eq⟩
 
--- Product of functions of separate coordinates.
+/-- 乘积型函数 `x ↦ ∏ i, f i (x i)`。 -/
 def prodFun (f : ι → E → ℝ) (x : ι → E) : ℝ := ∏ i, f i (x i)
 
--- Smooth product test with separated compact supports.
+/-- 乘积型试验函数：每个因子光滑、紧支，且支集之积含于 `U`。 -/
 structure IsProdTest (U : Set (ι → E)) (f : ι → E → ℝ) : Prop where
   smooth : ∀ i, ContDiff ℝ ∞ (f i)
   compact : ∀ i, HasCompactSupport (f i)
@@ -52,11 +57,10 @@ lemma hasCompactSupport_prodFun {f : ι → E → ℝ} (hf : ∀ i, HasCompactSu
   (isCompact_univ_pi fun i => hf i).of_isClosed_subset (isClosed_tsupport _)
     (tsupport_prodFun_subset f)
 
--- Normalized smooth bump of the chosen radius.
+/-- 半径 `r` 的归一化乘积磨光核。 -/
 noncomputable def bump (r : ℝ) (hr : 0 < r) : ContDiffBump (0 : E) :=
   ⟨r / 2, r, by positivity, by linarith⟩
 
--- Mollifier centered at a specified point.
 noncomputable def moll (r : ℝ) (hr : 0 < r) : E → ℝ := (bump (E := E) r hr).normed volume
 
 lemma moll_smooth (r : ℝ) (hr : 0 < r) : ContDiff ℝ ∞ (moll (E := E) r hr) :=
@@ -75,9 +79,10 @@ lemma moll_integral (r : ℝ) (hr : 0 < r) : ∫ x : E, moll r hr x = 1 :=
 lemma moll_neg (r : ℝ) (hr : 0 < r) (x : E) : moll r hr (-x) = moll r hr x :=
   (bump r hr).normed_neg x
 
--- Product of the one-point mollifiers.
+/-- 乘积磨光核。 -/
 noncomputable def pmoll (r : ℝ) (hr : 0 < r) : (ι → E) → ℝ := prodFun fun _ => moll r hr
 
+/-- 磨光逼近：`T'` 在 `z` 连续，则 `pmoll (δ/(n+1)) ⋆ T'` 在 `z` 的值趋于 `T' z`。 -/
 lemma tendsto_pmoll_conv {T' : (ι → E) → F} (hm : AEStronglyMeasurable T' volume) {z : ι → E}
     (hc : ContinuousAt T' z) {δ : ℝ} (hδ : 0 < δ) :
     Tendsto (fun n : ℕ => (pmoll (δ / (n + 1)) (by positivity)
@@ -108,6 +113,7 @@ lemma tendsto_pmoll_conv {T' : (ι → E) → F} (hm : AEStronglyMeasurable T' v
   · exact Eventually.of_forall fun _ => hm
   · exact hc.tendsto.comp tendsto_snd
 
+/-- 平移后的乘积磨光核是支在 `cthickening δ seg` 中的乘积型试验函数。 -/
 lemma isProdTest_moll {U : Set (ι → E)} {z : ι → E} {r : ℝ} (hr : 0 < r)
     (hU : closedBall z r ⊆ U) : IsProdTest U fun i t => moll r hr (z i - t) := by
   refine ⟨fun i => (moll_smooth r hr).comp (contDiff_const.sub contDiff_id), fun i => ?_, ?_⟩
@@ -122,6 +128,7 @@ lemma isProdTest_moll {U : Set (ι → E)} {z : ι → E} {r : ℝ} (hr : 0 < r)
       rwa [mem_closedBall, dist_eq_norm, norm_sub_rev]
     exact this (ht i (mem_univ i))
 
+/-- 逐点取值可以由乘积型试验函数的积分逼近，且试验函数列与 `T` 无关。 -/
 lemma exists_approx {U : Set (ι → E)} (hU : IsOpen U) {x : ι → E} (hx : x ∈ U) :
     ∃ f : ℕ → ι → E → ℝ, (∀ n, IsProdTest U (f n)) ∧ ∀ T : (ι → E) → F, ContinuousOn T U →
       Tendsto (fun n => ∫ y, prodFun (f n) y • T y) atTop (𝓝 (T x)) := by
@@ -153,6 +160,7 @@ lemma exists_approx {U : Set (ι → E)} (hU : IsOpen U) {x : ι → E} (hx : x 
     have h2 : pmoll (δ / ((n : ℝ) + 1)) (by positivity) (x - t) = 0 := h1
     simp only [h1, h2, zero_smul]
 
+/-- 卷积的导数写成积分（在一般的有限维空间上陈述）。 -/
 lemma exists_hasFDerivAt_conv {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
     [FiniteDimensional ℝ G] [MeasurableSpace G] [BorelSpace G] (μ : Measure G)
     [μ.IsAddHaarMeasure] [μ.IsNegInvariant] {f : G → ℝ} (hfc : HasCompactSupport f)
@@ -170,7 +178,7 @@ theorem eq_of_weak_translation {T : (ι → E) → F} {U : Set (ι → E)} (hU :
     (hw : ∀ h : ι → E → ℝ, IsProdTest U h → ∫ y, (fderiv ℝ (prodFun h) y v) • T y = 0)
     (y : ι → E) (hseg : ∀ s ∈ Icc (0 : ℝ) 1, y + s • v ∈ U) : T (y + v) = T y := by
   classical
-
+  -- 线段是紧集，取它的一个闭邻域 `K ⊆ U`
   set seg : Set (ι → E) := (fun s : ℝ => y + s • v) '' Icc 0 1 with hsegdef
   have hsegc : IsCompact seg := isCompact_Icc.image (by fun_prop)
   have hsegU : seg ⊆ U := by rintro _ ⟨s, hs, rfl⟩; exact hseg s hs
@@ -181,14 +189,14 @@ theorem eq_of_weak_translation {T : (ι → E) → F} {U : Set (ι → E)} (hU :
   set T' : (ι → E) → F := K.indicator T with hT'
   have hTK : IntegrableOn T K volume := (hT.mono hKU).integrableOn_compact hKc
   have hT'int : Integrable T' volume := (integrable_indicator_iff hKc.measurableSet).2 hTK
-
+  -- 磨光
   let ρ : (r : ℝ) → 0 < r → (ι → E) → ℝ := fun r hr => pmoll r hr
   have hρs : ∀ r hr, ContDiff ℝ ∞ (ρ r hr) := fun r hr => contDiff_prodFun fun _ => moll_smooth r hr
   have hρc : ∀ r hr, HasCompactSupport (ρ r hr) := fun r hr =>
     hasCompactSupport_prodFun fun _ => (bump r hr).hasCompactSupport_normed
   let Φ : (r : ℝ) → 0 < r → (ι → E) → F := fun r hr =>
     (ρ r hr) ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] T'
-
+  -- 关键：沿线段导数为零
   have hder : ∀ r (hr : 0 < r), r ≤ δ → Φ r hr (y + v) = Φ r hr y := by
     intro r hr hrδ
     have hD : ∀ z, ∃ D : (ι → E) →L[ℝ] F, HasFDerivAt (Φ r hr) D z ∧
@@ -200,7 +208,7 @@ theorem eq_of_weak_translation {T : (ι → E) → F} {U : Set (ι → E)} (hU :
       intro s hs
       set z := y + s • v with hz
       have hzseg : z ∈ seg := ⟨s, hs, rfl⟩
-
+      -- 换元 `t ↦ z - t`
       let h : ι → E → ℝ := fun i t => moll r hr (z i - t)
       have hsupp : (Set.univ.pi fun i => tsupport (h i)) ⊆ K := by
         intro t ht
@@ -253,7 +261,7 @@ theorem eq_of_weak_translation {T : (ι → E) → F} {U : Set (ι → E)} (hU :
       (fun s hs => (hg s (Ico_subset_Icc_self hs)).derivWithin
         (uniqueDiffOn_Icc one_pos s (Ico_subset_Icc_self hs))) 1 (right_mem_Icc.2 zero_le_one)
     simpa using this
-
+  -- 令 `r → 0`
   have hlim : ∀ z ∈ seg, Tendsto (fun n : ℕ => Φ (δ / (n + 1)) (by positivity) z) atTop (𝓝 (T z)) := by
     intro z hz
     have hcont : ContinuousAt T' z := by

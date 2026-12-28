@@ -1,4 +1,6 @@
-/- Bounds for the block expansion. See `est`. -/
+/-
+`Step.Est` 的全部字段由附录 B 推出：`Bulk.est`。
+-/
 import ConformalPhi4.EstOf
 
 open Finset MeasureTheory ProbabilityTheory Filter Topology
@@ -23,6 +25,7 @@ variable {F : Fld 𝔽 L} {B : Bulk F}
   {Λ Fz Um : Finset Blk} {q : Blk → Blk} {κ₀ cP R : ℝ} {Vo : Blk → 𝔽 → ℝ}
   {i D : ℕ} {S : Finset (B.N i).C} {K : Finset Blk → 𝔽 → ℝ} {k : Finset Blk → ℝ}
 
+/-- 对象族的几何。 -/
 lemma geo𝒞 {𝒞 : Finset (Finset Blk ⊕ Blk)} (h𝒞 : 𝒞 ⊆ (polys Λ).disjSum Λ) (hrefl : ∀ x, Tch L x x)
     (hV : V₁ (Tch L) Um 𝒞) :
     𝒞.toLeft ⊆ polys Λ ∧ (𝒞.toLeft : Set (Finset Blk)).PairwiseDisjoint id ∧ 𝒞.toRight ⊆ Um ∧
@@ -38,6 +41,7 @@ lemma KS_PS (φ : 𝔽) (𝒴 : Finset (Finset Blk)) {𝒟 : Finset Blk} (h𝒟 
   congr 1
   exact prod_congr rfl fun x hx => by rw [PS, if_pos (h𝒟 hx)]
 
+/-- 计数：占据的块与未占据的块。 -/
 lemma card_occ (h : SD (B.N i) Λ Fz Um q S D) {O1 Q : Finset Blk} (hO : O1 ⊆ Um) (hQ : Q ⊆ Um)
     (hd : Disjoint O1 Q) (hq : ∀ x ∈ Q, ∃ y ∈ O1, q y = q x) : O1.card + Q.card ≤ D * O1.card := by
   rw [← card_union_of_disjoint hd]
@@ -72,7 +76,7 @@ theorem fluct_bd (hE : B.Est κ₀ cP R) (h : SD (B.N i) Λ Fz Um q S D) (hL : 0
     · obtain ⟨X, hX, hxX⟩ := mem_U.1 h1
       exact (mem_polys.1 (g1 hX)).1 hxX
     · exact h.um_sub (g3 h1)
-
+  -- 未占据的块都在 `Um` 中，且与某个占据的块同属一个新块
   have hQ1 : ∀ x ∈ Q, x ∈ Um ∧ ∃ y ∈ O ∩ Um, q y = q x := by
     intro x hx
     obtain ⟨h1, h2⟩ := mem_sdiff.1 hx
@@ -165,6 +169,7 @@ theorem fluct_bd (hE : B.Est κ₀ cP R) (h : SD (B.N i) Λ Fz Um q S D) (hL : 0
     _ = (∏ X ∈ 𝒴, k X) * cP ^ 𝒟.card * 2 ^ (O ∩ Um).card * 2 ^ Q.card * ∏ x ∈ Z, F.G x φ := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_right hconst (F.prod_G_nonneg _ _)
 
+/-- **一步的全部单项估计。** -/
 theorem est (hE : B.Est κ₀ cP R) (h : SD (B.N i) Λ Fz Um q S D) (hX : XD (L := L) Λ Um q)
     (hcP : 0 ≤ cP) (hR : 2 < R) (hK : ∀ X ∈ polys Λ, F.Bd X (K X) (k X)) (hk : ∀ X, 0 ≤ k X) :
     Step.Est F.Bd (Tch L) q Λ Fz Um (SmA L (Um.image q)) (𝔼 (B.N i)) (fun φ => vS Um B.Vt Vo φ)

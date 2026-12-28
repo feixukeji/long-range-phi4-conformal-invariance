@@ -1,4 +1,6 @@
-/- Uniform estimates for the family of cutoffs. See `fam_Un`. -/
+/-
+参数固定、区域变大的一族模型：同一个 `K` 适用于全部区域。
+-/
 import ConformalPhi4.FamC
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -19,8 +21,7 @@ section
 variable {s : SD} {v : VB s}
 
 variable (v) in
-
--- Constant in the initial polynomial estimate.
+/-- 粗界里的常数。 -/
 noncomputable def ccr (cu : ℝ) : ℝ := Real.log 2 + (cu + (v.A₀ ^ 2 / (2 * v.g₀) + v.A₀)) + 6 * v.β
 
 lemma ccr_nonneg (S : SM v) {cu : ℝ} (h1 : 0 ≤ cu) : 0 ≤ ccr v cu := by
@@ -47,6 +48,7 @@ lemma Cb_low {g : Gm s} (w : V0d v g) (S : SM v) {cu : ℝ} (hcu : w.cV ≤ cu) 
   have a4 : (((J : ℝ) + 1) * n) * w.cV ≤ (((J : ℝ) + 1) * n) * cu := mul_le_mul_of_nonneg_left hcu (by positivity)
   nlinarith
 
+/-- **一致的数值前提。** -/
 theorem fam_Un (h : HΔ s) (S : SM v) {η : ℝ} {mw : ℕ} (M : SMw v η mw) (hN : 2 ≤ s.N) (cM : ℝ) {cu : ℝ} (hcu : 0 ≤ cu) :
     ∃ K : ℝ, 2 ≤ K ∧ ∀ (g : Gm s) (w : V0d v g), GmB g w cM cu → Md.Un g.md w.vb η mw (re_HΔ h g) K ∧ Md.k4' w.vb mw (re_HΔ h g) ≤ K := by
   by_cases hex : ∃ (g : Gm s) (w : V0d v g), GmB g w cM cu

@@ -1,4 +1,6 @@
-/- Global energy bounds for the infrared limit. See `S_crude`. -/
+/-
+推论 15.13：迭代。最粗的场的二阶矩 `≤ 2^{-q} S₀ + 2 E₀`。
+-/
 import ConformalPhi4.GloN
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -22,8 +24,7 @@ section
 variable {m : Md} {v : VB m.s} {J : ℕ} {Ds : Finset Pos} {𝒲 : m.Om → ℝ≥0∞} (G : m.GW v 𝒲) {η : ℝ} {mw : ℕ} {r r' : ℤ} {S S₄ T₄ τ : ℝ}
 
 variable (v J Ds) in
-
--- Coefficient of the energy feedback term.
+/-- `V` 的系数。 -/
 noncomputable def PB (h : HΔ m.s) : ℝ := 3 * Mc' m.s h (m.s.N + 5) ^ 2 * (Bκ (v.low J Ds) (Cdec m.s h (m.s.N + 5) / Mc' m.s h (m.s.N + 5)) * (36 * I4 * ((m.s.L : ℝ) ^ 6 + 2 / v.g₀)))
 
 lemma PB_nonneg (h : HΔ m.s) : 0 ≤ PB v J Ds h := by
@@ -37,8 +38,7 @@ lemma VBd_lin (k : ℕ) : VBd v J Ds 𝒲 mw S S₄ T₄ k = VBd v J Ds 𝒲 mw 
   unfold VBd; ring
 
 variable (v J Ds mw) in
-
--- Small parameter for absorbing this coefficient.
+/-- 小系数的选取。 -/
 noncomputable def κs (h : HΔ m.s) : ℝ := (4 * (c0 m.s * PB v J Ds h * Kv (v.low J Ds) mw + 1))⁻¹
 
 lemma κs_pos (h : HΔ m.s) : 0 < κs v J Ds mw h := by
@@ -54,13 +54,11 @@ lemma κs_le (h : HΔ m.s) : c0 m.s * PB v J Ds h * Kv (v.low J Ds) mw * κs v J
   linarith
 
 variable (v J Ds 𝒲 mw T₄ τ) in
-
--- Error term in the spatial recursion.
+/-- 递推的余项。 -/
 noncomputable def E0 (h : HΔ m.s) (d : ℝ) (k : ℕ) : ℝ := τ / 4 + c0 m.s * PTd v J Ds 𝒲 h (m.s.N + 5) d (κs v J Ds mw h) (VBd v J Ds 𝒲 mw 0 0 T₄ k)
 
 variable (m J Ds) in
-
--- Tail bounds in a prescribed neighborhood.
+/-- 尾项。 -/
 structure Tls (𝒲 : m.Om → ℝ≥0∞) (w η : ℝ) (r : ℤ) (T₄ τ : ℝ) : Prop where
   T40 : 0 ≤ T₄
   τ0 : 0 ≤ τ
@@ -76,7 +74,7 @@ lemma Tls.mono {w : ℝ} (T : m.Tls J Ds 𝒲 w η r T₄ τ) (h : r' ≤ r) : m
     exact Finset.mem_filter.2 ⟨h1, h2, fun k => (h3 k).trans h⟩).trans T.hT4
 
 include G in
-
+/-- 由二阶矩与尾项得到归纳中的全部量。 -/
 lemma Tls.hy {w : ℝ} (T : m.Tls J Ds 𝒲 w η r T₄ τ) (hS0 : 0 ≤ S)
     (hS : ∀ P ∈ (m.lo J Ds).Cs, (∀ k, |ctr m.s.L P k| ≤ r) → ∫⁻ u, ENNReal.ofReal ((m.lo J Ds).bQ (m.bJ J u) P ^ 2) * 𝒲 u ∂m.P ≤ ENNReal.ofReal (S * ZZ 𝒲)) : m.Hy J Ds 𝒲 w η r S (S + τ) T₄ where
   S0 := hS0
@@ -121,7 +119,7 @@ lemma E0_nonneg (T : m.Tls J Ds 𝒲 (ww m J mw) η r T₄ τ) (hρ : 0 ≤ m.s.
   unfold E0 PTd; positivity
 
 include G in
-
+/-- **递推。** -/
 theorem S_iter (T : m.Tls J Ds 𝒲 (ww m J mw) η r T₄ τ) (hJ : J ≤ m.s.J) (Sm' : SM (v.low J Ds)) (M : SMw (v.low J Ds) η mw) (hr : 2 * (r + 1) ≤ m.s.ρ₀) (hρ : 0 ≤ m.s.ρ₀) (hR : (m.s.M : ℝ) + 1 ≤ m.Rg)
     (h : HΔ m.s) (hN : 2 ≤ m.s.N) (k : ℕ) {d : ℝ} (hd : Cdec m.s h (m.s.N + 5) * (m.s.L : ℝ) ^ J ≤ d) (hS0 : 0 ≤ S)
     (hS : ∀ P ∈ (m.lo J Ds).Cs, (∀ k, |ctr m.s.L P k| ≤ r) → ∫⁻ u, ENNReal.ofReal ((m.lo J Ds).bQ (m.bJ J u) P ^ 2) * 𝒲 u ∂m.P ≤ ENNReal.ofReal (S * ZZ 𝒲)) (q : ℕ) :
@@ -159,7 +157,7 @@ theorem S_iter (T : m.Tls J Ds 𝒲 (ww m J mw) η r T₄ τ) (hJ : J ≤ m.s.J)
     linarith
 
 include G in
-
+/-- 初始的粗界。 -/
 theorem S_crude (hJ : J ≤ m.s.J) (h : HΔ m.s) {P : Blk} (hP : ∀ i, |ctr m.s.L P i| ≤ r) (hr : (r : ℝ) + 2 * (m.s.L : ℝ) ^ J < m.Rg) :
     ∫⁻ u, ENNReal.ofReal ((m.lo J Ds).bQ (m.bJ J u) P ^ 2) * 𝒲 u ∂m.P ≤ ENNReal.ofReal (c0 m.s * (36 * Cdec m.s h (m.s.N + 5) * Real.log (2 / ZZ 𝒲)) * ZZ 𝒲) := by
   obtain ⟨hC1, hdec⟩ := Cdec_spec m.s h (m.s.N + 5)

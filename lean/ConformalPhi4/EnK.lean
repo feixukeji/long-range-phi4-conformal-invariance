@@ -1,4 +1,6 @@
-/- Local energy estimates. See `x_E`. -/
+/-
+命题 15.10：一步的递推 `(1 + Ca) V(ρ₀) ≤ (Ca + 1/4) V(ρ') + R(ρ')`。
+-/
 import ConformalPhi4.EnS
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -36,18 +38,15 @@ lemma ee_pmono {K : SD.Cut s} {p q : Blk → Prop} (h : ∀ Q, p Q → q Q) (σ 
   Finset.sum_le_sum_of_subset_of_nonneg (fun _ hc => Finset.mem_filter.2 ⟨(Finset.mem_filter.1 hc).1, h _ (Finset.mem_filter.1 hc).2⟩) fun _ _ _ => en_nonneg _ _
 
 variable (b W z) in
-
--- Expected number of exclusions.
+/-- `E x`。 -/
 noncomputable def xE (ρ : ℕ) : ℝ := ∫ σ, (xR (St b (K0 s)) σ z ρ : ℝ) ∂(νW b W)
 
 variable (b W z) in
-
--- Expected sum of conditional entropies.
+/-- `E Σ h`。 -/
 noncomputable def aE (ρ : ℕ) : ℝ := ∫ σ, hh b (K0 s) W (InR s.L z ρ) σ ∂(νW b W)
 
 variable (b W z) in
-
--- Expected sum of terminal energies.
+/-- `E Σ en`。 -/
 noncomputable def eE (ρ : ℕ) : ℝ := ∫ σ, ee b (K0 s) (InR s.L z ρ) σ ∂(νW b W)
 
 include hW in
@@ -109,6 +108,7 @@ lemma tt_E (hρ : ρ + s.L ^ (s.J + 1) ≤ ρ') : ∫ σ, tt b (K0 s) (InR s.L z
   show _ ≤ (s.L : ℝ) ^ 6 * _ + nJ s ρ'
   linarith
 
+/-- 坏块数的期望。 -/
 theorem x_E (hW : Wt W) (hle : ∀ σ, W σ ≤ v.W0 b σ) (S : SM v) (hout : ∀ k, 2 * (|z k| + ρ' + 1) ≤ s.ρ₀) (h1 : ρ₀ + 125 * s.L ^ (s.J + 1) ≤ ρ) (h2 : ρ + s.L ^ (s.J + 1) ≤ ρ') :
     xE b W z ρ₀ ≤ 5 * 247 ^ 3 * (18 * (s.L : ℝ) ^ 3 / (s.ϱ ^ 2 * lam s) * aE b W z ρ' + 9 * ((s.L : ℝ) ^ 3 / s.ϱ ^ 2) * (2 * qϱ s / lam s + p2 s) * ((s.L : ℝ) ^ 6 * xE b W z ρ' + nJ s ρ' * Z0 b W) +
       16 * (s.L : ℝ) ^ 6 / s.Am ^ 4 * eE b W z ρ' + ((s.L : ℝ) ^ 3)⁻¹ * xE b W z ρ' + (s.L : ℝ) ^ 3 * Bs (s := s) b z ρ' * Z0 b W) + Dt s * Z0 b W := by
@@ -131,7 +131,7 @@ theorem x_E (hW : Wt W) (hle : ∀ σ, W σ ≤ v.W0 b σ) (S : SM v) (hout : �
   have hc1' : 0 ≤ c1 := by positivity
   set c2 : ℝ := 16 * (s.L : ℝ) ^ 6 / s.Am ^ 4 with hc2
   have hc2' : 0 ≤ c2 := by positivity
-
+  -- 逐点的界取期望
   have e1 : xE b W z ρ₀ ≤ 5 * 247 ^ 3 * (c1 * (∫ σ, sE b (K0 s) (InR s.L z ρ) (m1f b) σ ∂(νW b W) + ∫ σ, sE b (K0 s) (InR s.L z ρ) (f2 b) σ ∂(νW b W)) +
       c2 * eE b W z ρ + ((s.L : ℝ) ^ 3)⁻¹ * xE b W z ρ + (s.L : ℝ) ^ 3 * Bs (s := s) b z ρ * Z0 b W) + Dt s * Z0 b W := by
     have j1 : Integrable (fun σ => c1 * (sE b (K0 s) (InR s.L z ρ) (m1f b) σ + sE b (K0 s) (InR s.L z ρ) (f2 b) σ)) (νW b W) := (i1.add i2).const_mul _

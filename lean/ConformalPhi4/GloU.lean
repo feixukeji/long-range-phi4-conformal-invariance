@@ -1,4 +1,6 @@
-/- Global energy bounds for the infrared limit. See `omn_bd`. -/
+/-
+更高阶的导数的噪声范数 `om n c` 的二阶矩（`n` 任意），由条件相对熵控制。
+-/
 import ConformalPhi4.GloT
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -19,6 +21,7 @@ section
 
 variable {s : SD} {b : Sm} {v : VB s} {W : ((s.alg b).C → Yc) → ℝ≥0∞}
 
+/-- 指数矩，`n` 阶。 -/
 lemma exp_intn (s : SD) (n : ℕ) (c : Blk) : Integrable (fun ξ => Real.exp (s.D.lam0 s.L n * s.D.om s.L n c ξ ^ 2)) (stdγ ℕ) ∧ ∫ ξ, Real.exp (s.D.lam0 s.L n * s.D.om s.L n c ξ ^ 2) ∂(stdγ ℕ) ≤ 2 * nw n := by
   have h1 := s.D.om_exp (L3 s) n c
   have hm : Measurable fun ξ => Real.exp (s.D.lam0 s.L n * s.D.om s.L n c ξ ^ 2) := (((s.D.om_meas _ c).pow_const 2).const_mul _).exp
@@ -34,6 +37,7 @@ lemma exp_intn (s : SD) (n : ℕ) (c : Blk) : Integrable (fun ξ => Real.exp (s.
 lemma nw_ge1 (n : ℕ) : 1 ≤ nw n := by
   unfold nw; exact_mod_cast Finset.card_pos.2 ⟨[], mem_wds.2 (Nat.zero_le _)⟩
 
+/-- **一个已揭示的胞腔的噪声的函数由条件相对熵控制。** -/
 theorem one_bd (hW : Wt W) (K : SD.Cut s) (p : Blk → Prop) (c₀ : (s.alg b).C) (hp : p c₀.1) (hr : ∀ σ, c₀ ∈ Ef (St b K) σ) {f : Xc → ℝ} (hf : Measurable f) (hf0 : ∀ ξ, 0 ≤ f ξ)
     (hfi : Integrable (fun y : Yc => f y.1) γY) {M : ℝ} (hM : 0 ≤ M) (he : Integrable (fun ξ => Real.exp (f ξ)) (stdγ ℕ)) (hm : Real.log (∫ ξ, Real.exp (f ξ) ∂(stdγ ℕ)) ≤ M) :
     ∫ σ, f (σ c₀).1 ∂(νW b W) ≤ ∫ σ, hh b K W p σ ∂(νW b W) + M * ∫ σ, nn b K p σ ∂(νW b W) := by
@@ -81,7 +85,7 @@ theorem one_bd (hW : Wt W) (K : SD.Cut s) (p : Blk → Prop) (c₀ : (s.alg b).C
   rw [h3] at h4
   exact h4
 
--- Exponential integrability constant for cell derivatives of order n.
+/-- `om n c` 的常数。 -/
 noncomputable def Cωn (s : SD) (n : ℕ) : ℝ := (s.D.lam0 s.L n)⁻¹ * (1 + Real.log (2 * nw n) * ((s.L : ℝ) ^ 6 + nJ s (r1 s)))
 
 lemma l2n_nonneg (n : ℕ) : 0 ≤ Real.log (2 * nw n) := Real.log_nonneg (by have := nw_ge1 n; linarith)
@@ -90,6 +94,7 @@ lemma Cωn_nonneg (n : ℕ) : 0 ≤ Cωn s n := by
   have := s.D.lam0_pos s.odd.pos n; have := l2n_nonneg n; have := nJ_nonneg (s := s) (r1 s); have := s.L0
   unfold Cωn; positivity
 
+/-- 固定最粗的场时 `(om n c)²` 的界。 -/
 lemma omn_fix (n : ℕ) (hW : Wt W) {c : Blk} (hD : cpos s c ∈ s.Ds) (c' : (s.alg b).C) (hc : c'.1 = c) :
     Integrable (fun σ => s.D.om s.L n c (σ c').1 ^ 2) (νW b W) ∧ ∫ σ, s.D.om s.L n c (σ c').1 ^ 2 ∂(νW b W) ≤ Cωn s n * (Vq v b W (cpos s c) (r1 s) + Z0 b W) := by
   have hν := νW_fin b hW
@@ -142,15 +147,14 @@ section
 variable {m : Md} {v : VB m.s} {J : ℕ} {Ds : Finset Pos} {𝒲 : m.Om → ℝ≥0∞} (G : m.GW v 𝒲) {η : ℝ} {mw : ℕ} {r r' : ℤ} {S S₄ T₄ τ : ℝ} {h : HΔ m.s} {d : ℝ} {k q : ℕ}
 
 variable (v mw) in
-
--- Moment constant for a cell norm of order n.
+/-- `om n c` 的常数。 -/
 noncomputable def k6' (h : HΔ m.s) (n : ℕ) : ℝ := (m.s.D.lam0 m.s.L n)⁻¹ * (1 + Real.log (2 * nw n) * ((m.s.L : ℝ) ^ 6 + (4 * (m.s.L : ℝ) + 1) ^ 3)) * (k4' v mw h + 1)
 
 lemma k6_nonneg (h : HΔ m.s) (n : ℕ) : 0 ≤ k6' v mw h n := by
   have := k4_nonneg (v := v) (mw := mw) h; have := m.s.D.lam0_pos m.s.odd.pos n; have := l2n_nonneg n; have := m.s.L0
   unfold k6'; positivity
 
--- Weighted square of the higher derivative norm.
+/-- 胞腔的噪声的平方乘权。 -/
 noncomputable def omG (𝒲 : m.Om → ℝ≥0∞) (n : ℕ) (c : m.C) (u : m.Om) : ℝ≥0∞ := ENNReal.ofReal (m.s.D.om m.s.L n c.1 (u.1 c).1 ^ 2) * 𝒲 u
 
 lemma om_msn (n : ℕ) (c : m.C) : Measurable fun u : m.Om => m.s.D.om m.s.L n c.1 (u.1 c).1 := (m.s.D.om_meas n c.1).comp ((measurable_pi_apply c).comp measurable_fst).fst
@@ -173,7 +177,7 @@ lemma omG_one (n : ℕ) (hJ : J ≤ m.s.J) (u : m.Om) (c : m.Cq J Ds) (hD : cpos
   exact congrArg (fun y : Yc => ENNReal.ofReal (m.s.D.om m.s.L n c.1 y.1 ^ 2) * 𝒲 (m.mrg J Ds σ u)) (mrg_up hJ c σ u).symm
 
 include G in
-
+/-- **`om n c` 的二阶矩**，`D` 为 `c` 的中心。 -/
 theorem omn_bd (n : ℕ) (T : m.Tls J Ds 𝒲 (ww m J mw) η r T₄ τ) (C : Cnd m v J Ds η mw h d r r' k q) (hRg : (r : ℝ) + 2 * (m.s.L : ℝ) ^ J < m.Rg)
     (c : m.C) (hc : c.1.lev ≤ J) (hD : (fun i => ctr m.s.L c.1 i) ∈ Ds) (hcr : ∀ i, |ctr m.s.L c.1 i| + (r1 (m.lo J Ds) + k * Dw (m.lo J Ds) mw : ℕ) ≤ r') :
     ∫⁻ u, omG 𝒲 n c u ∂m.P ≤ ENNReal.ofReal (k6' v mw h n * Φb v J Ds 𝒲 T₄ τ d k q * ZZ 𝒲) := by

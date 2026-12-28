@@ -1,4 +1,6 @@
-/- Estimates near a boundary. See `near_sq`. -/
+/-
+引理 15.12，近处：`∫ g φ` 的二阶矩由 `V` 控制（对固定的最粗的场）。
+-/
 import ConformalPhi4.NearD
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -19,7 +21,7 @@ section
 
 variable {s : SD} {v : VB s} {b : Sm} {g : Sm} {x₀ : E3} {d Cg : ℝ} {W : ((s.alg b).C → Yc) → ℝ≥0∞}
 
--- Full field from both groups of cells.
+/-- 总的场。 -/
 noncomputable def Tot (b : Sm) (σ : (s.alg b).C → Yc) : Sm := b + ∑ c, s.D.Ic s.L c.1 (σ c).1
 
 lemma Tot_split (hg : Cs g) (σ : (s.alg b).C → Yc) : ∫ x, (g : E3 → ℝ) x * (Tot b σ : E3 → ℝ) x = (∫ x, (g : E3 → ℝ) x * (Ph b (K0 s) σ : E3 → ℝ) x) + Yu b g σ := by
@@ -32,26 +34,26 @@ lemma Tot_split (hg : Cs g) (σ : (s.alg b).C → Yc) : ∫ x, (g : E3 → ℝ) 
   rw [← integral_add (gYi hg f1) (gYi hg f2)]
   exact integral_congr_ae (ae_of_all _ fun x => mul_add _ _ _)
 
--- Integrable bound on the weighted terminal energy.
+/-- `Eσ` 的可积的上界。 -/
 noncomputable def EA (b : Sm) (x₀ : E3) (d : ℝ) (σ : (s.alg b).C → Yc) : ℝ :=
   6 * ∑ a ∈ An s x₀ d, vp (tJ s) x₀ (ct s.L ⟨s.J, a⟩) * (tt b (K0 s) (InR s.L (zJ s a) (s.L ^ s.J)) σ + ee b (K0 s) (InR s.L (zJ s a) (s.L ^ s.J)) σ)
 
 lemma EA_nonneg (σ : (s.alg b).C → Yc) : 0 ≤ EA b x₀ d σ := (Eσ_nonneg σ).trans (Eσ_le σ)
 
--- Geometric hypotheses for the near contribution.
+/-- 区域的条件。 -/
 def Hout (s : SD) (x₀ : E3) (d : ℝ) (ρ : ℕ) : Prop := ∀ a ∈ An s x₀ d, ∀ k, 2 * (|zJ s a k| + ρ + 1) ≤ s.ρ₀
 
 lemma EA_i (hW : Wt W) (hle : ∀ σ, W σ ≤ v.W0 b σ) (S : SM v) (ho : Hout s x₀ d (s.L ^ s.J)) : Integrable (EA b x₀ d) (νW b W) :=
   (integrable_finsetSum _ fun a ha => ((tt_ν hW _).add (ee_i hW hle S (fun k => ho a ha k) (K0 s))).const_mul _).const_mul _
 
--- Radius of the initial inner box.
+/-- `ρ₁ = 2L^{J+1}`。 -/
 def r1 (s : SD) : ℕ := 2 * s.L ^ (s.J + 1)
 
 lemma r1_ge : s.L ^ s.J + s.L ^ (s.J + 1) ≤ r1 s := by
   have : s.L ^ s.J ≤ s.L ^ (s.J + 1) := Nat.pow_le_pow_right s.odd.pos (by omega)
   unfold r1; omega
 
--- Weighted sum of local energy bounds.
+/-- 附近的 `V` 的加权和。 -/
 noncomputable def Vn (v : VB s) (b : Sm) (W : ((s.alg b).C → Yc) → ℝ≥0∞) (x₀ : E3) (d : ℝ) : ℝ :=
   6 * ∑ a ∈ An s x₀ d, vp (tJ s) x₀ (ct s.L ⟨s.J, a⟩) * (((s.L : ℝ) ^ 6 + 2 / v.g₀) * Vq v b W (zJ s a) (r1 s) + nJ s (r1 s) * Z0 b W)
 
@@ -87,10 +89,9 @@ lemma EA_E (hW : Wt W) (hle : ∀ σ, W σ ≤ v.W0 b σ) (S : SM v) (ho : Hout 
   rw [h7]
   linarith
 
--- Constant for the near-field estimate.
+/-- 常数。 -/
 noncomputable def Bκ (v : VB s) (Cg : ℝ) : ℝ := 80 * Cg ^ 2 * (1 + I4) + 24 * I4 * (cU v * (40 * cSm s * Cg)) ^ 2
 
--- Coefficient of the energy in the near-field bound.
 noncomputable def Aκ (v : VB s) (Cg κ K : ℝ) : ℝ := 2 * Cg ^ 2 * (1 + I4) ^ 2 / κ + 144 * I4 ^ 2 * (cU v * (40 * cSm s * Cg)) ^ 2 / κ + 4 * K ^ 2
 
 lemma aQ_le (hC : 0 < Cg) (h1 : 40 * cSm s * Cg ≤ 1) (hΔ : 4 * s.D.Δ ≤ 3) {Q : Blk} (hQ : Q ∈ s.Cl) : aQ s (GT s x₀ d Cg) Q ≤ 1 := by
@@ -109,6 +110,7 @@ lemma aQ_le (hC : 0 < Cg) (h1 : 40 * cSm s * Cg ≤ 1) (hΔ : 4 * s.D.Δ ≤ 3) 
     _ = 40 * cSm s * Cg := by rw [← Real.rpow_add ht, show s.D.Δ - 3 + (3 - s.D.Δ) = 0 by ring, Real.rpow_zero, mul_one]
     _ ≤ 1 := h1
 
+/-- **近处的二阶矩**（引理 15.12，对固定的最粗的场）。 -/
 theorem near_sq (T : TF s g x₀ d Cg) (hreg : ∀ y : E3, ‖y - x₀‖ ≤ d → ∀ k, |y k| ≤ s.M) (hΔ : 4 * s.D.Δ ≤ 3) (hC : 40 * cSm s * Cg ≤ 1) (hW : Wt W) (hle : ∀ σ, W σ ≤ v.W0 b σ) (S : SM v)
     (hN : 2 ≤ s.N) (ho : Hout s x₀ d (r1 s)) {κ : ℝ} (hκ : 0 < κ) {K : ℝ} (hK : 0 ≤ K) :
     ∫⁻ σ, ENNReal.ofReal ((∫ x, (g : E3 → ℝ) x * (Tot b σ : E3 → ℝ) x) ^ 2) * W σ ∂(μC b) ≤
@@ -125,7 +127,7 @@ theorem near_sq (T : TF s g x₀ d Cg) (hreg : ∀ y : E3, ‖y - x₀‖ ≤ d 
   have hUm := Ut_meas (v := v) (b := b) G
   have hYm := Yu_meas (s := s) (b := b) (g := g)
   have hWm := hW.meas
-
+  -- 逐点
   have h1 : ∀ σ, 2 * (∫ x, (g : E3 → ℝ) x * (Ph b (K0 s) σ : E3 → ℝ) x) ^ 2 + 2 * (2 * Ut v b G σ ^ 2 + 2 * K ^ 2) ≤ Aκ v Cg κ K + κ * Bκ v Cg * EA b x₀ d σ := fun σ => by
     have a1 := rev_sq (σ := σ) (S := St b (K0 s)) T hreg hΔ hκ (Ph b (K0 s) σ)
     have a2 := Ut_sq (x₀ := x₀) (d := d) hΔ T.C0 hκ S σ

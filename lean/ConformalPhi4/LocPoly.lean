@@ -1,4 +1,7 @@
-/- Local terms in the polymer expansion. See `locC_eq`. -/
+/-
+块上的局部四次多项式泛函 `∫_x {a₄ φ⁴ + a₂ φ² + ∑ a_{2,ν} φ ∂_ν φ + a₀} dy`：势 `V`、`Ṽ` 与抽取函数 `F_Q`、`F_R`。
+给出复化后的下界（稳定性）与相对于四次项、调节子的上界。
+-/
 import ConformalPhi4.FieldSp
 
 open Finset MeasureTheory Filter Topology
@@ -10,6 +13,8 @@ namespace ConformalPhi4
 namespace Flow
 
 open Tiling JetN PolFun
+
+/-! ### 逐点的不等式 -/
 
 lemma quart_real {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
     4 * a ^ 3 * b + 6 * a ^ 2 * b ^ 2 + 4 * a * b ^ 3 + b ^ 4 ≤ a ^ 4 / 4 + 265761 * b ^ 4 := by
@@ -52,6 +57,7 @@ lemma sq_le_quart (r : ℝ) {η : ℝ} (hη : 0 < η) : r ^ 2 ≤ η * r ^ 4 + 1
   have h3 : 0 ≤ (2 * η * r ^ 2 - 1) ^ 2 / (4 * η) := by positivity
   linarith
 
+/-- 稳定性，逐点。 -/
 lemma stab_pt {g g₀ A a2 a0 b r : ℝ} {w : ℂ} (hg₀ : 0 < g₀) (hg : g₀ ≤ g) (hgA : g ≤ A)
     (h2 : |a2| ≤ A) (h0 : |a0| ≤ A) (hw : ‖w‖ ≤ b) :
     g₀ / 2 * r ^ 4 - (265761 * A * b ^ 4 + 4 * A ^ 2 / g₀ + 2 * A * b ^ 2 + A) ≤
@@ -89,6 +95,7 @@ lemma stab_pt {g g₀ A a2 a0 b r : ℝ} {w : ℂ} (hg₀ : 0 < g₀) (hg : g₀
   have e8 : g₀ * r ^ 4 ≤ g * r ^ 4 := mul_le_mul_of_nonneg_right hg e7
   nlinarith
 
+/-- 局部多项式的上界，逐点。 -/
 lemma upper_pt {a4 a2 a0 : ℝ} {a1 : Fin 3 → ℝ} {A4 A2 A1 A0 b P r η : ℝ} {w : ℂ} {u' : Fin 3 → ℂ}
     (h4 : |a4| ≤ A4) (h2 : |a2| ≤ A2) (h1 : ∀ ν, |a1 ν| ≤ A1) (h0 : |a0| ≤ A0) (hw : ‖w‖ ≤ b)
     (hu' : ∀ ν, ‖u' ν‖ ≤ P) (hη : 0 < η) :
@@ -128,7 +135,9 @@ lemma upper_pt {a4 a2 a0 : ℝ} {a1 : Fin 3 → ℝ} {A4 A2 A1 A0 b P r η : ℝ
     ((norm_add_le _ _).trans (add_le_add e6 e7)) e9)) e8).trans ?_)
   linarith
 
--- Polynomial in the field and gradient variables.
+/-! ### 块上的形状 -/
+
+/-- 被积多项式：`v 0, …, v 5` 是系数，`v 6` 是场，`v 7, v 8, v 9` 是导数。 -/
 def ΦL (v : Fin 10 → ℂ) : ℂ :=
   v 0 * v 6 ^ 4 + v 1 * v 6 ^ 2 + (v 2 * (v 6 * v 7) + v 3 * (v 6 * v 8) + v 4 * (v 6 * v 9)) + v 5
 
@@ -144,7 +153,7 @@ namespace FSp
 
 variable (E : FSp F)
 
--- Field value and derivatives at a point.
+/-- 点 `y` 处的场值与导数。 -/
 noncomputable def eL (x : Blk) (y : E3) (i : Fin 10) : 𝔽 →ₗ[ℝ] ℝ :=
   ![0, 0, 0, 0, 0, 0, E.evj x.lev y, E.dvj x.lev 0 y, E.dvj x.lev 1 y, E.dvj x.lev 2 y] i
 
@@ -163,7 +172,7 @@ lemma eL_le {x : Blk} {y : E3} (hy : y ∈ cb x) (i : Fin 10) (φ : 𝔽) : |E.e
     | exact E.evj_le hy φ
     | exact E.dvj_le hy _ φ
 
--- Polynomial data for a single block.
+/-- 块上的形状。 -/
 noncomputable def locS (x : Blk) : Shape F {x} where
   α := E3
   m := volume.restrict (cb x)
@@ -182,7 +191,7 @@ noncomputable def locS (x : Blk) : Shape F {x} where
     refine (ae_restrict_iff' (cb_meas x)).2 (Eventually.of_forall fun y hy i φ => ?_)
     rw [sum_singleton]; exact E.eL_le hy i φ
 
--- Extend coefficients by zero outside the block.
+/-- 系数补零。 -/
 def ext (a : Fin 6 → ℝ) : Fin 10 → ℝ := ![a 0, a 1, a 2, a 3, a 4, a 5, 0, 0, 0, 0]
 
 lemma ext_le {a : Fin 6 → ℝ} {B : ℝ} (hB : 0 ≤ B) (h : ∀ i, |a i| ≤ B) (i : Fin 10) : |ext a i| ≤ B := by
@@ -198,13 +207,13 @@ lemma ext_sub_le {a a' : Fin 6 → ℝ} {B : ℝ} (hB : 0 ≤ B) (h : ∀ i, |a 
     | exact h _
     | (show |(0 : ℝ) - 0| ≤ B; rw [sub_zero, abs_zero]; exact hB)
 
--- Local integral with position-dependent coefficients.
+/-- 块 `x` 上的局部泛函，系数 `a y = (a₄, a₂, a_{2,1}, a_{2,2}, a_{2,3}, a₀)`。 -/
 noncomputable def loc (x : Blk) (a : E3 → Fin 6 → ℝ) (φ : 𝔽) : ℝ :=
   ∫ y in cb x, (a y 0 * E.evj x.lev y φ ^ 4 + a y 1 * E.evj x.lev y φ ^ 2 +
     (a y 2 * (E.evj x.lev y φ * E.dvj x.lev 0 y φ) + a y 3 * (E.evj x.lev y φ * E.dvj x.lev 1 y φ) +
       a y 4 * (E.evj x.lev y φ * E.dvj x.lev 2 y φ)) + a y 5)
 
--- Bounded measurable coefficient family.
+/-- 可测、有界的系数。 -/
 structure Coef (x : Blk) (a : E3 → Fin 6 → ℝ) (B : ℝ) : Prop where
   meas : ∀ i, Measurable fun y => a y i
   bd : ∀ y ∈ cb x, ∀ i, |a y i| ≤ B
@@ -224,7 +233,7 @@ lemma Coef.adm (h : Coef x a B) (hB : 0 ≤ B) : (E.locS x).Adm (fun y => ext (a
 lemma Coef.mono {B' : ℝ} (h : Coef x a B) (hB : B ≤ B') : Coef x a B' :=
   ⟨h.meas, fun y hy i => (h.bd y hy i).trans hB⟩
 
--- Complex extension of the local functional.
+/-- 复化。 -/
 noncomputable def locC (E : FSp F) (x : Blk) (a : E3 → Fin 6 → ℝ) (φ f : 𝔽) (z : ℂ) : ℂ :=
   (E.locS x).Tc (fun y => ext (a y)) φ f z
 
@@ -239,6 +248,7 @@ lemma loc_eq (x : Blk) (a : E3 → Fin 6 → ℝ) (φ : 𝔽) :
   simp only [ext, eL, Matrix.cons_val, LinearMap.zero_apply, add_zero, zero_add]
   push_cast; ring
 
+/-- 复化后的被积函数。 -/
 lemma locC_eq (x : Blk) (a : E3 → Fin 6 → ℝ) (φ f : 𝔽) (z : ℂ) : E.locC x a φ f z =
     ∫ y in cb x, ((a y 0 : ℂ) * (((E.evj x.lev y φ : ℝ) : ℂ) + z * (E.evj x.lev y f : ℝ)) ^ 4 +
       a y 1 * (((E.evj x.lev y φ : ℝ) : ℂ) + z * (E.evj x.lev y f : ℝ)) ^ 2 +

@@ -1,5 +1,6 @@
-/- Uniform drift in the renormalization group. See `Normalized.gap`. -/
 import ConformalPhi4.BMSConcreteBK
+
+/-! 保留固定磨光核和振幅上界，将 C6 的误差常数取为与 ε 无关。 -/
 
 open MeasureTheory
 namespace ConformalPhi4.BMS
@@ -37,7 +38,6 @@ theorem scaled_UOk {G : Sm} {t hi K : ℝ} (ht : 0 ≤ t) (hb : t ≤ hi)
     rw [hd, hd, abs_mul, abs_of_nonneg (sq_nonneg _), mul_assoc (hi^2), mul_assoc (hi^2)]
     exact mul_le_mul ht' (H.bd4 a b z) (abs_nonneg _) (sq_nonneg _)
 
--- Integral bound for the smoothing kernel.
 def smoothingMass (r : Sm) := ∫ x, |Cov141.cv volume (r : E3 → ℝ) x|
 
 theorem smoothing_WOk (D : CD) :
@@ -55,12 +55,10 @@ theorem smoothing_WOk (D : CD) :
     rw [D.ρ1] at h
     exact h.trans (one_mul (1:ℝ))
 
--- Uniform upper bound on the nonautonomous error.
 def driftCap (L : ℕ) (K₀ Kr K W : ℝ) :=
   max (K₀ * (L : ℝ) ^ (3/2 : ℝ)) (max (Kr * Real.log L)
     (max ((K₀+Kr) * Real.log L) (288 * (((L:ℝ)^2)^2 + 1) * (K * W * (W*K + K)))))
 
--- Reference coefficient in the centered recursion.
 def refCoef (D : CD) (L : ℕ) :=
   Cov141.referenceA volume (2 * D.Δ) (Cov141.cv volume (D.g : E3 → ℝ)) L
 
@@ -68,7 +66,7 @@ namespace RG
 
 variable {s : RG}
 
--- Normalization bounds for the family of shells.
+/-- 确定各层的协方差。 -/
 structure Normalized (J : ℕ → s.Shell) (D : CD) : Prop where
   delta : D.Δ = s.d
   gamma : ∀ i, ((J i).D.Γ : E3 → ℝ) = noiseGamma D s.L i

@@ -1,4 +1,6 @@
-/- Comparison of restricted partition functions. See `multi`. -/
+/-
+揭示算法的条件配分函数 `Zm` 等于可变尺度的配分函数 `Zi`（逐层积分）。
+-/
 import ConformalPhi4.NoiseInst
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -17,15 +19,18 @@ open Reveal Tiling ConformalPhi4.Lattice
 open Classical in
 section
 
+/-! ### 一层 -/
+
 variable (D : CD) {L : ℕ}
 
 lemma updF {C : Type*} [DecidableEq C] (σ : C → Yc) (T : Finset C) (y : ∀ _ : T, Yc) (c : T) : Function.updateFinset σ T y c.1 = y c := by
   simp [Function.updateFinset]
 
+/-- 一层胞腔的部分积分等于对独立的白噪声的积分。 -/
 theorem layer {C : Type*} [Fintype C] [DecidableEq C] (e : C → Blk) {T : Finset C} {i : ℕ} (hT : ∀ c ∈ T, (e c).lev = i) (he : Set.InjOn e T) {F : Sm → ℝ≥0∞} (hF : Measurable F) (b : Sm)
     (σ : C → Yc) : (∫⋯∫⁻_T, (fun τ => F (∑ c ∈ T, D.Ic L (e c) (τ c).1 + b)) ∂fun _ => γY) σ =
       ∫⁻ u, F (∑ a ∈ T.image (fun c => (e c).pos), D.Ic L ⟨i, a⟩ (u a) + b) ∂(Measure.infinitePi fun _ : Pos => stdγ ℕ) := by
-
+  -- 共同的有限维空间
   set H : (T → Xc) → ℝ≥0∞ := fun x => F (∑ c : T, D.Ic L (e c.1) (x c) + b) with hH
   have hHm : Measurable H := hF.comp ((Finset.measurable_sum _ fun c _ => (D.Ic_meas _).comp (measurable_pi_apply c)).add_const _)
   have h1 : (∫⋯∫⁻_T, (fun τ => F (∑ c ∈ T, D.Ic L (e c) (τ c).1 + b)) ∂fun _ => γY) σ = ∫⁻ x, H x ∂(Measure.pi fun _ : T => stdγ ℕ) := by
@@ -59,7 +64,9 @@ theorem layer {C : Type*} [Fintype C] [DecidableEq C] (e : C → Blk) {T : Finse
       rw [this]
   rw [h1, h2]
 
--- Iterated integrals with an arbitrary initial integrand.
+/-! ### 逐层积分 -/
+
+/-- 从 `G` 出发逐层积分，第 `i` 层对胞腔 `S i` 的噪声积分。 -/
 noncomputable def Zg (L : ℕ) (S : ℕ → Finset Pos) (G : Sm → ℝ) : ℕ → Sm → ℝ
   | 0, φ => G φ
   | i + 1, φ => ∫ u, Zg L S G i (∑ a ∈ S i, D.Ic L ⟨i, a⟩ (u a) + φ) ∂(Measure.infinitePi fun _ : Pos => stdγ ℕ)
@@ -94,6 +101,7 @@ lemma Zg_int (hG : Measurable G) {M : ℝ} (hM : ∀ φ, |G φ| ≤ M) (i : ℕ)
   Integrable.of_bound ((Zg_meas D hG i).comp ((fs_meas' D i (S i)).add_const φ)).aestronglyMeasurable M (ae_of_all _ fun u => by
     rw [Real.norm_eq_abs]; exact Zg_abs D hG hM i _)
 
+/-- 线性。 -/
 lemma Zg_add {G' : Sm → ℝ} (hG : Measurable G) {M : ℝ} (hM : ∀ φ, |G φ| ≤ M) (hG' : Measurable G') {M' : ℝ} (hM' : ∀ φ, |G' φ| ≤ M') (a b : ℝ) :
     ∀ i φ, Zg D L S (fun φ => a * G φ + b * G' φ) i φ = a * Zg D L S G i φ + b * Zg D L S G' i φ
   | 0, _ => rfl
@@ -104,12 +112,13 @@ lemma Zg_add {G' : Sm → ℝ} (hG : Measurable G) {M : ℝ} (hM : ∀ φ, |G φ
 
 variable {C : Type*} [Fintype C] [DecidableEq C] (e : C → Blk) (V : Finset C)
 
--- Hidden cells below a given layer.
+/-- 层 `< i` 的未揭示胞腔。 -/
 noncomputable def low (i : ℕ) : Finset C := V.filter fun c => (e c).lev < i
 
--- Locations of hidden cells in a fixed layer.
+/-- 第 `i` 层的未揭示胞腔的位置。 -/
 noncomputable def Sl (i : ℕ) : Finset Pos := (V.filter fun c => (e c).lev = i).image fun c => (e c).pos
 
+/-- **逐层 Fubini。** -/
 theorem multi (he : Function.Injective e) (hG : Measurable G) (hG0 : ∀ φ, 0 ≤ G φ) {M : ℝ} (hM : ∀ φ, |G φ| ≤ M) (b : Sm) : ∀ (i : ℕ) (σ : C → Yc),
     (∫⋯∫⁻_low e V i, (fun τ => ENNReal.ofReal (G (b + ∑ c, D.Ic L (e c) (τ c).1))) ∂fun _ => γY) σ =
       ENNReal.ofReal (Zg D L (Sl e V) G i (b + ∑ c ∈ (low e V i)ᶜ, D.Ic L (e c) (σ c).1))

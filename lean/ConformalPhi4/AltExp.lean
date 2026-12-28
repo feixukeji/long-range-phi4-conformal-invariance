@@ -1,4 +1,7 @@
-/- Alternating sums. See `J_alt_exp`. -/
+/-
+抽取因子的界：`e^{s₀} ∏_a (e^{e_a · s} - 1)` 的射流，由复耦合下 `exp (s₀ + y · s)` 的界（附录 B 的 B11 的前提）
+与逐变量 Schwarz 引理得到，每个因子给出 `2 / R'`。
+-/
 import ConformalPhi4.Jet
 import ConformalPhi4.IterDiff
 
@@ -22,7 +25,7 @@ lemma sum_ind (𝒜 S : Finset α) (hS : S ⊆ 𝒜) (f : α → ℂ) :
   ext a; simp only [mem_filter]
   exact ⟨fun h => h.2, fun h => ⟨hS h, h⟩⟩
 
--- Linear combination in the Gaussian exponential.
+/-- 指数中的线性组合。 -/
 noncomputable def lin (K : Finset κ) (s0 : ℝ → ℂ) (s : κ → ℝ → ℂ) (y : κ → ℂ) (t : ℝ) : ℂ :=
   s0 t + ∑ k ∈ K, y k * s k t
 
@@ -52,7 +55,7 @@ lemma deriv2_lin (h0 : D2at s0 t) (h : ∀ k ∈ K, D2at (s k) t) (y : κ → �
   rw [h2.deriv_eq]
   exact (h0.2.hasDerivAt.fun_add (HasDerivAt.fun_sum h1)).deriv
 
--- Affine interpolation parameter.
+/-- 仿射的参数。 -/
 noncomputable def par (𝒜 : Finset α) (b : κ → ℂ) (e : α → κ → ℂ) (z : α → ℂ) (k : κ) : ℂ :=
   b k + ∑ a ∈ 𝒜, z a * e a k
 
@@ -67,13 +70,14 @@ lemma lin_par_diff (𝒜 : Finset α) (b : κ → ℂ) (e : α → κ → ℂ) (
   · subst h; simp only [Function.update_self]; exact differentiable_id
   · simp only [Function.update_of_ne h]; exact differentiable_const _
 
+/-- **抽取因子的射流。** -/
 theorem J_alt_exp (h0 : D2at s0 t) (h : ∀ k ∈ K, D2at (s k) t) (𝒜 : Finset α) (b : κ → ℂ)
     (e : α → κ → ℂ) {R R' B : ℝ} (hR' : 1 < R')
     (hbd : ∀ y : κ → ℂ, (∀ k ∈ K, ‖y k‖ ≤ R) → J (fun r => Complex.exp (lin K s0 s y r)) t ≤ B)
     (hy : ∀ z : α → ℂ, (∀ a, ‖z a‖ ≤ R') → ∀ k ∈ K, ‖par 𝒜 b e z k‖ ≤ R) :
     J (fun r => Complex.exp (lin K s0 s b r) *
         ∏ a ∈ 𝒜, (Complex.exp (∑ k ∈ K, e a k * s k r) - 1)) t ≤ 3 * B * (2 / R') ^ 𝒜.card := by
-
+  -- 代数恒等式
   have hexp : ∀ r, Complex.exp (lin K s0 s b r) *
       ∏ a ∈ 𝒜, (Complex.exp (∑ k ∈ K, e a k * s k r) - 1) =
       ∑ S ∈ 𝒜.powerset, (-1) ^ (𝒜 \ S).card *
@@ -118,7 +122,7 @@ theorem J_alt_exp (h0 : D2at s0 t) (h : ∀ k ∈ K, D2at (s k) t) (𝒜 : Finse
   have b0 := norm_alt_le hR' 𝒜 a0
   have b1 := norm_alt_le hR' 𝒜 a1
   have b2 := norm_alt_le hR' 𝒜 a2
-
+  -- 交错和的导数
   have hev : ∀ᶠ r in 𝓝 t, ∀ S ∈ 𝒜.powerset, DifferentiableAt ℝ (H (ind S)) r :=
     (Filter.eventually_all_finset _).2 fun S _ => (hHd _).1
   have c1 : (deriv fun r => ∑ S ∈ 𝒜.powerset, (-1) ^ (𝒜 \ S).card * H (ind S) r) =ᶠ[𝓝 t]

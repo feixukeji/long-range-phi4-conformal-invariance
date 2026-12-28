@@ -1,4 +1,10 @@
-/- Transport of a local insertion. See `step_contract`. -/
+/-
+**收缩的一步**（引理 9.7(a)、(10.2) 与引理 15.7 的“收缩”）。
+
+锚块要合并时，提出常数 `a = dc w` 之后，新的插入 `w' = wS w` 的加权和
+`≤ (θ + 余项) n`，`θ = θ_w + 2^33 K₀ λ + O(1/R) + O(β)`，其中 `λ = L^{-Δ}`，`K₀` 与 `L` 无关，
+其余各项在 `M₁` 大、`ε` 小时任意小。
+-/
 import ConformalPhi4.InsStep
 
 open Finset MeasureTheory ProbabilityTheory Filter Topology
@@ -38,6 +44,7 @@ lemma tX_zero (hw : w = 0 ∨ True) {X : Finset Blk} (hX : w X = 0) (Z : Finset 
   have h1 : KS (B.N i) (B.cells Om i) w φ X = 0 := by funext ω; rw [KS, hX]; rfl
   rw [tX, h1, 𝔼_zero, zero_mul, mul_zero]
 
+/-- 主项按好的与坏的聚合物分开。 -/
 lemma LL0_split (hw : ∀ X, ¬ Conn (Tch L) X → w X = 0) (Z : Finset Blk) (φ : 𝔽) :
     B.LL0 Om V0 x₀ i w Z φ =
       ∑ X ∈ (Sg L Om x₀ i).filter (fun X => X.image (up (L := L)) = Z), B.tX Om V0 i w X Z φ +
@@ -66,6 +73,7 @@ lemma LL0_split (hw : ∀ X, ¬ Conn (Tch L) X → w X = 0) (Z : Finset Blk) (φ
     simp only [mem_filter, Sb]
     tauto
 
+/-- **新的插入的分解**：余项、坏的主项、收缩的主项、归并的误差。 -/
 lemma wS_eq (h : Levels L Om) (hT : T ≠ 0) (hw : ∀ X, ¬ Conn (Tch L) X → w X = 0) {Z : Finset Blk}
     (hZ : Z ∈ polys (tl L Om (i + 1))) (φ : 𝔽) :
     B.wS Om V0 x₀ i T w Z φ =
@@ -110,12 +118,12 @@ lemma wS_eq (h : Levels L Om) (hT : T ≠ 0) (hw : ∀ X, ¬ Conn (Tch L) X → 
   rw [wS, if_pos hZ, h3, h1, h4, LL0_split hw, h2]
   ring
 
--- Contraction coefficient after subtracting the constant.
+/-- 收缩因子。 -/
 noncomputable def θc (L : ℕ) (R lam K₀ M₁ β : ℝ) : ℝ :=
   θw (2 ^ Dg L) M₁ + (2 ^ 33 * K₀ * lam + 2 ^ 16 * (2 ^ 8 * (7 * 4 ^ 8 * (2 / R)))) +
     2 ^ 16 * (8 ^ 8 * (32 * Dg L * β))
 
--- New majorant for the marked activity.
+/-- 新的数值界。 -/
 noncomputable def ωS (L : ℕ) (Om : ℕ → Finset (Fin 3 → ℤ)) (x₀ : Blk) (κ₀ cP R lam K₀ : ℝ) (i : ℕ)
     (T τ : ℝ) (ω : Finset Blk → ℝ) (Z : Finset Blk) : ℝ :=
   if Conn (Tch L) Z ∧ Z ⊆ tl L Om (i + 1) then
@@ -150,6 +158,7 @@ lemma wS_conn (h : Levels L Om) (hw : InsF F Om x₀ M₁ i w ω n) {Z : Finset 
     rw [h3]; simp
   · rfl
 
+/-- **范数的界。** -/
 theorem wS_bd (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hE' : B.EstT lam K₀) (hR : 2 < R)
     (h : Levels L Om) (hs : SmallI2 L κ₀ (2 ^ Dg L) cP (ρR R) M₁ M a β) (h0 : x₀ ∈ act Om 0)
     (hT : 0 < T) (hτ : 0 < τ) (hw : InsF F Om x₀ M₁ i w ω n) {Z : Finset Blk}
@@ -166,7 +175,7 @@ theorem wS_bd (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hE' : B.EstT lam K₀) (h
   rw [ωS, if_pos ⟨hc, hZt⟩]
   have hN := normSys F
   have hk0 := kI1_nonneg (L := L) (x₀ := x₀) (Om := Om) (i := i) hκ hcP hR hT hw.num.nonneg
-
+  -- 余项
   have b1 : F.Bd Z (fun φ => T⁻¹ * (B.LL Om V0 x₀ i (fun X φ => T * w X φ) Z φ -
       B.LL0 Om V0 x₀ i (fun X φ => T * w X φ) Z φ)) ((τ * T)⁻¹ *
         kI' L Om κ₀ (2 ^ Dg L) cP (ρR R) i (yv L Om x₀ i) (1 + τ) (fun X => T * ω X) Z) := by
@@ -183,7 +192,7 @@ theorem wS_bd (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hE' : B.EstT lam K₀) (h
       · rfl
       · rw [one_mul]
     rw [h3, kI', mul_inv]; ring
-
+  -- 坏的主项
   have b2 : F.Bd Z (fun φ => ∑ X ∈ (Sb L Om x₀ i).filter (fun X => X.image (cls L Om i) = Z),
       B.tX Om V0 i w X Z φ) (∑ X ∈ (Sb L Om x₀ i).filter (fun X => X.image (cls L Om i) = Z),
       2 ^ (Z ∩ act Om (i + 1)).card * ((2 ^ Dg L) ^ (X \ fz L Om i).card * ω X)) := by
@@ -192,7 +201,7 @@ theorem wS_bd (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hE' : B.EstT lam K₀) (h
     obtain ⟨h3, h4, _⟩ := mem_filter.1 h1
     have h5 := tX_bad (V0 := V0) h hE hcP h3 (hw.bd X h3 h4) (hw.num.nonneg X)
     rwa [h2] at h5
-
+  -- 好的主项
   have b3 : F.Bd Z (fun φ => ∑ X ∈ (Sg L Om x₀ i).filter (fun X => X.image (up (L := L)) = Z),
       (B.aX Om i w X * B.errZ Z φ + B.GX Om i w X φ))
       (∑ X ∈ (Sg L Om x₀ i).filter (fun X => X.image (up (L := L)) = Z),
@@ -214,7 +223,7 @@ theorem wS_bd (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hE' : B.EstT lam K₀) (h
     calc _ ≤ 2 ^ 16 * ω X * (2 ^ 8 * (7 * 4 ^ 8 * (2 / R))) + 2 ^ 33 * K₀ * lam * ω X :=
           add_le_add (mul_le_mul_of_nonneg_right h12 (by positivity)) le_rfl
       _ = _ := by ring
-
+  -- 归并的误差
   have b4 : F.Bd Z (fun φ => ∑ X ∈ Sg L Om x₀ i, B.aX Om i w X *
       B.corrF Om V0 (i + 1) (X.image (up (L := L))) Z φ) (∑ X ∈ Sg L Om x₀ i, 2 ^ 16 * ω X *
         cn L Om (i + 1) (ks L Om κ₀ (2 ^ Dg L) cP (ρR R) (i + 1)) (X.image (up (L := L))) Z) := by
@@ -232,6 +241,9 @@ theorem wS_bd (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hE' : B.EstT lam K₀) (h
   rw [h2]
   exact h1
 
+/-! ### 加权和 -/
+
+/-- 按像分组的和。 -/
 lemma sum_fib_le {α : Type*} [DecidableEq α] (P : Finset (Finset Blk)) (S : Finset α)
     (e : α → Finset Blk) (g : α → ℝ) (hg : ∀ a ∈ S, 0 ≤ g a) :
     ∑ Z ∈ P, ∑ X ∈ S.filter (fun X => e X = Z), g X ≤ ∑ X ∈ S, g X := by
@@ -245,6 +257,7 @@ lemma sum_fib_le {α : Type*} [DecidableEq α] (P : Finset (Finset Blk)) (S : Fi
   rw [h1]
   exact sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun X hX _ => hg X hX
 
+/-- 每个新块的因子 `2` 被 `e⁴` 吸收。 -/
 lemma two_absorb (hM : 1 ≤ M₁) (Z : Finset Blk) :
     gw (γl Om M₁ (i + 1)) Z * 2 ^ (Z ∩ act Om (i + 1)).card ≤
       gw (γe (fz L Om i) (γl Om M₁ (i + 1)) 4) Z := by
@@ -259,6 +272,7 @@ lemma two_absorb (hM : 1 ≤ M₁) (Z : Finset Blk) :
     _ ≤ Real.exp 4 ^ (Z \ fz L Om i).card := pow_le_pow_left₀ (by norm_num) h2 _
     _ = _ := by rw [← Real.exp_nat_mul]; congr 1; ring
 
+/-- **收缩的一步。** -/
 theorem step_contract (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hE' : B.EstT lam K₀) (hR : 2 < R)
     (h : Levels L Om) (hs : SmallI2 L κ₀ (2 ^ Dg L) cP (ρR R) M₁ M a β) (hβ : 0 ≤ β)
     (h0 : x₀ ∈ act Om 0) (hT : 0 < T) (hτ : 0 < τ) (hw : InsF F Om x₀ M₁ i w ω n)
@@ -299,7 +313,7 @@ theorem step_contract (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hE' : B.EstT lam 
   have hks := ks_nonneg (L := L) (Om := Om) hκ hC0 hcP hρ (i + 1)
   set e₁ := 2 ^ 33 * K₀ * lam + 2 ^ 16 * (2 ^ 8 * (7 * 4 ^ 8 * (2 / R))) with he₁
   have he₁0 : 0 ≤ e₁ := by positivity
-
+  -- 好的聚合物
   have hSg : ∀ X ∈ Sg L Om x₀ i, X ∈ (tl L Om i).powerset.filter (fun X => y ∈ X) ∧
       X ⊆ mg L Om i ∧ X.card ≤ 8 := fun X hX => by
     obtain ⟨h3, h4, h5, h6, _⟩ := mem_filter.1 hX
@@ -342,7 +356,7 @@ theorem step_contract (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hE' : B.EstT lam 
       obtain ⟨h4, _⟩ := mem_filter.1 h2
       obtain ⟨h5, h6⟩ := self_of_not_act h i hxa (mem_polys.1 h4).1 (h3 ▸ hx)
       rw [hω.lev0 X x h5 hx0 h6]; ring
-  ·
+  · -- 加权和
     set P := (tl L Om (i + 1)).powerset.filter fun Z => yv L Om x₀ (i + 1) ∈ Z with hP
     have hgZ : ∀ Z, 0 ≤ gw (γl Om M₁ (i + 1)) Z := fun Z => gw_nonneg (hg1 _) Z
     have s1 : ∑ Z ∈ P, gw (γl Om M₁ (i + 1)) Z * ((τ * T)⁻¹ *
@@ -451,7 +465,7 @@ theorem step_contract (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hE' : B.EstT lam 
     rw [sum_add_distrib, sum_add_distrib, sum_add_distrib, h2]
     exact (add_le_add (add_le_add (add_le_add s1 s2) s3) s4).trans (le_of_eq (by ring))
   · funext φ; rw [wS, if_neg hZ]; rfl
-  ·
+  · -- 常数
     rw [dc]
     refine (abs_sum_le_sum_abs _ _).trans ?_
     have h1 : ∑ X ∈ Sg L Om x₀ i, |B.aX Om i w X| ≤

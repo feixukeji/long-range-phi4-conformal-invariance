@@ -1,4 +1,6 @@
-/- Global energy bounds for the infrared limit. See `ex_near`. -/
+/-
+引理 15.12：`∂^α B(x₀)` 分解为与场正交的部分、近处与远处的检验函数。
+-/
 import ConformalPhi4.GloG
 import ConformalPhi4.Cutoff
 
@@ -20,7 +22,7 @@ namespace CD
 variable (D : CD) (hrad : Rad (D.g : E3 → ℝ)) (hΔ : 4 * D.Δ ≤ 3)
 
 include hrad hΔ in
-
+/-- 核的各阶导数的一致的界。 -/
 lemma NT_all (n : ℕ) : ∃ C : ℝ, 0 < C ∧ ∀ l : List (Fin 3), l.length ≤ n → ∀ T : ℝ, 0 < T → ∀ x : E3,
     |(pw l (D.NT T) : E3 → ℝ) x| ≤ C * T⁻¹ ^ (3 + l.length) * (1 + T⁻¹ * ‖x‖) ^ (-(9 / 2 : ℝ)) := by
   choose c hc h using fun l => D.NT_bd hrad l
@@ -33,7 +35,7 @@ lemma NT_all (n : ℕ) : ∃ C : ℝ, 0 < C ∧ ∀ l : List (Fin 3), l.length �
   have h3 : 0 ≤ T⁻¹ ^ (3 + l.length) := by positivity
   exact mul_le_mul (mul_le_mul_of_nonneg_right h1 h3) h2 (by positivity) (mul_nonneg (h0.trans h1) h3)
 
--- Translated derivative of the coarse projection kernel.
+/-- `z ↦ ∂^α 𝒩_T(x₀ - z)`。 -/
 noncomputable def fT (α : List (Fin 3)) (T : ℝ) (x₀ : E3) : Sm := shf x₀ (scl 1 (-1) (pw α (D.NT T)))
 
 lemma fT_apply (α : List (Fin 3)) (T : ℝ) (x₀ z : E3) : (D.fT α T x₀ : E3 → ℝ) z = (pw α (D.NT T) : E3 → ℝ) (x₀ - z) := by
@@ -45,16 +47,17 @@ lemma pw_fT (l α : List (Fin 3)) (T : ℝ) (x₀ z : E3) : |(pw l (D.fT α T x�
   show |1 * (-1) ^ l.length * (pw (l ++ α) (D.NT T) : E3 → ℝ) ((-1 : ℝ) • (z - x₀))| = _
   rw [abs_mul, one_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul, neg_one_smul, neg_sub]
 
--- Normalization for a derivative in scale units.
+/-- `λ = t^{Δ+|α|}`，`T = L t`。 -/
 noncomputable def lm (t : ℝ) (α : List (Fin 3)) : ℝ := t ^ (D.Δ + α.length)
 
 lemma lm_pos {t : ℝ} (ht : 0 < t) (α : List (Fin 3)) : 0 < D.lm t α := Real.rpow_pos_of_pos ht _
 
--- Spatial decay weight centered at the evaluation point.
+/-- `q(z) = (1 + |z - x₀|/T)^{-9/2}`。 -/
 noncomputable def qT (T : ℝ) (x₀ z : E3) : ℝ := (1 + T⁻¹ * ‖z - x₀‖) ^ (-(9 / 2 : ℝ))
 
 lemma qT_pos {T : ℝ} (hT : 0 < T) (x₀ z : E3) : 0 < qT T x₀ z := Real.rpow_pos_of_pos (by positivity) _
 
+/-- 归一化的核的界。 -/
 lemma lm_T {t : ℝ} (ht : 0 < t) {L : ℝ} (hL : 1 ≤ L) (α : List (Fin 3)) : D.lm t α * (L * t)⁻¹ ^ (3 + α.length) ≤ t ^ (D.Δ - 3) := by
   have h1 : (L * t)⁻¹ ^ (3 + α.length) ≤ t⁻¹ ^ (3 + α.length) := by
     refine pow_le_pow_left₀ (by positivity) ?_ _
@@ -64,6 +67,7 @@ lemma lm_T {t : ℝ} (ht : 0 < t) {L : ℝ} (hL : 1 ≤ L) (α : List (Fin 3)) :
     rw [inv_pow, Real.rpow_neg ht.le, ← Real.rpow_natCast]; push_cast; rfl
   rw [h2, lm, ← Real.rpow_add ht]; congr 1; ring
 
+/-- 与权 `ϖ` 比较。 -/
 lemma qT_vp {t : ℝ} (ht : 0 < t) {L : ℝ} (hL : 1 ≤ L) (x₀ y : E3) : qT (L * t) x₀ y ≤ L ^ 4 * vp t x₀ y := by
   set r := ‖y - x₀‖ with hr
   have hr0 : 0 ≤ r := norm_nonneg _
@@ -83,7 +87,7 @@ lemma qT_vp {t : ℝ} (ht : 0 < t) {L : ℝ} (hL : 1 ≤ L) (x₀ y : E3) : qT (
   linarith
 
 include hrad hΔ in
-
+/-- **近处与远处的分解。** 常数只依赖 `D, L, N, n`。 -/
 theorem ex_near {L : ℝ} (hL : 1 ≤ L) (N n : ℕ) : ∃ C : ℝ, 1 ≤ C ∧ ∀ α : List (Fin 3), α.length ≤ n → ∀ t : ℝ, 0 < t → ∀ (x₀ : E3) (d : ℝ), C * t ≤ d → ∃ g h : Sm, Cs g ∧
     (∀ y : E3, D.lm t α * (D.fT α (L * t) x₀ : E3 → ℝ) y = (g : E3 → ℝ) y + (h : E3 → ℝ) y) ∧ (∀ y : E3, d < ‖y - x₀‖ → (g : E3 → ℝ) y = 0) ∧
     (∀ l : List (Fin 3), l.length ≤ N → ∀ y : E3, |(pw l g : E3 → ℝ) y| ≤ C * t ^ (D.Δ - 3) * t⁻¹ ^ l.length * vp t x₀ y) ∧
@@ -133,7 +137,7 @@ theorem ex_near {L : ℝ} (hL : 1 ≤ L) (N n : ℕ) : ∃ C : ℝ, 1 ≤ C ∧ 
   · show _ = lam * ((b : E3 → ℝ) y * (f : E3 → ℝ) y) + (lam * (f : E3 → ℝ) y - lam * ((b : E3 → ℝ) y * (f : E3 → ℝ) y)); ring
   · show lam * ((b : E3 → ℝ) y * (f : E3 → ℝ) y) = 0
     rw [hb0 y hy]; ring
-  ·
+  · -- 导数
     have hq := qT_pos hT x₀ y
     have hdt : C₂ / (d - d / 2) ≤ t⁻¹ := by
       rw [show d - d / 2 = d / 2 by ring, div_le_iff₀ (by positivity), ← div_eq_inv_mul, le_div_iff₀ ht]

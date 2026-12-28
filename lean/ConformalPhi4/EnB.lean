@@ -1,4 +1,6 @@
-/- Local energy estimates. See `fg_le`. -/
+/-
+命题 15.10：各个量只依赖揭示的次序，不依赖截断函数。大涨落的界。
+-/
 import ConformalPhi4.EnE1
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -54,7 +56,9 @@ lemma hh_K {W : ((s.alg b).C → Yc) → ℝ≥0∞} (hW : Wt W) (p : Blk → Pr
   rw [hh_eq b K hW, hh_eq b K' hW, Ef_K (K' := K')]
   exact Finset.sum_congr rfl fun c _ => by rw [pre_K (K' := K')]
 
--- Original noise above the threshold.
+/-! ### 大的涨落 -/
+
+/-- 大的原来的噪声。 -/
 noncomputable def m1f (b : Sm) (c : (s.alg b).C) (y : Yc) : ℝ := if s.ϱ < s.D.om s.L (s.N + 2) c.1 y.1 then s.D.om s.L (s.N + 2) c.1 y.1 ^ 2 else 0
 
 lemma m1f_nonneg (c : (s.alg b).C) (y : Yc) : 0 ≤ m1f b c y := by unfold m1f; split_ifs <;> positivity
@@ -64,16 +68,17 @@ lemma m1f_int (c : (s.alg b).C) : Integrable (m1f b c) γY :=
     (ae_of_all _ fun y => by
       rw [Real.norm_eq_abs, abs_of_nonneg (m1f_nonneg c y)]; unfold m1f; split_ifs <;> [exact le_rfl; positivity])
 
--- Gaussian exponential parameter.
+/-- 指数。 -/
 noncomputable def lam (s : SD) : ℝ := s.D.lam0 s.L (s.N + 2)
 
 lemma lam_pos : 0 < lam s := s.D.lam0_pos s.odd.pos _
 
--- Probability estimate for a large cell.
+/-- 大涨落的概率的界。 -/
 noncomputable def qϱ (s : SD) : ℝ := 2 * nw (s.N + 2) * Real.exp (-(lam s / 2 * s.ϱ ^ 2))
 
 lemma qϱ_pos : 0 < qϱ s := by have := nw_pos (s.N + 2); unfold qϱ; positivity
 
+/-- 不正则的程度 `≥ 1` 时有大的涨落。 -/
 lemma p_big (c : Blk) (y : Yc) (h : 1 ≤ s.p c y) : (s.ϱ < s.D.om s.L (s.N + 2) c y.1 ∨ s.ϱ < s.D.om s.L (s.N + 2) c y.2) ∧
     (s.L : ℝ) ^ (3 * s.p c y) ≤ (s.L : ℝ) ^ 3 / s.ϱ ^ 2 * ((if s.ϱ < s.D.om s.L (s.N + 2) c y.1 then s.D.om s.L (s.N + 2) c y.1 ^ 2 else 0) +
       (if s.ϱ < s.D.om s.L (s.N + 2) c y.2 then s.D.om s.L (s.N + 2) c y.2 ^ 6 else 0)) := by

@@ -1,4 +1,6 @@
-/- Uniform estimates for the family of cutoffs. See `GmB.Z_lo`. -/
+/-
+参数固定、区域变大的一族模型：定理 F 的全部数值前提（`Un`）对同一个 `K` 成立。
+-/
 import ConformalPhi4.FamB
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -14,7 +16,7 @@ namespace FC
 
 open Tiling ConformalPhi4.Lattice Reveal Reveal.Alg CD Cpt Cluster
 
--- Geometric and potential bounds uniform over the family.
+/-- 区域的几何与势能的上界：只有常数 `cM`、`cu`。 -/
 structure GmB {s : SD} {v : VB s} (g : Gm s) (w : V0d v g) (cM cu : ℝ) : Prop where
   ρ1 : 1 ≤ g.ρ₀
   hMc : (g.Mc : ℝ) ≤ cM * g.ρ₀
@@ -45,7 +47,7 @@ lemma GmB.n1 : 2 * (g.Mc : ℝ) + 1 ≤ 3 * cM * g.ρ₀ := by
   have h5 : (1 : ℝ) ≤ g.Mc := by exact_mod_cast (by omega : 1 ≤ g.Mc)
   linarith
 
--- Unit blocks of the region.
+/-- 单位块的集合。 -/
 noncomputable abbrev Bxs (g : Gm s) : Finset Blk := g.md.s.Bx.image (Blk.mk 0)
 
 lemma mem_Bxs {x : Blk} (hx : x ∈ Bxs g) : x.lev = 0 ∧ ∀ k, |x.pos k| ≤ g.M := by
@@ -88,7 +90,7 @@ lemma Cl_le (s : SD) : (s.Cl.card : ℝ) ≤ ((s.J : ℝ) + 1) * (2 * (s.Mc : �
   exact_mod_cast h1
 
 include B in
-
+/-- 胞腔的个数。 -/
 lemma GmB.Cl_J {J : ℕ} (hJ : J ≤ g.J) : ((J : ℝ) + 1) * (((g.md.lo J ∅).Cl.card : ℕ) : ℝ) ≤ (3 * cM) ^ 3 * (g.ρ₀ : ℝ) ^ 4 := by
   have h1 := Cl_le (g.md.lo J ∅)
   have e1 : (((g.md.lo J ∅).J : ℕ) : ℝ) = J := rfl
@@ -104,7 +106,7 @@ lemma GmB.Cl_J {J : ℕ} (hJ : J ≤ g.J) : ((J : ℝ) + 1) * (((g.md.lo J ∅).
     _ = _ := by ring
 
 include B in
-
+/-- **归一化常数的下界。** -/
 theorem GmB.Z_lo (hcu : 0 ≤ cu) : Real.log (2 / Md.Zc w.vb) ≤ Real.log 2 + (3 * cM) ^ 3 * (g.ρ₀ : ℝ) ^ 3 * (cu + cu * (1 + Md.c4g s)) := by
   set m := g.md with hm
   have hZ := Md.Zc_pos w.vb
@@ -116,7 +118,7 @@ theorem GmB.Z_lo (hcu : 0 ≤ cu) : Real.log (2 / Md.Zc w.vb) ≤ Real.log 2 + (
   set H : m.Om → ℝ := fun u => ∑ x ∈ Bxs g, cu * (1 + Md.q4 x (m.φ u)) with hH
   have hH0 : ∀ u, 0 ≤ H u := fun u => Finset.sum_nonneg fun x _ => mul_nonneg hcu (by linarith [q4_nonneg x (m.φ u)])
   have hκ := w.vb.κ0
-
+  -- 逐点
   have h1 : ∀ u, ENNReal.ofReal (w.vb.κc * (Real.exp (-a) * (1 + a))) ≤ m.WW₀ w.vb u + ENNReal.ofReal (w.vb.κc * Real.exp (-a)) * ENNReal.ofReal (H u) := fun u => by
     have h2 : Real.exp (-H u) ≤ w.vb.Gu (m.φ u) := by
       show _ ≤ ∏ x ∈ Bxs g, Real.exp (-w.V0 x (m.φ u))
@@ -133,7 +135,7 @@ theorem GmB.Z_lo (hcu : 0 ≤ cu) : Real.log (2 / Md.Zc w.vb) ≤ Real.log 2 + (
     calc _ ≤ w.vb.κc * (Real.exp (-H u) + Real.exp (-a) * H u) := mul_le_mul_of_nonneg_left h3 hκ.le
       _ ≤ w.vb.κc * (w.vb.Gu (m.φ u) + Real.exp (-a) * H u) := mul_le_mul_of_nonneg_left (by linarith) hκ.le
       _ = _ := by ring
-
+  -- `∫ H ≤ a`
   have h2 : ∫⁻ u, ENNReal.ofReal (H u) ∂m.P ≤ ENNReal.ofReal a := by
     have e1 : ∀ u, ENNReal.ofReal (H u) ≤ ∑ x ∈ Bxs g, (ENNReal.ofReal cu + ENNReal.ofReal cu * ENNReal.ofReal (Md.q4 x (m.φ u))) := fun u => by
       rw [hH, ENNReal.ofReal_sum_of_nonneg fun x _ => mul_nonneg hcu (by linarith [q4_nonneg x (m.φ u)])]

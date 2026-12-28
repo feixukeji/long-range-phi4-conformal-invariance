@@ -1,4 +1,6 @@
-/- Estimates for the Riesz kernel. See `UU_pos`. -/
+/-
+叠加核满足的反演公式：`∫ |y-z|^{-b} (∂^α Δ H)(z) dz = -c ∫_1^∞ τ^{-b-1-|α|} (∂^α u)(y/τ) dτ`。
+-/
 import ConformalPhi4.RieszT
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 
@@ -48,6 +50,7 @@ section inv
 
 variable {a b : ℝ} (ha : 1 < a) (ha' : a < 3) (hb : 1 < b) (hb' : b < 3) (hab : a + b = 4)
 
+/-- 与 `|·|^{-b}` 卷积的一致界。 -/
 lemma conv_bd (hb0 : 0 ≤ b) (hb' : b < 3) {s : ℝ} (hs : 3 < s) : ∃ M : ℝ, 0 ≤ M ∧ ∀ w : E3,
     Integrable (fun z : E3 => eu (w - z) ^ (-b) * (1 + ‖z‖) ^ (-s)) volume ∧ ∫ z : E3, eu (w - z) ^ (-b) * (1 + ‖z‖) ^ (-s) ≤ M := by
   have h1 : Integrable (fun z : E3 => (1 + ‖z‖) ^ (-s)) volume := integrable_one_add_norm (by rw [fr3]; exact_mod_cast hs)
@@ -79,7 +82,7 @@ lemma conv_bd (hb0 : 0 ≤ b) (hb' : b < 3) {s : ℝ} (hs : 3 < s) : ∃ M : ℝ
   rw [integral_sub_left_eq_self (fun z => (Metric.closedBall (0 : E3) 1).indicator (fun z => ‖z‖ ^ (-b)) z) volume w]
 
 include ha ha' hb hb' hab in
-
+/-- **反演公式**，对每个字 `α`。 -/
 theorem HH_inv {u : Sm} (hu : Cs u) (hk : Dec a (Kc a u)) (α : List (Fin 3)) (y : E3) :
     ∫ z, eu (y - z) ^ (-b) * (pw α (lap (HH ha hk)) : E3 → ℝ) z =
       -(cF a b * cN * ∫ τ in Ioi (1 : ℝ), τ ^ (-(b + 1 + α.length)) * (pw α u : E3 → ℝ) (τ⁻¹ • y)) := by
@@ -92,7 +95,7 @@ theorem HH_inv {u : Sm} (hu : Cs u) (hk : Dec a (Kc a u)) (α : List (Fin 3)) (y
   have hH1 : Hd ha hk 1 = HH ha hk := by ext x; simp [Hd]
   have eq1 : ∀ x : E3, (pw α (lap (HH ha hk)) : E3 → ℝ) x = ∫ τ in Ioi (1 : ℝ), gi (4 + n) F x τ := fun x => by
     rw [← Hd_lap ha hk α one_pos, hH1]
-
+  -- 每个 `τ`
   have eqτ : ∀ τ : ℝ, 0 < τ → ∀ G : E3 → ℝ, ∫ z, eu (y - z) ^ (-b) * (τ⁻¹ ^ (4 + n) * G (τ⁻¹ • z)) = τ ^ (-(b + 1 + n)) * ∫ z, eu (τ⁻¹ • y - z) ^ (-b) * G z := fun τ hτ G => by
     have h1 := Measure.integral_comp_smul (volume : Measure E3) (fun z => eu (τ⁻¹ • y - z) ^ (-b) * G z) τ⁻¹
     rw [fr3, inv_pow, inv_inv, abs_of_pos (by positivity), smul_eq_mul] at h1
@@ -156,7 +159,7 @@ theorem HH_inv {u : Sm} (hu : Cs u) (hk : Dec a (Kc a u)) (α : List (Fin 3)) (y
 
 end inv
 
--- Homogeneous kernel given by a continuous superposition of dilations.
+/-- `𝒰(x) = ∫_0^∞ τ^{-b-1} u(x/τ) dτ`。 -/
 noncomputable def UU (b : ℝ) (u : Sm) (x : E3) : ℝ := ∫ τ in Ioi (0 : ℝ), τ ^ (-(b + 1)) * (u : E3 → ℝ) (τ⁻¹ • x)
 
 lemma UU_eq {b : ℝ} {u : Sm} (hr : Rad (u : E3 → ℝ)) {x : E3} (hx : x ≠ 0) : UU b u x = eu x ^ (-b) * UU b u e1 := by
@@ -177,6 +180,7 @@ lemma UU_eq {b : ℝ} {u : Sm} (hr : Rad (u : E3 → ℝ)) {x : E3} (hx : x ≠ 
       rw [← Real.rpow_add ht]; congr 1; ring
     rw [← this]; ring
 
+/-- 被积函数的可积性。 -/
 lemma UU_int {b : ℝ} (hb : 0 < b) {u : Sm} (hu : Cs u) {x : E3} (hx : x ≠ 0) : IntegrableOn (fun τ : ℝ => τ ^ (-(b + 1)) * (u : E3 → ℝ) (τ⁻¹ • x)) (Ioi 0) := by
   obtain ⟨ρ, hρ⟩ := hu.isCompact.isBounded.subset_closedBall (0 : E3)
   obtain ⟨M, hM⟩ := (sm_cont u).bounded_above_of_compact_support hu
@@ -200,6 +204,7 @@ lemma UU_int {b : ℝ} (hb : 0 < b) {u : Sm} (hu : Cs u) {x : E3} (hx : x ≠ 0)
         linarith
       rw [this, mul_zero, norm_zero]
 
+/-- `c_u > 0`。 -/
 lemma UU_pos {b : ℝ} (hb : 0 < b) {u : Sm} (hu : Cs u) (h0 : ∀ x : E3, 0 ≤ (u : E3 → ℝ) x) (h1 : 0 < (u : E3 → ℝ) 0) : 0 < UU b u e1 := by
   have hI := UU_int hb hu e1_ne
   have hn : ∀ᵐ τ ∂(volume.restrict (Ioi (0 : ℝ))), 0 ≤ τ ^ (-(b + 1)) * (u : E3 → ℝ) (τ⁻¹ • e1) :=

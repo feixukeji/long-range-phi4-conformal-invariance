@@ -1,4 +1,9 @@
-/- Iterated finite differences. See `norm_alt_le`. -/
+/-
+逐变量的 Schwarz 引理，用来代替抽取因子与团展开的 Cauchy 估计。
+
+`H` 是复变量 `z_a`（`a ∈ A`）的函数，在多圆盘 `|z_a| ≤ R` 中逐变量解析，`|H| ≤ B`，则
+`|∑_{S ⊆ A} (-1)^{|A ∖ S|} H(1_S)| ≤ B (2/R)^{|A|}`。
+-/
 import Mathlib.Analysis.Complex.Schwarz
 
 open Finset Metric
@@ -9,6 +14,7 @@ namespace ConformalPhi4
 
 namespace IterDiff
 
+/-- 一个变量。 -/
 lemma one_var {g : ℂ → ℂ} {R B : ℝ} (hR : 1 < R) (hd : DifferentiableOn ℂ g (ball 0 R))
     (hb : ∀ w, ‖w‖ ≤ R → ‖g w‖ ≤ B) : ‖g 1 - g 0‖ ≤ B * (2 / R) := by
   have hR0 : 0 < R := by linarith
@@ -27,14 +33,14 @@ lemma one_var {g : ℂ → ℂ} {R B : ℝ} (hR : 1 < R) (hd : DifferentiableOn 
 
 variable {α : Type*} [DecidableEq α]
 
--- Indicator of membership in a subset.
+/-- `S` 的示性函数。 -/
 def ind (S : Finset α) (a : α) : ℂ := if a ∈ S then 1 else 0
 
--- Alternating finite difference.
+/-- 交错和。 -/
 noncomputable def alt (A : Finset α) (H : (α → ℂ) → ℂ) : ℂ :=
   ∑ S ∈ A.powerset, (-1) ^ (A \ S).card * H (ind S)
 
--- Separate analyticity and a common bound on the parameter region.
+/-- 逐变量解析且有界。 -/
 structure AnB (H : (α → ℂ) → ℂ) (R B : ℝ) : Prop where
   diff : ∀ z : α → ℂ, (∀ b, ‖z b‖ ≤ R) → ∀ a,
     DifferentiableOn ℂ (fun w => H (Function.update z a w)) (ball 0 R)
@@ -46,6 +52,7 @@ lemma upd_le {R : ℝ} {z : α → ℂ} (hz : ∀ b, ‖z b‖ ≤ R) {a : α} {
   · subst hb; rwa [Function.update_self]
   · rw [Function.update_of_ne hb]; exact hz b
 
+/-- 对一个变量取差。 -/
 lemma AnB.step {H : (α → ℂ) → ℂ} {R B : ℝ} (h : AnB H R B) (hR : 1 < R) (a : α) :
     AnB (fun z => H (Function.update z a 1) - H (Function.update z a 0)) R (B * (2 / R)) where
   diff := by
@@ -100,6 +107,7 @@ lemma alt_insert {A : Finset α} {a : α} (ha : a ∉ A) (H : (α → ℂ) → �
     · rw [Function.update_of_ne hb]
   rw [h4, h5, h6, h7, pow_succ]; ring
 
+/-- **逐变量 Schwarz 引理。** -/
 theorem norm_alt_le {R : ℝ} (hR : 1 < R) (A : Finset α) :
     ∀ {H : (α → ℂ) → ℂ} {B : ℝ}, AnB H R B → ‖alt A H‖ ≤ B * (2 / R) ^ A.card := by
   induction A using Finset.induction_on with

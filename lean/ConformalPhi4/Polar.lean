@@ -1,4 +1,6 @@
-/- Polar coordinates. See `contDiff_integral`. -/
+/-
+二元光滑函数：沿直线的射流控制全部混合导数（极化恒等式），以及积分号下求导。
+-/
 import ConformalPhi4.JetN
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Calculus.ContDiff.Operations
@@ -12,10 +14,12 @@ namespace Polar
 
 open JetN
 
+/-! ### 极化 -/
+
 section
 variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup W] [NormedSpace ℝ W]
 
--- Sign in the polarization identity.
+/-- 符号。 -/
 def sg (b : Bool) : ℝ := if b then 1 else -1
 
 lemma sum_sg_pow (n : ℕ) : ∑ b : Bool, sg b ^ n = if Even n then 2 else 0 := by
@@ -25,13 +29,14 @@ lemma sum_sg_pow (n : ℕ) : ∑ b : Bool, sg b ^ n = if Even n then 2 else 0 :=
   · rw [h.neg_one_pow]; norm_num
   · rw [(Nat.not_even_iff_odd.1 h).neg_one_pow]; norm_num
 
--- Identification of bijections with permutations.
+/-- 双射与置换。 -/
 noncomputable def bijEquiv (m : ℕ) : {r : Fin m → Fin m // Function.Bijective r} ≃ Equiv.Perm (Fin m) where
   toFun r := Equiv.ofBijective r.1 r.2
   invFun σ := ⟨σ, σ.bijective⟩
   left_inv _ := rfl
   right_inv _ := by ext; rfl
 
+/-- **极化恒等式**：对称的 `m` 重线性映射由对角线上的值决定。 -/
 theorem polar {m : ℕ} (A : ContinuousMultilinearMap ℝ (fun _ : Fin m => V) W)
     (hA : ∀ (σ : Equiv.Perm (Fin m)) v, A (v ∘ σ) = A v) (v : Fin m → V) :
     ∑ e : Fin m → Bool, (∏ i, sg (e i)) • A (fun _ => ∑ i, sg (e i) • v i) =
@@ -95,6 +100,7 @@ theorem polar {m : ℕ} (A : ContinuousMultilinearMap ℝ (fun _ : Fin m => V) W
     rw [← Fintype.card_subtype, Fintype.card_congr (bijEquiv m), Fintype.card_perm, Fintype.card_fin]
   rw [h8, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul, mul_comm]
 
+/-- 对角线上的界控制范数。 -/
 theorem norm_le_of_diag {m : ℕ} (A : ContinuousMultilinearMap ℝ (fun _ : Fin m => V) W)
     (hA : ∀ (σ : Equiv.Perm (Fin m)) v, A (v ∘ σ) = A v) {B : ℝ} (hB : 0 ≤ B)
     (h : ∀ v : V, ‖v‖ ≤ 1 → ‖A fun _ => v‖ ≤ m.factorial * B) : ‖A‖ ≤ (m : ℝ) ^ m * B := by
@@ -114,7 +120,7 @@ theorem norm_le_of_diag {m : ℕ} (A : ContinuousMultilinearMap ℝ (fun _ : Fin
       rw [h3, norm_smul, norm_pow, norm_norm, mul_comm]
       exact mul_le_mul_of_nonneg_right h2 (by positivity)
   refine A.opNorm_le_bound (by positivity) fun v => ?_
-
+  -- 归一化
   by_cases hz : ∃ i, v i = 0
   · obtain ⟨i, hi⟩ := hz
     rw [A.map_coord_zero i hi, norm_zero]; positivity
@@ -149,10 +155,13 @@ theorem norm_le_of_diag {m : ℕ} (A : ContinuousMultilinearMap ℝ (fun _ : Fin
 
 end
 
+/-! ### 高阶导数的对称性 -/
+
 section
 universe u
 variable {V : Type u} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
+/-- `C^m` 函数的 `m` 阶导数对称。 -/
 theorem symm_iter : ∀ (m : ℕ) {W : Type u} [NormedAddCommGroup W] [NormedSpace ℝ W] {f : V → W},
     ContDiff ℝ m f → ∀ (x : V) (σ : Equiv.Perm (Fin m)) (v : Fin m → V),
       iteratedFDeriv ℝ m f x (v ∘ σ) = iteratedFDeriv ℝ m f x v
@@ -170,7 +179,7 @@ theorem symm_iter : ∀ (m : ℕ) {W : Type u} [NormedAddCommGroup W] [NormedSpa
     · simp only [Function.comp, Equiv.swap_apply_left, Equiv.swap_apply_right]
       exact h1 _ _
   | m + 3, W, _, _, f, hf, x, σ, v => by
-
+    -- 不动第一个
     have hl : ∀ (i j : Fin (m + 2)) (v : Fin (m + 3) → V),
         iteratedFDeriv ℝ (m + 3) f x (v ∘ Equiv.swap i.succ j.succ) = iteratedFDeriv ℝ (m + 3) f x v := by
       intro i j v
@@ -197,7 +206,7 @@ theorem symm_iter : ∀ (m : ℕ) {W : Type u} [NormedAddCommGroup W] [NormedSpa
       congr 2
       funext y
       exact symm_iter (m + 2) (hf.of_le (by exact_mod_cast Nat.le_succ (m + 2))) y (Equiv.swap i j) (Fin.tail v)
-
+    -- 不动最后一个
     have hr : ∀ (i j : Fin (m + 2)) (v : Fin (m + 3) → V),
         iteratedFDeriv ℝ (m + 3) f x (v ∘ Equiv.swap i.castSucc j.castSucc) =
           iteratedFDeriv ℝ (m + 3) f x v := by
@@ -225,7 +234,7 @@ theorem symm_iter : ∀ (m : ℕ) {W : Type u} [NormedAddCommGroup W] [NormedSpa
         intro j v
         rcases Fin.eq_castSucc_or_eq_last j with ⟨k, rfl⟩ | rfl
         · exact hr 0 k v
-        ·
+        · -- 经过中间的 1
           have h7 : (Equiv.swap (0 : Fin (m + 3)) (Fin.last (m + 2))) =
               Equiv.swap (0 : Fin (m + 3)) 1 * Equiv.swap 1 (Fin.last (m + 2)) * Equiv.swap (0 : Fin (m + 3)) 1 := by
             have a1 : (0 : Fin (m + 3)) ≠ 1 := by simp [Fin.ext_iff]
@@ -252,7 +261,7 @@ theorem symm_iter : ∀ (m : ℕ) {W : Type u} [NormedAddCommGroup W] [NormedSpa
       rcases Fin.eq_zero_or_eq_succ j with rfl | ⟨j', rfl⟩
       · rw [Equiv.swap_comm]; exact h0 _ v
       · exact hl i' j' v
-
+    -- 一般的置换
     revert v
     refine Equiv.Perm.swap_induction_on σ (fun v => rfl) fun τ i j _ ih v => ?_
     have : v ∘ ⇑(Equiv.swap i j * τ) = (v ∘ Equiv.swap i j) ∘ τ := rfl
@@ -260,9 +269,12 @@ theorem symm_iter : ∀ (m : ℕ) {W : Type u} [NormedAddCommGroup W] [NormedSpa
 
 end
 
+/-! ### 由直线上的射流控制 -/
+
 section
 variable {V : Type} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
+/-- 直线上的导数。 -/
 lemma line_iter {n m : ℕ} (hm : m ≤ n) {H : V → ℂ} (hH : ContDiff ℝ n H) (p v : V) :
     iteratedDeriv m (fun s : ℝ => H (p + s • v)) 0 = iteratedFDeriv ℝ m H p fun _ => v := by
   have h1 : (fun s : ℝ => H (p + s • v)) =
@@ -275,6 +287,7 @@ lemma line_iter {n m : ℕ} (hm : m ≤ n) {H : V → ℂ} (hH : ContDiff ℝ n 
   rw [iteratedFDeriv_comp_add_left, add_zero]
   congr 1; funext i; simp
 
+/-- **直线上的射流控制全部导数。** -/
 theorem iter_le {n m : ℕ} (hm : m ≤ n) {H : V → ℂ} (hH : ContDiff ℝ n H) {p : V} {B : ℝ}
     (h : ∀ v : V, ‖v‖ ≤ 1 → Jn n (fun s : ℝ => H (p + s • v)) 0 ≤ B) :
     ‖iteratedFDeriv ℝ m H p‖ ≤ (m : ℝ) ^ m * B := by
@@ -286,10 +299,13 @@ theorem iter_le {n m : ℕ} (hm : m ≤ n) {H : V → ℂ} (hH : ContDiff ℝ n 
 
 end
 
+/-! ### 积分号下求导 -/
+
 section
 variable {V : Type} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
 
+/-- 含参数的导数可测。 -/
 lemma meas_fderiv {W : Type} [NormedAddCommGroup W] [NormedSpace ℝ W] {G : Ω → V → W}
     (hm : ∀ p, AEStronglyMeasurable (fun ω => G ω p) μ) (hd : ∀ ω, Differentiable ℝ (G ω)) (p : V) :
     AEStronglyMeasurable (fun ω => fderiv ℝ (G ω) p) μ := by
@@ -319,6 +335,7 @@ lemma meas_fderiv {W : Type} [NormedAddCommGroup W] [NormedSpace ℝ W] {G : Ω 
     (ContinuousLinearMap.smulRightL ℝ V W (LinearMap.toContinuousLinearMap (b.coord i))).continuous
   exact h4.comp_aestronglyMeasurable (h1 (b i))
 
+/-- **积分号下求导**：有限维参数，`n` 次连续可导。 -/
 theorem contDiff_integral : ∀ (n : ℕ) {W : Type} [NormedAddCommGroup W] [NormedSpace ℝ W]
     {G : Ω → V → W}, (∀ p, AEStronglyMeasurable (fun ω => G ω p) μ) → (∀ ω, ContDiff ℝ n (G ω)) →
     (∀ p₀, ∃ b : Ω → ℝ, Integrable b μ ∧ ∀ ω, ∀ p ∈ Metric.ball p₀ 1, ∀ m ≤ n,

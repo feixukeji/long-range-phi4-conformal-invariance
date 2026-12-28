@@ -1,7 +1,8 @@
-/- Concrete step in the renormalization group. See `potential_restrictSmooth`. -/
 import ConformalPhi4.BMSActivity
 import ConformalPhi4.BMSScale
 import ConformalPhi4.OneStep
+
+/-! B9 和 B10 的复值有限组合，以及 A11 的抽取系数。 -/
 
 open Finset MeasureTheory MeasureTheory.Measure
 open scoped ComplexConjugate ContDiff
@@ -13,24 +14,24 @@ open Classical
 
 variable {Ω : Type*} [MeasurableSpace Ω]
 
--- Average the regrouped products over a finite family of blocks.
+/-- B9 的有限组合，先积掉每个相容族中的涨落，再对粗聚合物归并。 -/
 noncomputable def fluctStep (L : ℕ) (P : Measure Ω) (Λ : Finset Blk)
     (v : Blk → ℂ) (K : Finset Blk → Ω → ℂ) (p : Blk → Ω → ℂ)
     (Z : Finset Blk) : ℂ :=
   𝒮 (up (L := L)) (Tch L) (Tch L) Λ (fun a : Ω → ℂ => ∫ sample, a sample ∂P) v K p Z
 
--- Product of fine weights in one coarse block.
+/-- B10 的抽取前粗块权。 -/
 noncomputable def blockedWeight (L : ℕ) (Λ : Finset Blk) (v : Blk → ℂ) (l : Blk) : ℂ :=
   Extraction.wt v (Λ.filter fun x => up (L := L) x = l)
 
--- Local subtraction with the vacuum factor removed.
+/-- B10 的抽取和真空因子，抽取总函数是 F₀ + F₁。 -/
 noncomputable def extractStep (L : ℕ) (A : Finset Blk) (v : Blk → ℂ)
     (S : Finset Blk → ℂ) (F : Finset Blk → Blk → ℂ) (E₀ : Blk → ℂ) (Z : Finset Blk) : ℂ :=
   (∏ l ∈ Z, Complex.exp (E₀ l))⁻¹ *
     extr (Tch L) A v S (fun W l => Complex.exp (F W l)) (fun W l => Complex.exp (-F W l))
       (SmA L A) Z
 
--- Update of a complex activity in finite volume.
+/-- 有限体积的复活动度一步更新。 -/
 noncomputable def finiteStep (L : ℕ) (P : Measure Ω) (A : Finset Blk)
     (v : Blk → ℂ) (K : Finset Blk → Ω → ℂ) (p : Blk → Ω → ℂ)
     (F : Finset Blk → Blk → ℂ) (E₀ : Blk → ℂ) (Z : Finset Blk) : ℂ :=
@@ -82,6 +83,7 @@ variable {𝔽 : Type*} [AddCommGroup 𝔽]
 
 open Step
 
+/-- 接回 OneStep 所用的实值活动度。 -/
 theorem finiteStep_nextK (L : ℕ) (P : Measure Ω) (ζ : Ω → 𝔽)
     (V Vt : Blk → 𝔽 → ℝ) (F : Finset Blk → Blk → 𝔽 → ℝ) (E₀ : Blk → ℝ)
     (K : Finset Blk → 𝔽 → ℝ) (Z : Finset Blk) (φ : 𝔽) :
@@ -93,6 +95,7 @@ theorem finiteStep_nextK (L : ℕ) (P : Measure Ω) (ζ : Ω → 𝔽)
 
 variable [Module ℝ 𝔽] [MeasurableSpace 𝔽]
 
+/-- 对胞腔涨落，复值有限组合在实轴上给出 Bulk.next。 -/
 theorem finiteStep_bulk_next {L : ℕ} {F : Fld 𝔽 L} (B : Bulk F) (i : ℕ) (A : Finset Blk)
     (K : Finset Blk → 𝔽 → ℝ) (Z : Finset Blk) (φ : 𝔽) :
     finiteStep L (B.N i).P A (fun l => (vS (kids L A) B.Vt B.V φ l : ℂ))
@@ -104,7 +107,7 @@ theorem finiteStep_bulk_next {L : ℕ} {F : Fld 𝔽 L} (B : Bulk F) (i : ℕ) (
 
 end RealStep
 
--- Local coefficients obtained by differentiating the averaged remainder.
+/-- A11 的 R 抽取系数。分量依次为四次、二次、三个混合项与常数。 -/
 noncomputable def remainderCoefficients (n : ℕ) (g μ : ℂ) (ct : ℝ)
     (r₀ r₂ r₄ : ℂ) (mixed : Fin 3 → ℂ) : Fin 6 → ℂ :=
   let V₀ := (n : ℂ) * (3 * g * (ct : ℂ) ^ 2 - μ * ct)
@@ -115,10 +118,11 @@ noncomputable def remainderCoefficients (n : ℕ) (g μ : ℂ) (ct : ℝ)
     prefactor / 2 * (r₂ + r₀ * V₂),
     prefactor * mixed 0, prefactor * mixed 1, prefactor * mixed 2, prefactor * r₀]
 
--- Constant after conversion to Wick powers.
+/-- 多项式的 Wick 常数项，方差取当前坐标下的值。 -/
 def wickConstant (c : ℝ) (a : Fin 6 → ℂ) : ℂ :=
   a 5 + (c : ℂ) * a 1 + 3 * (c : ℂ) ^ 2 * a 0
 
+/-- Wick 单项式和真空项的分解。 -/
 theorem wick_decomposition (c : ℝ) (a : Fin 6 → ℂ) (t : ℂ) :
     a 0 * t ^ 4 + a 1 * t ^ 2 + a 5 =
       wickConstant c a + a 0 * (t ^ 4 - 6 * (c : ℂ) * t ^ 2 + 3 * (c : ℂ) ^ 2) +
@@ -132,12 +136,12 @@ open FC
 
 variable {σ : ℕ} {hσ : 2 ≤ σ}
 
--- Fluctuation average of the remainder.
+/-- A11 中的 R♯。 -/
 noncomputable def averagedR (P : Measure Ω) {X : Finset Blk} (ζ : Ω → Field σ hσ X)
     (R : Field σ hσ X → ℂ) (φ : Field σ hσ X) : ℂ :=
   ∫ sample, R (ζ sample + φ) ∂P
 
--- Taylor coefficients on a small set.
+/-- A11 的抽取系数，二阶混合项用极化给出。 -/
 noncomputable def extractR (P : Measure Ω) {X : Finset Blk} (ζ : Ω → Field σ hσ X)
     (R : Field σ hσ X → ℂ) (g μ : ℂ) (ct : ℝ) : Fin 6 → ℂ :=
   let restr := restrictSmooth σ hσ X
@@ -148,30 +152,30 @@ noncomputable def extractR (P : Measure Ω) {X : Finset Blk} (ζ : Ω → Field 
     (fun ν => let y := restr (crdF ν (bar X ν))
       (j 2 (one + y) - j 2 one - j 2 y) / 2)
 
--- Polynomial matched to the low derivatives.
+/-- 规范坐标中的局部六项多项式。 -/
 noncomputable def extractionPolynomial (a : Fin 6 → ℂ) (t : ℝ) (dt : Fin 3 → ℝ) : ℂ :=
   a 0 * (t : ℂ) ^ 4 + a 1 * (t : ℂ) ^ 2 +
     (∑ ν : Fin 3, a (ν.castAdd 3 + 2) * (t : ℂ) * (dt ν : ℂ)) + a 5
 
--- Value of the field on the chosen block.
+/-- 块内的场值取闭块上的零阶连续迹。 -/
 noncomputable def blockValue {l : Blk} (φ : Field σ hσ {l}) (y : E3) : ℝ :=
   fieldTrace φ ⟨l, mem_singleton_self l⟩ (zeroIndex 2) y
 
--- First derivative along a coordinate.
+/-- 块上的一阶坐标偏导数。 -/
 noncomputable def blockPartial {l : Blk} (φ : Field σ hσ {l}) (ν : Fin 3) (y : E3) : ℝ :=
   fieldTrace φ ⟨l, mem_singleton_self l⟩
     ⟨Pi.single ν 1, mem_mi.2 (by fin_cases ν <;> simp)⟩ y
 
--- Difference of covariance powers after scaling.
+/-- A11 中的 v^(p)。 -/
 noncomputable def covariancePower (L : ℕ) (d : ℝ) (D : Cov) (p : ℕ) (y : E3) : ℝ :=
   ((L : ℝ) ^ (2 * d) * D.C ((L : ℝ) • y)) ^ p - D.Cp y ^ p
 
--- Kernel section used for the bilocal subtraction.
+/-- 固定第一个坐标后，在 Q 的点对区域内积分。 -/
 noncomputable def covarianceSection (L : ℕ) (d : ℝ) (D : Cov) (p : ℕ)
     (W : Finset Blk) (x : E3) : ℝ :=
   ∫ y in {y | (x, y) ∈ tX W}, covariancePower L d D p (x - y)
 
--- Local part of the second-order contractions.
+/-- F_Q 的 Wick 多项式。 -/
 noncomputable def extractQ {l : Blk} (L : ℕ) (d : ℝ) (D : Cov) (gL : ℂ)
     (W : Finset Blk) (φ : Field σ hσ {l}) : ℂ :=
   gL ^ 2 * ∫ x in cb l,
@@ -181,7 +185,7 @@ noncomputable def extractQ {l : Blk} (L : ℕ) (d : ℝ) (D : Cov) (gL : ℂ)
     48 * (covarianceSection L d D 3 W x : ℂ) * (t ^ 2 - c) +
     12 * (covarianceSection L d D 4 W x : ℂ)
 
--- Contribution of a small remainder on a given block.
+/-- F_R 的细块积分。系数是每个细聚合物的 A11 系数。 -/
 noncomputable def localExtractR {l : Blk} (L : ℕ) (d : ℝ) (W : Finset Blk)
     (a : Finset Blk → Fin 6 → ℂ) (φ : Field σ hσ {l}) : ℂ :=
   ∑ X ∈ FSp.clos L W, ∑ x ∈ X.filter (fun x => up (L := L) x = l),
@@ -190,20 +194,21 @@ noncomputable def localExtractR {l : Blk} (L : ℕ) (d : ℝ) (W : Finset Blk)
         ((L : ℝ) ^ (-d) * blockValue φ ((L : ℝ)⁻¹ • y))
         (fun ν => (L : ℝ) ^ (-d - 1) * blockPartial φ ν ((L : ℝ)⁻¹ • y))
 
--- Vacuum part of the extraction.
+/-- A11 的抽取函数的纯真空项。 -/
 noncomputable def extractF₀ (L : ℕ) (d : ℝ) (D : Cov) (gL : ℂ)
     (W : Finset Blk) (l : Blk) (a : Finset Blk → Fin 6 → ℂ) : ℂ :=
   12 * gL ^ 2 * (∫ x in cb l, covarianceSection L d D 4 W x : ℝ) +
     ∑ X ∈ FSp.clos L W, ∑ _x ∈ X.filter (fun x => up (L := L) x = l),
       wickConstant ((L : ℝ) ^ (-(2 * d)) * D.Cp 0) (a X)
 
--- Field-dependent part of the extraction.
+/-- A11 的场依赖抽取函数。 -/
 noncomputable def extractF₁ {l : Blk} (L : ℕ) (d : ℝ) (D : Cov) (gL : ℂ)
     (W : Finset Blk) (a : Finset Blk → Fin 6 → ℂ) (φ : Field σ hσ {l}) : ℂ :=
   extractQ L d D gL W φ + localExtractR L d W a φ - extractF₀ L d D gL W l a
 
 end ExtractionData
 
+/-- 粗块势只吸收抽取函数的场依赖部分。 -/
 theorem updatedWeight (S : Finset (Finset Blk)) (l : Blk) (V : ℂ)
     (F₀ F₁ : Finset Blk → Blk → ℂ) :
     newW (fun _ => Complex.exp (-V)) (fun W l => Complex.exp (F₀ W l + F₁ W l)) S l =
@@ -219,23 +224,23 @@ open FC
 
 variable {σ : ℕ} {hσ : 2 ≤ σ}
 
--- Evaluation of a Sobolev field through its trace.
+/-- B0 的零阶场值，从半开块拼合。 -/
 noncomputable def fieldValue {X : Finset Blk} (φ : Field σ hσ X) (y : E3) : ℝ :=
   ∑ x : X, (cb x.val).indicator (fieldTrace φ x (zeroIndex 2)) y
 
--- Integral of the Wick interaction.
+/-- 给定可测区域内的 B0 势。 -/
 noncomputable def potential {X : Finset Blk} (Y : Set E3) (g m : ℂ) (c : ℝ)
     (φ : Field σ hσ X) : ℂ :=
   ∑ x : X, ∫ y in Y ∩ cb x.val,
     let t := fieldTrace φ x (zeroIndex 2) y
     g * (wick4 c t : ℂ) + m * (wick2 c t : ℂ)
 
--- Difference between fluctuating and background block weights.
+/-- B0 的 P，由两种 Wick 方差构成。 -/
 noncomputable def localP {l : Blk} (g m : ℂ) (c ct : ℝ)
     (ζ φ : Field σ hσ {l}) : ℂ :=
   Complex.exp (-potential Set.univ g m c (ζ + φ)) - Complex.exp (-potential Set.univ g m ct φ)
 
--- Second-order activity with weighted kernels.
+/-- B0 的 Q，使用三个带权核在差变量上的代表。 -/
 noncomputable def localQ (L j : ℕ) {X : Finset Blk} (g : ℂ) (C : E3 → ℝ)
     (w : WeightedKernels) (φ : Field σ hσ X) : ℂ :=
   if IsPoly L j X then
@@ -249,6 +254,7 @@ noncomputable def localQ (L j : ℕ) {X : Finset Blk} (g : ℂ) (C : E3 → ℝ)
         24 * w.rep 2 r * (W11 u v (C 0) (C y) : ℂ)
   else 0
 
+/-- 初始的零核给出零二阶活动度。 -/
 @[simp] theorem localQ_zero_kernel (L j : ℕ) {X : Finset Blk} (g : ℂ) (C : E3 → ℝ)
     (φ : Field σ hσ X) : localQ L j g C 0 φ = 0 := by
   have hd : QuasiMeasurePreserving (fun z : E3 × E3 => z.1 - z.2)
@@ -277,18 +283,18 @@ noncomputable def localQ (L j : ℕ) {X : Finset Blk} (g : ℂ) (C : E3 → ℝ)
     ring
   · rfl
 
--- Couplings, remainder and kernels at one scale.
+/-- 一步所需的复坐标。 -/
 structure StepInput (σ : ℕ) (hσ : 2 ≤ σ) where
   g : ℂ
   m : ℂ
   w : WeightedKernels
   R : ∀ X : Finset Blk, Field σ hσ X → ℂ
 
--- Vanishing off connected nonempty polymers.
+/-- Extension of an activity on level-`j` polymers to all finite block sets. -/
 def SupportedOnPolymers (L j : ℕ) (K : ∀ X : Finset Blk, Field σ hσ X → ℂ) : Prop :=
   ∀ X, ¬ IsPoly L j X → ∀ φ, K X φ = 0
 
--- Full input activity including the quadratic term.
+/-- B0 的输入活动度 Q exp(-V) + R。 -/
 noncomputable def stepInputK (L j : ℕ) (C : E3 → ℝ) (u : StepInput σ hσ)
     (X : Finset Blk) (φ : Field σ hσ X) : ℂ :=
   localQ L j u.g C u.w φ * Complex.exp (-potential Set.univ u.g u.m (C 0) φ) + u.R X φ
@@ -298,12 +304,13 @@ theorem stepInputK_supported {L j : ℕ} (C : E3 → ℝ) {u : StepInput σ hσ}
   intro X hX φ
   simp [stepInputK, localQ, hX, hR X hX φ]
 
+/-- 裸输入的余项与核均为零时，输入活动度为零。 -/
 @[simp] theorem stepInputK_initial (L j : ℕ) (C : E3 → ℝ) (g m : ℂ)
     (X : Finset Blk) (φ : Field σ hσ X) :
     stepInputK L j C ⟨g, m, 0, fun _ _ => 0⟩ X φ = 0 := by
   simp [stepInputK]
 
--- New quartic and mass coefficients.
+/-- A11 的新耦合，由抽取系数的原点求和和 v 的积分给出。 -/
 noncomputable def nextCouplings (L : ℕ) (d : ℝ) (D : Cov) (g m : ℂ)
     (a : Finset Blk → Fin 6 → ℂ) : ℂ × ℂ :=
   let gL := ((L : ℝ) ^ (3 - 4 * d) : ℝ) * g
@@ -313,7 +320,7 @@ noncomputable def nextCouplings (L : ℕ) (d : ℝ) (D : Cov) (g m : ℂ)
   (gL - 36 * (∫ y, covariancePower L d D 2 y : ℝ) * gL ^ 2 - α₄,
    mL - 48 * (∫ y, covariancePower L d D 3 y : ℝ) * gL ^ 2 - α₂ - 6 * (D.Cp 0 : ℂ) * α₄)
 
--- Activity after reblocking and extraction.
+/-- 粗活动度的 B9/B10 公式。外场只需定义在目标聚合物上。 -/
 noncomputable def concreteK (L : ℕ) (hL : Odd L) (d : ℝ) (D : Cov)
     (P : Measure Ω) (ζ : Ω → Sm) (u : StepInput σ hσ)
     (Z : Finset Blk) (φ : Field σ hσ Z) : ℂ :=
@@ -345,7 +352,7 @@ theorem concreteK_supported (L : ℕ) (hL : Odd L) (d : ℝ) (D : Cov)
   intro Z hZ φ
   simp [concreteK, hZ]
 
--- Four output coordinates of one step.
+/-- B12 的一步映射。入射核 v 由 B5 给出的等价类指定。 -/
 noncomputable def concreteStep (L : ℕ) (hL : Odd L) (d : ℝ) (D : Cov)
     (P : Measure Ω) (ζ : Ω → Sm) (v : WeightedKernels) (u : StepInput σ hσ) : StepInput σ hσ :=
   let ct := (L : ℝ) ^ (-(2 * d)) * D.Cp 0
@@ -365,6 +372,7 @@ theorem concreteStep_supported (L : ℕ) (hL : Odd L) (d : ℝ) (D : Cov)
   intro Z hZ φ
   simp [concreteStep, concreteK_supported L hL d D P ζ u Z hZ φ, localQ, hZ]
 
+/-- B0 的 Wick 势在规范光滑限制上就是既有的块势。 -/
 theorem potential_restrictSmooth (P : CPar) {L j : ℕ} (hL : Odd L)
     {X : Finset Blk} (hσ : 2 ≤ P.σ) (hX : ∀ x ∈ X, x.lev = j) (φ : Sm) (g m c : ℝ) :
     potential Set.univ (g : ℂ) (m : ℂ) c (restrictSmooth P.σ hσ X (lv P L j φ)) =
@@ -384,6 +392,7 @@ theorem potential_restrictSmooth (P : CPar) {L j : ℕ} (hL : Odd L)
     smul_eq_mul, FSp.cV, Matrix.cons_val, zero_mul, add_zero, wick2, wick4]
   push_cast
   ring
+
 
 end ConcreteModel
 

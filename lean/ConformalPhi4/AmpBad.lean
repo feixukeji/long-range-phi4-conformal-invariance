@@ -1,4 +1,9 @@
-/- Large fields in the exposed region. See `Ok.amp_low`. -/
+/-
+引理 15.4 的第二半：幅度坏块。
+
+`Q` 是层 `j` 的幅度坏块，`Q'` 是它的 `L^{j-1}`-子块且是终块时，场在 `Q'` 上处处 `≥ ½ a₀ h u_j^{-Δ}`，
+所以它的 `φ⁴` 能量 `≥ (a₀h)⁴/(16 L⁶)`。
+-/
 import ConformalPhi4.CompetG
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -14,7 +19,7 @@ namespace FC
 
 open Tiling ConformalPhi4.Lattice Reveal Reveal.Alg CD
 
--- Integrated fourth power in the units of a block.
+/-- 块上的 `φ⁴` 能量，以块的边长为单位（不含耦合）。 -/
 noncomputable def en (Δ : ℝ) (L : ℕ) (Φ : Sm) (Q : Blk) : ℝ := ((L : ℝ) ^ Q.lev) ^ (4 * Δ - 3) * ∫ x in Qh L Q, (Φ : E3 → ℝ) x ^ 4
 
 lemma Qh_vol {L : ℕ} (hL : 0 < L) (Q : Blk) : volume (Qh L Q) = ENNReal.ofReal (((L : ℝ) ^ Q.lev) ^ 3) := by
@@ -40,6 +45,7 @@ lemma int_Qh {L : ℕ} (Q : Blk) {f : E3 → ℝ} (hf : Continuous f) : Integrab
 lemma en_nonneg {Δ : ℝ} {L : ℕ} (Φ : Sm) (Q : Blk) : 0 ≤ en Δ L Φ Q :=
   mul_nonneg (by positivity) (integral_nonneg fun _ => by positivity)
 
+/-- 下界。 -/
 lemma en_ge {Δ : ℝ} {L : ℕ} (hL : 0 < L) {Φ : Sm} {Q : Blk} {m : ℝ} (hm : 0 ≤ m) (h : ∀ x ∈ Cq L Q, m * ((L : ℝ) ^ Q.lev) ^ (-Δ) ≤ |(Φ : E3 → ℝ) x|) : m ^ 4 ≤ en Δ L Φ Q := by
   have hL' : (0 : ℝ) < L := by exact_mod_cast hL
   set u : ℝ := (L : ℝ) ^ Q.lev with hu
@@ -72,7 +78,7 @@ section
 variable {N : ℕ} {w ϱ Ce : ℝ} {bQ : Blk → ℝ} (O : X.Ok N w ϱ Ce bQ)
 variable {S : Strat A.C} (hS : S.nxt = A.nxt) {σ : A.C → Yc}
 
--- Constant for the lower bound after an amplitude failure.
+/-- 常数。 -/
 noncomputable def CB (L N : ℕ) : ℝ := 3 * CΦ L N + 2 * (L : ℝ) ^ 6
 
 lemma sub_Cq {Q Q' : Blk} (hl : Q'.lev + 1 = Q.lev) (hp : par A.L Q'.pos = Q.pos) : Cq A.L Q' ⊆ Cq A.L Q := fun x hx k => by
@@ -90,7 +96,7 @@ lemma sub_Cq {Q Q' : Blk} (hl : Q'.lev + 1 = Q.lev) (hp : par A.L Q'.pos = Q.pos
   nlinarith
 
 include hS O in
-
+/-- **幅度坏块上场处处大。** -/
 theorem Ok.amp_low (hN : 1 ≤ N) {Q Q' : Blk} (hQ : A.AB (Ef S σ) σ Q) (hl : Q'.lev + 1 = Q.lev) (hp : par A.L Q'.pos = Q.pos)
     (hreg : ∀ c ∈ Ef S σ, c.1.lev < Q.lev → ∀ x ∈ Cq A.L Q', x ∈ Sq A.L c.1 → Q.lev ≤ c.1.lev + 2 ∧ A.p c.1 (σ c) = 0) {x : E3} (hx : x ∈ Cq A.L Q') :
     |amp X Q σ| - CB A.L N * ϱ * ((A.L : ℝ) ^ Q.lev) ^ (-X.D.Δ) ≤ |(X.Phi S σ : E3 → ℝ) x| := by
@@ -108,7 +114,7 @@ theorem Ok.amp_low (hN : 1 ≤ N) {Q Q' : Blk} (hQ : A.AB (Ef S σ) σ Q) (hl : 
   set E := (Ef S σ).filter fun c => Q.lev ≤ c.1.lev with hE
   set F := (Ef S σ).filter fun c => ¬ Q.lev ≤ c.1.lev with hF
   set Ψ : Sm := X.B + ∑ c ∈ E, X.D.Ic A.L c.1 (σ c).1 with hΨ
-
+  -- 导数
   have h1 : ∀ ν, ∀ z ∈ Cq A.L Q, |(pd ν Ψ : E3 → ℝ) z| ≤ CΦ A.L N * ϱ * ((A.L : ℝ) ^ Q.lev) ^ (-(X.D.Δ + 1)) := by
     intro ν z hz
     have hb := O.B_big hk hsb (l := [ν]) (by simpa using hN) le_rfl hz
@@ -141,7 +147,7 @@ theorem Ok.amp_low (hN : 1 ≤ N) {Q Q' : Blk} (hQ : A.AB (Ef S σ) σ Q) (hl : 
     have hV : 0 ≤ ((A.L : ℝ) ^ Q.lev) ^ (-(X.D.Δ + 1)) := by positivity
     calc _ ≤ (A.L : ℝ) ^ (N + 2) * ϱ * ((A.L : ℝ) ^ Q.lev) ^ (-(X.D.Δ + 1)) + 8 * (A.L : ℝ) ^ 3 * (A.L : ℝ) ^ (N + 2) * ϱ * ((A.L : ℝ) ^ Q.lev) ^ (-(X.D.Δ + 1)) := by gcongr
       _ = _ := by ring
-
+  -- 中心处
   have h2 : (Ψ : E3 → ℝ) y = amp X Q σ := by
     show (X.B : E3 → ℝ) y + ((∑ c ∈ E, X.D.Ic A.L c.1 (σ c).1 : Sm) : E3 → ℝ) y = _
     rw [sm_sum_apply, amp, ← hy]
@@ -163,7 +169,7 @@ theorem Ok.amp_low (hN : 1 ≤ N) {Q Q' : Blk} (hQ : A.AB (Ef S σ) σ Q) (hl : 
     calc _ ≤ 3 * (CΦ A.L N * ϱ * ((A.L : ℝ) ^ Q.lev) ^ (-(X.D.Δ + 1))) * (A.L : ℝ) ^ Q.lev := by gcongr
       _ = 3 * CΦ A.L N * ϱ * (((A.L : ℝ) ^ Q.lev) ^ (-(X.D.Δ + 1)) * (A.L : ℝ) ^ Q.lev) := by ring
       _ = _ := by rw [e]
-
+  -- 更细的层
   have h6 : |∑ c ∈ F, (X.D.Ic A.L c.1 (σ c).1 : E3 → ℝ) x| ≤ 2 * (A.L : ℝ) ^ 6 * ϱ * ((A.L : ℝ) ^ Q.lev) ^ (-X.D.Δ) := by
     set V := (A.L : ℝ) ^ 3 * ϱ * ((A.L : ℝ) ^ Q.lev) ^ (-X.D.Δ) with hV
     have hV0 : 0 ≤ V := by positivity

@@ -1,4 +1,10 @@
-/- The field space and its measurable structure. See `joint_meas`. -/
+/-
+具体的场空间（L8）：`𝔽 = C^∞(ℝ³)`，σ 代数由求值生成；第 `j` 层的块上取 `L^{jΔ} φ(L^j ·)` 的 `C²` 范数、
+Sobolev 调节子（`1 ≤ |α| ≤ σ`）与 `L²` 项。验证它满足抽象接口 `Fld`、`FSp`、`Crd`。
+
+文稿的 `Fld(X)` 由 `X` 上分块 `W^{σ,2}`、粘合到二阶的函数组成，是为了完备性；本文不用完备性（引理 8.1 用打靶法），
+涨落场与外场都是光滑的，所以这里取整个空间上的光滑函数。上确界取遍较小的一类场，[2] 的估计照旧成立。
+-/
 import ConformalPhi4.OneStep
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.MeanValue
@@ -19,7 +25,7 @@ namespace FC
 
 open Tiling ConformalPhi4.Lattice
 
--- Smooth real scalar fields.
+/-- 光滑场。 -/
 def Sm : Submodule ℝ (E3 → ℝ) where
   carrier := {φ | ContDiff ℝ ∞ φ}
   add_mem' h h' := by rw [mem_ofPred_eq] at *; exact h.add h'
@@ -32,7 +38,7 @@ lemma sm (φ : Sm) : ContDiff ℝ ∞ (φ : E3 → ℝ) := φ.2
 lemma sm_cont (φ : Sm) : Continuous (φ : E3 → ℝ) := (sm φ).continuous
 lemma sm_diff (φ : Sm) : Differentiable ℝ (φ : E3 → ℝ) := (sm φ).differentiable (by simp)
 
--- Partial derivative in one coordinate.
+/-- `∂_ν`。 -/
 noncomputable def pd (ν : Fin 3) : Sm →ₗ[ℝ] Sm where
   toFun φ := ⟨fun y => fderiv ℝ (φ : E3 → ℝ) y (Pi.single ν 1),
     ((sm φ).fderiv_right (m := ∞) (by simp)).clm_apply contDiff_const⟩
@@ -47,7 +53,7 @@ noncomputable def pd (ν : Fin 3) : Sm →ₗ[ℝ] Sm where
 
 lemma pd_apply (ν : Fin 3) (φ : Sm) (y : E3) : (pd ν φ : E3 → ℝ) y = fderiv ℝ (φ : E3 → ℝ) y (Pi.single ν 1) := rfl
 
--- Field with rescaled amplitude and argument.
+/-- `c φ(l ·)`。 -/
 noncomputable def scl (c l : ℝ) : Sm →ₗ[ℝ] Sm where
   toFun φ := ⟨fun y => c * (φ : E3 → ℝ) (l • y), contDiff_const.mul ((sm φ).comp (contDiff_const_smul l))⟩
   map_add' φ ψ := by ext y; change c * (_ + _) = c * _ + c * _; ring
@@ -66,7 +72,7 @@ lemma pd_scl (ν : Fin 3) (c l : ℝ) (φ : Sm) : pd ν (scl c l φ) = scl (c * 
   rw [h2.fderiv]
   simp; ring
 
--- Derivative indexed by a multi-index.
+/-- `∂^α`。 -/
 noncomputable def pa (α : Fin 3 → ℕ) : Module.End ℝ Sm := pd 0 ^ α 0 * pd 1 ^ α 1 * pd 2 ^ α 2
 
 lemma pdpow_scl (ν : Fin 3) (n : ℕ) (c l : ℝ) (φ : Sm) :
@@ -86,6 +92,7 @@ lemma pa_zero (φ : Sm) : pa 0 φ = φ := by simp [pa]
 lemma pa_single (ν : Fin 3) (φ : Sm) : pa (Pi.single ν 1) φ = pd ν φ := by
   fin_cases ν <;> simp [pa, Module.End.mul_apply]
 
+/-- 在开集上为零，则各阶导数在其上为零。 -/
 lemma pd_loc {U : Set E3} (hU : IsOpen U) (ν : Fin 3) (h : ∀ y ∈ U, (φ : E3 → ℝ) y = 0) :
     ∀ y ∈ U, (pd ν φ : E3 → ℝ) y = 0 := fun y hy => by
   have h1 : (φ : E3 → ℝ) =ᶠ[𝓝 y] fun _ => 0 := by filter_upwards [hU.mem_nhds hy] with z hz using h z hz
@@ -101,6 +108,8 @@ lemma pa_loc {U : Set E3} (hU : IsOpen U) (α : Fin 3 → ℕ) (h : ∀ y ∈ U,
     ∀ y ∈ U, (pa α φ : E3 → ℝ) y = 0 := by
   rw [pa, Module.End.mul_apply, Module.End.mul_apply]
   exact pdpow_loc hU 0 _ (pdpow_loc hU 1 _ (pdpow_loc hU 2 _ h))
+
+/-! ### 可测性 -/
 
 lemma ev_meas_at (y : E3) : Measurable fun φ : Sm => (φ : E3 → ℝ) y :=
   (measurable_pi_apply y).comp measurable_subtype_coe
@@ -148,6 +157,7 @@ lemma pa_meas (α : Fin 3 → ℕ) : Measurable (pa α) := by
 
 lemma scl_meas (c l : ℝ) : Measurable (scl c l) := meas_iff.2 fun y => measurable_const.mul (ev_meas_at _)
 
+/-- `(φ, y) ↦ φ(y)` 联合可测。 -/
 lemma joint_meas : Measurable fun q : Sm × E3 => (q.1 : E3 → ℝ) q.2 := by
   have h := measurable_uncurry_of_continuous_of_measurable (u := fun (y : E3) (φ : Sm) => (φ : E3 → ℝ) y)
     (fun φ => sm_cont φ) ev_meas_at

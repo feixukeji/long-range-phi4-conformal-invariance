@@ -1,4 +1,6 @@
-/- Local energy estimates. See `xR_ν`. -/
+/-
+命题 15.10：合成。`V(ρ) = E[Σ h + (g₀/2) Σ en + x]`，`V(ρ) ≤ θ V(ρ⁺) + R`。
+-/
 import ConformalPhi4.EnN
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -17,7 +19,7 @@ open Tiling ConformalPhi4.Lattice Reveal Reveal.Alg CD Cpt Cluster
 open Classical in
 section
 
--- Constant cutoff for evaluating the original history.
+/-- 平凡的截断函数，只用来定义各个量。 -/
 noncomputable def K1 (s : SD) (z : E3) (hz : ‖z‖ ≤ s.Mc) (w : ℝ) (hw : (s.L : ℝ) ^ (s.J + 1) ≤ w) : SD.Cut s where
   a := one1
   b := 0
@@ -37,32 +39,31 @@ noncomputable def K1 (s : SD) (z : E3) (hz : ‖z‖ ≤ s.Mc) (w : ℝ) (hw : (
   w1 := hw
   big := by linarith
 
--- Default comparison cutoff.
 noncomputable def K0 (s : SD) : SD.Cut s := K1 s 0 (by rw [norm_zero]; exact Nat.cast_nonneg _) _ le_rfl
 
 variable {s : SD} (v : VB s) (b : Sm) (W : ((s.alg b).C → Yc) → ℝ≥0∞) (z : Pos)
 
--- Local energy at the specified radius.
+/-- `V(ρ)`。 -/
 noncomputable def Vq (ρ : ℕ) : ℝ := ∫ σ, hh b (K0 s) W (InR s.L z ρ) σ ∂(νW b W) + v.g₀ / 2 * ∫ σ, ee b (K0 s) (InR s.L z ρ) σ ∂(νW b W) +
   ∫ σ, (xR (St b (K0 s)) σ z ρ : ℝ) ∂(νW b W)
 
--- Fourth-power remainder of the original noise.
+/-- 四次的余项（原来的噪声）。 -/
 noncomputable def T4 (w : ℝ) (ρ : ℕ) : ℝ := ∫ σ, sE b (K0 s) (InR s.L z ρ) (fun c y => w⁻¹ ^ 4 * ((s.L : ℝ) ^ (3 * c.1.lev))⁻¹ * s.D.om s.L (s.N + 2) c.1 y.1 ^ 4) σ ∂(νW b W)
 
--- Fourth-power remainder of the coarsest field.
+/-- 四次的余项（最粗的场）。 -/
 noncomputable def B4 (b : Sm) (z : Pos) (ρ : ℕ) : ℝ := ∑ P ∈ s.Cs.filter (InR s.L z ρ), (((s.L : ℝ) ^ s.J) ^ 7)⁻¹ * s.bQ b P ^ 4
 
--- Coefficient for large fluctuations.
+/-- 大涨落的系数。 -/
 noncomputable def kq (v : VB s) : ℝ := cg 0 (K0 s) * (2 * qϱ s / lam s + p2 s) + 2 * v.A₀ * c4 s * p2 s
 
--- Sum of coefficients to absorb in the energy inequality.
+/-- 小的系数之和。 -/
 noncomputable def κκ (v : VB s) : ℝ := (c3 v + kq v) * (s.L : ℝ) ^ 6 + 5 * 247 ^ 3 * (18 * (s.L : ℝ) ^ 3 / (s.ϱ ^ 2 * lam s) + 9 * ((s.L : ℝ) ^ 3 / s.ϱ ^ 2) * (2 * qϱ s / lam s + p2 s) * (s.L : ℝ) ^ 6 +
   32 * (s.L : ℝ) ^ 6 / (s.Am ^ 4 * v.g₀) + ((s.L : ℝ) ^ 3)⁻¹)
 
--- Coefficient of the annular cost.
+/-- 环的系数。 -/
 noncomputable def Ca (v : VB s) : ℝ := 1 + 2 * cg 0 (K0 s) / lam s + 256 * v.A₀ / v.g₀
 
--- Smallness requirements for local energy.
+/-- 小参数的条件。 -/
 structure SM (v : VB s) : Prop where
   N1 : 1 ≤ s.N
   hAm : 2 * (CB s.L s.N * s.ϱ) ≤ s.Am
@@ -70,7 +71,7 @@ structure SM (v : VB s) : Prop where
   hκ : κκ v ≤ 1 / 4
   hD : ∃ d₀, ∀ d ∈ s.Ds, d = d₀
 
--- Remaining contribution from the coarse field and tails.
+/-- 余项。 -/
 noncomputable def Rq (w : ℝ) (ρ : ℕ) (δ : ℝ) : ℝ := (nJ s ρ + (cg 0 (K0 s) + 5 * 247 ^ 3 * (s.L : ℝ) ^ 3) * Bs (s := s) b z ρ + 2 * v.A₀ * c4 s * B4 (s := s) b z ρ + Dt s + δ) * Z0 b W +
   2 * v.A₀ * c4 s * T4 b W z w ρ
 

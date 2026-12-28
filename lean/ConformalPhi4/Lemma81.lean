@@ -1,4 +1,9 @@
-/- The autonomous critical trajectory. See `lemma_8_1`. -/
+/-
+引理 8.1 的最终形式：由《核实报告》附录 B 的 B13、B14 推出。
+
+`L ≥ 2^16`；`K₀, C_L` 任意给定；存在 `ε₀ > 0`，对 `0 < ε ≤ ε₀` 与满足 `B1314` 的一步映射，临界值 `μ_c` 存在唯一，
+轨道之差按 `(1 - ε)^k` 衰减。`δ = η = 1/64`。
+-/
 import ConformalPhi4.BMSFlow
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
@@ -14,11 +19,11 @@ namespace BMS
 variable {𝓡 𝓦 : Type*} [NormedAddCommGroup 𝓡] [NormedSpace ℝ 𝓡] [NormedAddCommGroup 𝓦]
   [NormedSpace ℝ 𝓦]
 
--- Weighted box norm for the four flow coordinates.
+/-- 盒范数 (6.11)，`δ = η = 1/64`。`𝓡` 的范数是 `|||R||| = max(ε²‖R‖_{h,G,A}, |R|_{h*,A})`。 -/
 noncomputable def boxNorm (ε cw : ℝ) (u : State 𝓡 𝓦) : ℝ :=
   nrm (ε ^ (3 / 2 : ℝ)) (ε ^ (2 - 1 / 64 : ℝ)) (ε ^ (11 / 4 - 1 / 64 : ℝ)) cw u
 
--- Bounds and Lipschitz assumptions for the autonomous recursion.
+/-- 附录 B 的 B13、B14（取实值的部分）。 -/
 structure B1314 (F : FlowMap 𝓡 𝓦) (L ε K₀ CL cw : ℝ) : Prop where
   θ_eq : F.θ = 2 - L ^ ε
   lam_eq : F.lam = L ^ ((3 + ε) / 2)
@@ -35,7 +40,7 @@ structure B1314 (F : FlowMap 𝓡 𝓦) (L ε K₀ CL cw : ℝ) : Prop where
   U_lip : ∀ u u', boxNorm ε cw u ≤ 1 / 4 → boxNorm ε cw u' ≤ 1 / 4 →
     ‖F.U u - F.U u'‖ ≤ 4 * L ^ (-(1 / 4) : ℝ) * ε ^ (11 / 4 - 1 / 64 : ℝ) * boxNorm ε cw (u - u')
 
--- Smallness conditions for the mass cone and the stable contraction.
+/-- `ε` 充分小的确切含义。 -/
 structure Small (L ε K₀ CL : ℝ) : Prop where
   pos : 0 < ε
   half : ε ≤ 1 / 2
@@ -81,7 +86,7 @@ theorem B1314.bounds {F : FlowMap 𝓡 𝓦} {L ε K₀ CL cw : ℝ} (h : B1314 
     have h3 := Real.one_sub_inv_le_log_of_pos (by norm_num : (0 : ℝ) < 2)
     norm_num at h3
     linarith
-
+  -- `L^{-1/4} ≤ 1/16`
   have hLq : L ^ (-(1 / 4) : ℝ) ≤ 1 / 16 := by
     have h1 : L ^ (-(1 / 4) : ℝ) ≤ (65536 : ℝ) ^ (-(1 / 4) : ℝ) :=
       Real.rpow_le_rpow_of_nonpos (by norm_num) hL (by norm_num)
@@ -139,6 +144,7 @@ theorem B1314.bounds {F : FlowMap 𝓡 𝓦} {L ε K₀ CL cw : ℝ} (h : B1314 
       num3 := by rw [h.lam_eq]; linarith [hs.s2]
       num4 := by rw [h.lam_eq]; linarith [hs.s3, hs.half] }
 
+/-- **引理 8.1**。 -/
 theorem lemma_8_1 (L K₀ CL : ℝ) (hL : (65536 : ℝ) ≤ L) :
     ∃ ε₀ > 0, ∀ ε, 0 < ε → ε ≤ ε₀ → ∀ (F : FlowMap 𝓡 𝓦) (cw : ℝ), B1314 F L ε K₀ CL cw →
       (∀ g₀ : ℝ, |g₀| ≤ 1 / 32 * ε ^ (3 / 2 : ℝ) →

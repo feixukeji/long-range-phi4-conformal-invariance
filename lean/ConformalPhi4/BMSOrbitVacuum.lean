@@ -1,6 +1,6 @@
-/- Orbit vacuum in the renormalization group. See `coupling6`. -/
 import ConformalPhi4.BMSOrbitRegulator
 
+/-! 抽取半径、分块的真空能和零场势。 -/
 open Filter Topology Finset MeasureTheory
 namespace ConformalPhi4.BMS
 open Flow Flow.FC Tiling Layers Classical
@@ -10,11 +10,8 @@ variable {ρ : Mollifier R3} {N : NoiseBasis ρ} {P : Plan N} {e : ℝ}
 namespace Plan
 variable (P : Plan N)
 
--- Coefficient in the extraction stability bound.
 abbrev extCoeff := P.cL / N.hi
--- Available radius for independent complex perturbations.
 abbrev radius (e : ℝ) := P.extCoeff/e
--- Bound on the vacuum contribution per block.
 abbrev bulkCoeff := max (P.CL * N.hi ^ (1/4:ℝ)) (P.CL * N.hi ^ (1/2:ℝ) + P.A * N.hi ^ (3/4-ηB:ℝ))
 
 theorem ext_pos : 0 < P.extCoeff := div_pos P.clp N.hi_pos

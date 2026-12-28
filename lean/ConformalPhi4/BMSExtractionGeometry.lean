@@ -1,5 +1,6 @@
-/- Extraction geometry in the renormalization group. See `sm_reflect`. -/
 import ConformalPhi4.BMSEstimates
+
+/-! A11 按细块重排抽取和。 -/
 
 open Finset MeasureTheory
 
@@ -37,7 +38,7 @@ theorem closure_in_sm {L : ℕ} (hL : Odd L) {l x : Blk} (hl : l.lev = 1)
   rw [hlev a ha, hxlev, hl]
 
 open Classical in
-
+/-- 将先按粗闭包求和的 A11 细块项改为先对细块求和。 -/
 theorem sum_closed_extraction {L : ℕ} (hL : Odd L) {l : Blk} (hl : l.lev = 1)
     {M : Type*} [AddCommMonoid M] (a : Finset Blk → Blk → M) :
     ∑ W ∈ sm L l, ∑ X ∈ FSp.clos L W, ∑ x ∈ X.filter (fun x => up (L := L) x = l), a X x =
@@ -76,6 +77,7 @@ theorem sum_closed_extraction {L : ℕ} (hL : Odd L) {l : Blk} (hl : l.lev = 1)
   · rintro ⟨x, X⟩ _
     rfl
 
+
 private theorem cb_unique {a b : Blk} (hlev : a.lev = b.lev) {x : E3}
     (ha : x ∈ cb a) (hb : x ∈ cb b) : a = b := by
   classical
@@ -106,6 +108,7 @@ private theorem connected_pair {L : ℕ} {a b : Blk} (hab : Tch L a b) :
       exact hc b hz a (by simp) hn (tch_symm hab)
     exact insert_subset_iff.2 ⟨ha, singleton_subset_iff.2 hz⟩
 
+/-- A11: the point-pair sections at a block sum to the full kernel integral. -/
 theorem sum_kernel_sections {L : ℕ} (hL : 0 < L) {l : Blk} {x : E3} (hx : x ∈ cb l)
     {k : E3 → ℝ} (hk : Integrable k) (hsupp : ∀ z, 1 ≤ ‖z‖ → k z = 0) :
     ∑ W ∈ sm L l, (∫ y in {y | (x, y) ∈ tX W}, k (x - y)) = ∫ z, k z := by
@@ -164,8 +167,10 @@ theorem sum_kernel_sections {L : ℕ} (hL : 0 < L) {l : Blk} {x : E3} (hx : x �
   exact hne (subset_antisymm (fun z hz => by simpa using hall z hz)
     (insert_subset_iff.2 ⟨ha, singleton_subset_iff.2 hb'⟩))
 
-open Classical in
 
+open Classical in
+/-- An equivalence preserving contact on each level carries the small sets at a block
+onto the small sets at its image. -/
 theorem sm_image_equiv {L : ℕ} (hL : 0 < L) (e : Blk ≃ Blk)
     (hlev : ∀ x, (e x).lev = x.lev)
     (ht : ∀ x y, x.lev = y.lev → (Tch L (e x) (e y) ↔ Tch L x y)) (l : Blk) :
@@ -197,14 +202,14 @@ theorem sm_image_equiv {L : ℕ} (hL : 0 < L) (e : Blk ≃ Blk)
     refine mem_image.2 ⟨X.image e.symm, ?_, by simp [image_image, Function.comp_def]⟩
     simpa using hf e.symm hs hsT hX
 
--- Translation of the lattice index at fixed level.
+/-- Integer translations preserve level labels. -/
 def blockTranslation (a : Fin 3 → ℤ) : Blk ≃ Blk where
   toFun := translateBlock a
   invFun := translateBlock (-a)
   left_inv x := by ext <;> simp [translateBlock, add_assoc]
   right_inv x := by ext <;> simp [translateBlock, add_assoc]
 
--- Coordinate reflection of a block at fixed level.
+/-- Coordinate reflection on lattice blocks, used to pair the mixed coefficients. -/
 def blockReflection (i : Fin 3) : Blk ≃ Blk where
   toFun := reflectBlock i
   invFun := reflectBlock i

@@ -1,4 +1,6 @@
-/- Estimates for the Riesz kernel. See `cov_NT`. -/
+/-
+`∫ (∂^α 𝒩_T)(z) C(v - z) dz = ∫_T^∞ (∂^α Q_τ)(v) dτ`，`C(v) = ∫_0^∞ Q_τ(v) dτ`。
+-/
 import ConformalPhi4.RieszW
 
 open MeasureTheory Filter Topology Set
@@ -16,7 +18,7 @@ namespace CD
 
 variable (D : CD)
 
--- Covariance obtained by integrating the shell kernel in length.
+/-- `C(v) = ∫_0^∞ Q_τ(v) dτ`。 -/
 noncomputable def Cw (v : E3) : ℝ := ∫ τ in Ioi (0 : ℝ), (D.Qt τ : E3 → ℝ) v
 
 lemma pwP_meas (α : List (Fin 3)) : Measurable fun q : ℝ × E3 => q.1 ^ (-(2 * D.Δ + 1 + α.length)) * (pw α D.ug : E3 → ℝ) (q.1⁻¹ • q.2) :=
@@ -73,7 +75,7 @@ lemma Cw_eq (v : E3) : D.Cw v = ∫ w, (D.Wρ : E3 → ℝ) w * D.U0 (v - w) := 
   rw [integral_const_mul]; rfl
 
 include hrad in
-
+/-- `𝒩_T` 的衰减，常数依赖 `T`。 -/
 lemma NT_dec' (α : List (Fin 3)) {T : ℝ} (hT : 0 < T) : ∃ C : ℝ, 0 ≤ C ∧ ∀ x : E3, |(pw α (D.NT T) : E3 → ℝ) x| ≤ C * (1 + ‖x‖) ^ (-(6 - 2 * D.Δ)) := by
   obtain ⟨C, hC, h1⟩ := D.NT_bd hrad α
   have hs : 0 < 6 - 2 * D.Δ := by linarith [D.b3]
@@ -86,14 +88,14 @@ lemma NT_dec' (α : List (Fin 3)) {T : ℝ} (hT : 0 < T) : ∃ C : ℝ, 0 ≤ C 
   exact add_le_add (min_le_left _ _) (mul_le_mul_of_nonneg_right (min_le_right _ _) (norm_nonneg _))
 
 include hrad in
-
+/-- **给定 `φ` 时最粗的场的条件期望**的协方差恒等式。 -/
 theorem cov_NT (α : List (Fin 3)) {T : ℝ} (hT : 0 < T) (v : E3) :
     Integrable (fun z => (pw α (D.NT T) : E3 → ℝ) z * D.Cw (v - z)) volume ∧
       ∫ z, (pw α (D.NT T) : E3 → ℝ) z * D.Cw (v - z) = ∫ τ in Ioi T, (pw α (D.Qt τ) : E3 → ℝ) v := by
   obtain ⟨C, hC, h1⟩ := D.NT_dec' hrad α hT
   have hu0 := UU_pos (by linarith [D.b1] : 0 < 2 * D.Δ) D.ug_cs D.ug_nonneg D.ug_zero
   obtain ⟨M, hM0, hM⟩ := conv_bd (by linarith [D.b1] : 0 ≤ 2 * D.Δ) D.b3 (s := 6 - 2 * D.Δ) (by linarith [D.b3])
-
+  -- `z`、`w` 的 Fubini
   set f : E3 × E3 → ℝ := fun q => (pw α (D.NT T) : E3 → ℝ) q.1 * ((D.Wρ : E3 → ℝ) q.2 * D.U0 (v - q.2 - q.1)) with hf
   have hfm : AEStronglyMeasurable f (volume.prod volume) :=
     (((sm_cont _).measurable.comp measurable_fst).mul (((sm_cont _).measurable.comp measurable_snd).mul
@@ -140,7 +142,7 @@ theorem cov_NT (α : List (Fin 3)) {T : ℝ} (hT : 0 < T) (v : E3) :
     refine integral_congr_ae (ae_of_all _ fun z => ?_)
     show (pw α (D.NT T) : E3 → ℝ) z * ((D.Wρ : E3 → ℝ) w * D.U0 (v - w - z)) = _; ring
   simp only [e2]
-
+  -- `w`、`σ` 的 Fubini
   obtain ⟨K, hK⟩ := (sm_cont (pw α D.ug)).bounded_above_of_compact_support (pw_cpt D.ug_cs α)
   set g : E3 × ℝ → ℝ := fun q => (D.Wρ : E3 → ℝ) q.1 * (q.2 ^ (-(2 * D.Δ + 1 + α.length)) * (pw α D.ug : E3 → ℝ) (q.2⁻¹ • (v - q.1))) with hg
   have hgm : AEStronglyMeasurable g (volume.prod (volume.restrict (Ioi T))) :=

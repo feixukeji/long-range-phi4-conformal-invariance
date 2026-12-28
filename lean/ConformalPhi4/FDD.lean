@@ -1,4 +1,6 @@
-/- Finite dimensional distributions. See `expect_eq`. -/
+/-
+两个连续的随机场若有限维分布相同，则积分型泛函的期望相同。
+-/
 import Mathlib.MeasureTheory.Function.SimpleFuncDense
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
@@ -16,7 +18,7 @@ variable {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E] [
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V] [SecondCountableTopology V] [MeasurableSpace V] [BorelSpace V]
   {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'] {ν : Measure E} [IsFiniteMeasureOnCompacts ν]
 
--- Simple approximation to the identity map.
+/-- 逼近恒等映射的简单函数。 -/
 noncomputable def sg (n : ℕ) : SimpleFunc E E := SimpleFunc.approxOn id measurable_id univ 0 (mem_univ _) n
 
 lemma sg_tendsto (x : E) : Tendsto (fun n => sg n x) atTop (𝓝 x) :=
@@ -25,8 +27,7 @@ lemma sg_tendsto (x : E) : Tendsto (fun n => sg n x) atTop (𝓝 x) :=
 variable {F : E → ℝ → V} (hF : Continuous (Function.uncurry F)) {K : Set E} (hK : IsCompact K) (hFK : ∀ x, x ∉ K → ∀ t, F x t = 0)
 
 open Classical in
-
--- Discrete pairing using finitely many field evaluations.
+/-- 离散化的积分，只依赖有限个点的值。 -/
 noncomputable def Ln (ν : Measure E) (F : E → ℝ → V) (K : Set E) (n : ℕ) (S : Finset E) (v : S → ℝ) : V :=
   ∫ x in K, ∑ p : S, (sg n ⁻¹' {(p : E)}).indicator (fun _ => F p (v p)) x ∂ν
 
@@ -44,7 +45,7 @@ lemma Ln_meas (n : ℕ) (S : Finset E) : Measurable (Ln ν F K n S) := by
   exact (h1.stronglyMeasurable.integral_prod_right (ν := ν.restrict K)).measurable
 
 include hF hK hFK in
-
+/-- 离散化收敛。 -/
 lemma Ln_tendsto {h : E → ℝ} (hc : Continuous h) (S : ℕ → Finset E) (hS : ∀ n, ∀ x, sg n x ∈ K → sg n x ∈ S n) :
     Tendsto (fun n => Ln ν F K n (S n) fun p => h p) atTop (𝓝 (∫ x, F x (h x) ∂ν)) := by
   classical
@@ -75,7 +76,7 @@ lemma Ln_tendsto {h : E → ℝ} (hc : Continuous h) (S : ℕ → Finset E) (hS 
     (ae_of_all _ fun x => (hH.tendsto x).comp (sg_tendsto x))
 
 include hF hK hFK in
-
+/-- **有限维分布决定积分型泛函的期望。** -/
 theorem expect_eq {P : Measure Ω} {Q : Measure Ω'} [IsFiniteMeasure P] [IsFiniteMeasure Q] {X : Ω → E → ℝ} {Y : Ω' → E → ℝ}
     (hXc : ∀ ω, Continuous (X ω)) (hYc : ∀ ω, Continuous (Y ω)) (hXm : ∀ x, Measurable fun ω => X ω x) (hYm : ∀ x, Measurable fun ω => Y ω x)
     (hlaw : ∀ S : Finset E, (∀ x ∈ S, x ∈ K) → P.map (fun ω (p : S) => X ω p) = Q.map (fun ω (p : S) => Y ω p))

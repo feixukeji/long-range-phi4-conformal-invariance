@@ -1,12 +1,14 @@
-/- Verification of the covariance and flow hypotheses. See `exists_width_budget`. -/
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
+/-! 定理 F 中临界开区间、裸参数和幅度门限的实数换算。 -/
+
 namespace ConformalPhi4.Flow.FC
 
+/-- 把流坐标内以 `gbar` 为中心的开区间拉回外部的裸耦合坐标。 -/
 theorem scaled_critical_interval {ℓ e gbar d : ℝ}
     (hℓ : 0 < ℓ) (hd : 0 < d) (hgbar : d < gbar) :
     ∃ g₁ g₂ : ℝ, 0 < g₁ ∧ g₁ < g₂ ∧
@@ -20,6 +22,7 @@ theorem scaled_critical_interval {ℓ e gbar d : ℝ}
   rw [abs_lt]
   constructor <;> linarith [mul_comm g (ℓ ^ e)]
 
+/-- 裸耦合中的紫外长度幂在单位变换中消去。适用于四次和二次耦合。 -/
 theorem bare_scale_cancel {a ℓ : ℝ} (ha : 0 < a) (hℓ : 0 < ℓ) (p z : ℝ) :
     a ^ (-p) * z * (a * ℓ) ^ p = ℓ ^ p * z := by
   rw [Real.mul_rpow ha.le hℓ.le, Real.rpow_neg ha.le]
@@ -27,11 +30,13 @@ theorem bare_scale_cancel {a ℓ : ℝ} (ha : 0 < a) (hℓ : 0 < ℓ) (p z : ℝ
     (a ^ p)⁻¹ * z * (a ^ p * ℓ ^ p) = ((a ^ p)⁻¹ * a ^ p) * (ℓ ^ p * z) := by ring
     _ = ℓ ^ p * z := by rw [inv_mul_cancel₀ (Real.rpow_pos_of_pos ha p).ne', one_mul]
 
+/-- 将单位坐标的质量缩回外部坐标。 -/
 theorem bare_mass_scale_cancel {a ℓ : ℝ} (ha : 0 < a) (hℓ : 0 < ℓ) (p μ : ℝ) :
     (a ^ (-p) * (ℓ ^ (-p) * μ)) * (a * ℓ) ^ p = μ := by
   rw [bare_scale_cancel ha hℓ, Real.rpow_neg hℓ.le, ← mul_assoc,
     mul_inv_cancel₀ (Real.rpow_pos_of_pos hℓ p).ne', one_mul]
 
+/-- 若 (h=c\varepsilon^{-1/4})，则幅度的四次幂恰好补偿耦合中的一个 ε。 -/
 theorem amplitude_fourth {ε : ℝ} (hε : 0 < ε) (a₀ c : ℝ) :
     (a₀ * (c * ε ^ (-(1 / 4) : ℝ))) ^ (4 : ℕ) * ε = a₀ ^ (4 : ℕ) * c ^ (4 : ℕ) := by
   have hpow : (ε ^ (-(1 / 4) : ℝ)) ^ (4 : ℕ) = ε⁻¹ := by
@@ -42,6 +47,7 @@ theorem amplitude_fourth {ε : ℝ} (hε : 0 < ε) (a₀ c : ℝ) :
     a₀ ^ 4 * (c ^ 4 * ε⁻¹) * ε = a₀ ^ 4 * c ^ 4 * (ε⁻¹ * ε) := by ring
     _ = a₀ ^ 4 * c ^ 4 := by rw [inv_mul_cancel₀ hε.ne', mul_one]
 
+/-- `SM.hκ` 的幅度项可用与 ε 无关的数控制。 -/
 theorem amplitude_cost {ε L a₀ c b₀ g₀ : ℝ} (hε : 0 < ε)
     (ha₀ : 0 < a₀) (hc : 0 < c) (hb₀ : 0 < b₀) (hg₀ : b₀ * ε / 2 ≤ g₀) :
     32 * L ^ (6 : ℕ) / ((a₀ * (c * ε ^ (-(1 / 4) : ℝ))) ^ (4 : ℕ) * g₀) ≤
@@ -59,6 +65,7 @@ theorem amplitude_cost {ε L a₀ c b₀ g₀ : ℝ} (hε : 0 < ε)
         amplitude_fourth hε a₀ c, div_div_eq_mul_div]
       ring
 
+/-- 盒中的 Wick 耦合给出普通幂系数的一致界，以及幅度吸收所用的系数比。 -/
 theorem wick_coefficient_bounds {ε gbar g μ c bmin bmax C : ℝ}
     (hε : 0 < ε) (hbmin : 0 < bmin) (hbarlo : bmin * ε ≤ gbar)
     (hbarhi : gbar ≤ bmax * ε) (hg : |g - gbar| ≤ gbar / 2)
@@ -124,6 +131,7 @@ theorem wick_coefficient_bounds {ε gbar g μ c bmin bmax C : ℝ}
         div_le_div_of_nonneg_left (by positivity) (by positivity) (by linarith)
       _ = 2 * A / bmin := by field_simp
 
+/-- C6 及 \(L^\varepsilon\le 2\) 给出与 \(L\) 无关的 \(\bar g/\varepsilon\) 界。 -/
 theorem reference_coupling_bounds {L ε K a : ℝ} (hL : 1 < L) (hε : 0 < ε) (hK : 0 < K)
     (ha_lo : Real.log L / K ≤ a) (ha_hi : a ≤ K * Real.log L) (hLε : L ^ ε ≤ 2) :
     let gbar := (L ^ ε - 1) / (L ^ (2 * ε) * a)
@@ -173,6 +181,7 @@ theorem reference_coupling_bounds {L ε K a : ℝ} (hL : 1 < L) (hε : 0 < ε) (
       _ = (2 * K * ε) * (ell / K) := by field_simp
       _ ≤ _ := mul_le_mul_of_nonneg_left hdenlo (by positivity)
 
+/-- 为 `SMw` 的两个正项分别分配八分之一的预算。 -/
 theorem exists_width_budget (A c₄ lam q ϱ L s₁ : ℝ)
     (hA : 0 ≤ A) (hc : 0 ≤ c₄) (hlam : 0 < lam) (hq : 0 ≤ q) :
     ∃ (η : ℝ) (mw : ℕ), 0 < η ∧ 1 ≤ mw ∧ s₁ ≤ (mw : ℝ) ∧

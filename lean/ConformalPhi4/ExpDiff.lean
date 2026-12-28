@@ -1,4 +1,6 @@
-/- Differences of exponential weights. See `MV_diff`. -/
+/-
+`M e^{-V}` 对系数与场的 Lipschitz 估计；由此得 `P(Δ, ζ, φ)` 与 `e^{-Ṽ}` 的两组数据之差的界。
+-/
 import ConformalPhi4.LocBd
 import ConformalPhi4.StepEst
 
@@ -14,14 +16,14 @@ open Tiling JetN PolFun
 
 variable {𝔽 : Type*} [AddCommGroup 𝔽] [Module ℝ 𝔽] [MeasurableSpace 𝔽] {L : ℕ} {F : Fld 𝔽 L}
 
--- Stable range for the coefficients of the block potential.
+/-- 势的系数在稳定的范围内。 -/
 structure Good (g₀ A g μ c : ℝ) : Prop where
   lo : g₀ ≤ g
   hi : g ≤ A
   c2 : |μ - 6 * g * c| ≤ A
   c0 : |3 * g * c ^ 2 - μ * c| ≤ A
 
--- Closeness of the two coefficient lists.
+/-- 两组势的系数之差。 -/
 structure Near (δ g μ c g' μ' c' : ℝ) : Prop where
   c4 : |g - g'| ≤ δ
   c2 : |(μ - 6 * g * c) - (μ' - 6 * g' * c')| ≤ δ
@@ -47,6 +49,7 @@ lemma near_cV {δ g μ c g' μ' c' : ℝ} (hδ : 0 ≤ δ) (h : Near δ g μ c g
   · show |(0 : ℝ) - 0| ≤ δ; rwa [sub_zero, abs_zero]
   · exact h.c0
 
+/-- 局部形状的界中的常数与块无关。 -/
 lemma CB_loc (E : FSp F) (x x' : Blk) : (E.locS x).CB = (E.locS x').CB := by
   have h : ∀ x, (E.locS x).CB = 1 * Shape.cPol ΦL_pol * (1 + E.h + 2 * E.h * 1) ^ Shape.dPol ΦL_pol *
       (1 + E.h + 2 * E.h * 1) := by
@@ -62,14 +65,14 @@ lemma CB_loc (E : FSp F) (x x' : Blk) : (E.locS x).CB = (E.locS x').CB := by
 
 lemma dB_loc (E : FSp F) (x x' : Blk) : (E.locS x).dB = (E.locS x').dB := rfl
 
--- Constant for the local polynomial functional.
+/-- 局部泛函的常数。 -/
 noncomputable def CL (E : FSp F) : ℝ := (E.locS ⟨0, 0⟩).CB
 
--- Degree used in the local bound.
 noncomputable def dL (E : FSp F) : ℕ := (E.locS ⟨0, 0⟩).dB
 
 lemma CL_nonneg (E : FSp F) : 0 ≤ E.CL := Shape.CB_nonneg _
 
+/-- 局部泛函的 Lipschitz 界。 -/
 theorem locC_bds {x : Blk} {a a' : E3 → Fin 6 → ℝ} {B δ : ℝ} (hB : 0 ≤ B) (hδ : 0 ≤ δ) (ha : Coef x a B)
     (ha' : Coef x a' B) (haa : ∀ y ∈ cb x, ∀ i, |a y i - a' y i| ≤ δ) (φ φ' f : 𝔽) (hf : F.p x f ≤ 1) (z : ℂ)
     (hz : ‖z‖ ≤ 2) :
@@ -82,13 +85,14 @@ theorem locC_bds {x : Blk} {a a' : E3 → Fin 6 → ℝ} {B δ : ℝ} (hB : 0 �
   rw [CB_loc E x ⟨0, 0⟩, dB_loc E x ⟨0, 0⟩] at h1
   exact h1
 
--- Complex potential on a finite block family.
+/-- 块集上的势（复化）。 -/
 noncomputable def VC (E : FSp F) (X : Finset Blk) (g μ c : ℝ) (φ f : 𝔽) (z : ℂ) : ℂ :=
   ∑ x ∈ X, E.locC x (cV g μ c) φ f z
 
 lemma p_le_PX {X : Finset Blk} {x : Blk} (hx : x ∈ X) (φ : 𝔽) : F.p x φ ≤ F.PX X φ :=
   single_le_sum (f := fun x => F.p x φ) (fun x _ => apply_nonneg _ _) hx
 
+/-- **`M e^{-V}` 之差。** -/
 theorem MV_diff (hB : E.B2) (N : ℕ) (hg₀ : 0 < g₀) (A : ℝ) {C₁ : ℝ} (hC₁ : 0 ≤ C₁) (d : ℕ) :
     ∃ C : ℝ, ∃ e : ℕ, 0 ≤ C ∧ ∀ X : Finset Blk, X.card ≤ N → ∀ (g μ c g' μ' c' δ : ℝ), 0 ≤ δ →
       Good g₀ A g μ c → Good g₀ A g' μ' c' → Near δ g μ c g' μ' c' →

@@ -1,4 +1,6 @@
-/- Successive conditional integrals. See `tower`. -/
+/-
+揭示完以后对未揭示的胞腔先积分：`E[G(𝔈, σ)] = E[E[G(𝔈, σ) | 𝔈 与 𝔈 中的噪声]]`。
+-/
 import ConformalPhi4.RevealSum
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -12,6 +14,7 @@ namespace Reveal
 
 variable {C : Type*} [Fintype C] [DecidableEq C] {S : Strat C}
 
+/-- 终集只依赖它自己的胞腔中的噪声。 -/
 lemma finA_stab {σ τ : C → Yc} : ∀ (n : ℕ) (E : Finset C), (∀ c ∈ S.finA σ n E, σ c = τ c) → S.finA τ n E = S.finA σ n E
   | 0, _, _ => rfl
   | n + 1, E, h => by
@@ -22,6 +25,7 @@ lemma finA_stab {σ τ : C → Yc} : ∀ (n : ℕ) (E : Finset C), (∀ c ∈ S.
       rw [finA_some (h1 ▸ h2)]
       exact finA_stab n _ h
 
+/-- **塔性质。** -/
 theorem tower {G : Finset C → (C → Yc) → ℝ≥0∞} (hG : ∀ A, Measurable (G A)) (n : ℕ) (E : Finset C) :
     ∫⁻ σ, G (S.finA σ n E) σ ∂(Measure.pi fun _ => γY) = ∫⁻ σ, (∫⋯∫⁻_(S.finA σ n E)ᶜ, G (S.finA σ n E) ∂fun _ => γY) σ ∂(Measure.pi fun _ => γY) := by
   have key : ∀ {H : Finset C → (C → Yc) → ℝ≥0∞}, (∀ A, Measurable (H A)) → ∫⁻ σ, H (S.finA σ n E) σ ∂(Measure.pi fun _ => γY) =

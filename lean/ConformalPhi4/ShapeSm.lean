@@ -1,4 +1,6 @@
-/- Locality and symmetry of the activities. See `loc_nice2`. -/
+/-
+具体泛函 `T θ` 沿二维仿射子空间光滑，从而满足 `Nice`。
+-/
 import ConformalPhi4.PairPot
 import ConformalPhi4.SmInt
 
@@ -25,6 +27,7 @@ open Tiling JetN PolFun
 
 variable {𝔽 : Type*} [AddCommGroup 𝔽] [Module ℝ 𝔽] [MeasurableSpace 𝔽] {L : ℕ}
 
+/-- 沿直线与沿二维子空间都光滑时，`NiceN` 给出 `Nice`。 -/
 lemma Fld.NiceN.nice {F : Fld 𝔽 L} {n : ℕ} {X : Finset Blk} {a : 𝔽 → ℝ} (h : F.NiceN n X a)
     (hs : ∀ φ (T : ℝ × ℝ →ₗ[ℝ] 𝔽), ContDiff ℝ JetK.nj fun q : ℝ × ℝ => ((a (φ + T q) : ℝ) : ℂ)) :
     F.Nice X a := ⟨h.loc, h.meas, hs⟩
@@ -41,11 +44,12 @@ lemma _root_.ConformalPhi4.Flow.Fld.PX_smul (F : Fld 𝔽 L) (X : Finset Blk) (t
     F.PX X (t • ψ) = |t| * F.PX X ψ := by
   unfold Fld.PX; rw [mul_sum]; exact sum_congr rfl fun x _ => by rw [map_smul_eq_mul, Real.norm_eq_abs]
 
+/-- **沿二维仿射子空间光滑。** -/
 theorem sm2 (hθ : S.Adm θ B) (hB : 0 ≤ B) (φ : 𝔽) (T : ℝ × ℝ →ₗ[ℝ] 𝔽) :
     ContDiff ℝ JetK.nj fun q : ℝ × ℝ => ((S.T θ (φ + T q) : ℝ) : ℂ) := by
   classical
   obtain ⟨C, d, hC, hb, -⟩ := S.pol.bds
-
+  -- 坏点
   have hg : ∀ᵐ a ∂S.m, (∀ i φ, |S.e a i φ| ≤ S.cE * ∑ x ∈ X, F.p x φ) ∧ ∀ i, |θ a i| ≤ B :=
     S.e_le.and hθ.bd
   set N : Set S.α := toMeasurable S.m {a | ¬ ((∀ i φ, |S.e a i φ| ≤ S.cE * ∑ x ∈ X, F.p x φ) ∧ ∀ i, |θ a i| ≤ B)} with hN
@@ -131,6 +135,7 @@ theorem sm2 (hθ : S.Adm θ B) (hB : 0 ≤ B) (φ : 𝔽) (T : ℝ × ℝ →ₗ
     simp only [hW]
     gcongr
 
+/-- **具体泛函满足 `Nice`。** -/
 theorem nice2 (hθ : S.Adm θ B) (hB : 0 ≤ B) : F.Nice X (S.T θ) := (nice hθ hB JetK.nj).nice (sm2 hθ hB)
 
 end Shape

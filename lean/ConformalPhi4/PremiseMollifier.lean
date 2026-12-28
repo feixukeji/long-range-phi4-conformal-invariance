@@ -1,8 +1,9 @@
-/- Verification of the covariance and flow hypotheses. See `exists_radial_noise_bump`. -/
 import ConformalPhi4.Statement
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import Mathlib.Tactic.Linarith
+
+/-! 定理 F 的紫外磨光函数在单位尺度上的构造。 -/
 
 open MeasureTheory
 open scoped ContDiff
@@ -15,7 +16,7 @@ private theorem integral_scale3 (f : R3 → ℝ) {ℓ : ℝ} (hℓ : 0 < ℓ) :
     show Module.finrank ℝ R3 = 3 by simp, abs_of_pos (by positivity), smul_eq_mul,
     ← mul_assoc, mul_inv_cancel₀ (pow_pos hℓ _).ne', one_mul]
 
--- Rescale a smooth mollifier while preserving its integral.
+/-- 积分保持不变的紫外磨光函数缩放。 -/
 noncomputable def scaled (ρ : Mollifier R3) {ℓ : ℝ} (hℓ : 0 < ℓ) : Mollifier R3 where
   toFun x := ℓ ^ (3 : ℕ) * ρ.toFun (ℓ • x)
   smooth := contDiff_const.mul (ρ.smooth.comp (contDiff_id.const_smul ℓ))
@@ -27,11 +28,13 @@ noncomputable def scaled (ρ : Mollifier R3) {ℓ : ℝ} (hℓ : 0 < ℓ) : Moll
 theorem scaled_apply (ρ : Mollifier R3) {ℓ : ℝ} (hℓ : 0 < ℓ) (x : R3) :
     (ρ.scaled hℓ).toFun x = ℓ ^ (3 : ℕ) * ρ.toFun (ℓ • x) := rfl
 
+/-- 选定的单位尺度不改变 `SD.LK` 所用的磨光函数 L¹ 质量。 -/
 theorem scaled_abs_integral (ρ : Mollifier R3) {ℓ : ℝ} (hℓ : 0 < ℓ) :
     (∫ x, |(ρ.scaled hℓ).toFun x|) = ∫ x, |ρ.toFun x| := by
   simp only [scaled_apply, abs_mul, abs_of_pos (pow_pos hℓ 3)]
   exact integral_scale3 (fun x => |ρ.toFun x|) hℓ
 
+/-- 欧氏支集半径可缩到 1/16，尺度只依赖给定的磨光函数。 -/
 theorem exists_small_support (ρ : Mollifier R3) :
     ∃ (ℓ : ℝ) (hℓ : 0 < ℓ), 1 ≤ ℓ ∧
       ∀ x : R3, (1 / 16 : ℝ) < ‖x‖ → (ρ.scaled hℓ).toFun x = 0 := by
@@ -53,6 +56,7 @@ end ConformalPhi4.Mollifier
 
 namespace ConformalPhi4.Flow.FC
 
+/-- 可取与外部磨光函数无关的非负光滑径向白噪声核原型。 -/
 theorem exists_radial_noise_bump :
     ∃ G : R3 → ℝ, ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) G ∧ HasCompactSupport G ∧
       (∀ x : R3, (1 / 4 : ℝ) ≤ ‖x‖ → G x = 0) ∧

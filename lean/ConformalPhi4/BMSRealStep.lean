@@ -1,5 +1,6 @@
-/- Real step in the renormalization group. See `concreteK_ofReal`. -/
 import ConformalPhi4.BMSRealCoefficients
+
+/-! 实活动度在规范场限制上的一步识别。 -/
 
 open Finset MeasureTheory
 
@@ -58,6 +59,7 @@ private theorem lv_zero (P : CPar) (L : ℕ) (φ : Sm) : lv P L 0 φ = φ := by
   ext y
   simp [lv_apply]
 
+/-- B12 的粗活动度在规范光滑场上等于实值的 OneStep.Kn。 -/
 theorem concreteK_ofReal {Ω : Type*} [MeasurableSpace Ω] {L : ℕ}
     (P : CPar) (hσ : 2 ≤ P.σ) (hL : Odd L) (M : Measure Ω) (ζ : Ω → Sm)
     (U : Ust Sm) (D : Cov) (w : WeightedKernels) (R : ∀ X : Finset Blk, Field P.σ hσ X → ℂ)

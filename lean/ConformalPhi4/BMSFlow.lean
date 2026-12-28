@@ -1,4 +1,9 @@
-/- Flow in the renormalization group. See `existsUnique_critical`. -/
+/-
+引理 8.1，以 [2] 的一步映射的估计为前提。
+
+前提采用《核实报告》附录 B 的 B13、B14（[2] 的 (6.4)–(6.7)、(6.15)、(6.16)、Lemma 5.9、6.1 的改正形式），
+写成结构 `Flow`。`R` 与 `𝐰` 所在的空间是任意实赋范空间，不要求完备。B15（双曲性）在这里推出，不作假设。
+-/
 import ConformalPhi4.CriticalOrbit
 import Mathlib.Analysis.Normed.Module.Basic
 
@@ -13,33 +18,33 @@ namespace BMS
 variable {𝓡 𝓦 : Type*} [NormedAddCommGroup 𝓡] [NormedSpace ℝ 𝓡] [NormedAddCommGroup 𝓦]
   [NormedSpace ℝ 𝓦]
 
--- Quartic displacement, mass, remainder and kernels.
+/-- 状态 `u = (g̃, μ, R, 𝐰)`。 -/
 abbrev State (𝓡 𝓦 : Type*) := ℝ × ℝ × 𝓡 × 𝓦
 
--- Maximum of the four normalized coordinate sizes.
+/-- 盒范数，权为 `a = ε^{3/2}`、`b = ε^{2-δ}`、`d = ε^{11/4-η}`、`c = c_w`。 -/
 noncomputable def nrm (a b d c : ℝ) (u : State 𝓡 𝓦) : ℝ :=
   max |u.2.1 / b| (max |u.1 / a| (max (‖u.2.2.1‖ / d) (‖u.2.2.2‖ / c)))
 
--- Coordinate maps for one step of the flow.
+/-- 一步映射的数据。 -/
 structure FlowMap (𝓡 𝓦 : Type*) [NormedAddCommGroup 𝓡] [NormedSpace ℝ 𝓡] [NormedAddCommGroup 𝓦]
     [NormedSpace ℝ 𝓦] where
-
+  /-- `2 - L^ε` -/
   θ : ℝ
-
+  /-- `L^{(3+ε)/2}` -/
   lam : ℝ
   xi : State 𝓡 𝓦 → ℝ
   rho : State 𝓡 𝓦 → ℝ
   U : State 𝓡 𝓦 → 𝓡
-
+  /-- `𝐯` -/
   v0 : 𝓦
-
+  /-- `𝐰 ↦ 𝐰_L` -/
   lin : 𝓦 →ₗ[ℝ] 𝓦
 
--- Apply the transformation in all coordinates.
+/-- `f(u)`。 -/
 def FlowMap.f (F : FlowMap 𝓡 𝓦) (u : State 𝓡 𝓦) : State 𝓡 𝓦 :=
   (F.θ * u.1 + F.xi u, F.lam * u.2.1 + F.rho u, F.U u, F.v0 + F.lin u.2.2.2)
 
--- Bounds for scalar and remainder corrections.
+/-- 一步映射的界与 Lipschitz 界，数值常数留作参数。 -/
 structure Bounds (F : FlowMap 𝓡 𝓦) (a b d c x y x' y' κ ρ : ℝ) : Prop where
   a_pos : 0 < a
   b_pos : 0 < b
@@ -68,11 +73,10 @@ structure Bounds (F : FlowMap 𝓡 𝓦) (a b d c x y x' y' κ ρ : ℝ) : Prop 
 
 variable {F : FlowMap 𝓡 𝓦} {a b d c x y x' y' κ ρ : ℝ}
 
--- Pack the coordinates of the recursion.
+/-- 归一化坐标 `(μ/b, (g̃/a, R/d, 𝐰/c))`，在其中盒范数就是乘积空间的范数。 -/
 noncomputable def toState (a b d c : ℝ) (z : ℝ × (ℝ × 𝓡 × 𝓦)) : State 𝓡 𝓦 :=
   (a * z.2.1, b * z.1, d • z.2.2.1, c • z.2.2.2)
 
--- Unpack the state into scalar and stable components.
 noncomputable def ofState (a b d c : ℝ) (u : State 𝓡 𝓦) : ℝ × (ℝ × 𝓡 × 𝓦) :=
   (u.2.1 / b, (u.1 / a, d⁻¹ • u.2.2.1, c⁻¹ • u.2.2.2))
 
@@ -102,11 +106,10 @@ lemma toState_sub (z z' : ℝ × (ℝ × 𝓡 × 𝓦)) :
     toState a b d c (z - z') = toState a b d c z - toState a b d c z' := by
   simp only [toState, Prod.fst_sub, Prod.snd_sub, mul_sub, smul_sub, Prod.mk_sub_mk]
 
--- Mass correction after centering.
+/-- 归一化坐标中的 `ρ̃` 与其余分量。 -/
 noncomputable def rho' (F : FlowMap 𝓡 𝓦) (a b d c : ℝ) (z : ℝ × (ℝ × 𝓡 × 𝓦)) : ℝ :=
   F.rho (toState a b d c z) / b
 
--- Transformed remainder in the stable variables.
 noncomputable def U' (F : FlowMap 𝓡 𝓦) (a b d c : ℝ) (z : ℝ × (ℝ × 𝓡 × 𝓦)) : ℝ × 𝓡 × 𝓦 :=
   (F.θ * z.2.1 + F.xi (toState a b d c z) / a, d⁻¹ • F.U (toState a b d c z),
     c⁻¹ • (F.v0 + F.lin (c • z.2.2.2)))
@@ -241,6 +244,7 @@ lemma toState_iterate (h : Bounds F a b d c x y x' y' κ ρ) (z : ℝ × (ℝ ×
   | succ k ih =>
     rw [Function.iterate_succ_apply', Function.iterate_succ_apply', toState_step h, ih]
 
+/-- **引理 8.1(b)**：两条留在 `B(1/4)` 中的轨道之差按 `κ^k` 衰减。 -/
 theorem orbit_contraction (h : Bounds F a b d c x y x' y' κ ρ) {u u' : State 𝓡 𝓦}
     (hu : ∀ k, nrm a b d c (F.f^[k] u) ≤ 1 / 4) (hu' : ∀ k, nrm a b d c (F.f^[k] u') ≤ 1 / 4)
     (k : ℕ) : nrm a b d c (F.f^[k] u - F.f^[k] u') ≤ κ ^ k * nrm a b d c (u - u') := by
@@ -254,6 +258,7 @@ theorem orbit_contraction (h : Bounds F a b d c x y x' y' κ ρ) {u u' : State �
     toState_iterate h, hto, hto] at key
   exact key
 
+/-- **引理 8.1(a)**：给定 `(g̃₀, R₀, 𝐰₀)`，恰有一个 `μ₀`，`|μ₀| ≤ b/4`，使轨道永远留在 `B(1/4)` 中。 -/
 theorem existsUnique_critical (h : Bounds F a b d c x y x' y' κ ρ) {g₀ : ℝ} {R₀ : 𝓡} {w₀ : 𝓦}
     (hg : |g₀| ≤ a / 4) (hR : ‖R₀‖ ≤ d / 4) (hw : ‖w₀‖ ≤ c / 4) :
     ∃! μ₀ : ℝ, |μ₀| ≤ b / 4 ∧ ∀ k, nrm a b d c (F.f^[k] (g₀, μ₀, R₀, w₀)) ≤ 1 / 4 := by

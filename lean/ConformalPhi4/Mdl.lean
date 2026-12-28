@@ -1,4 +1,6 @@
-/- The Gaussian model. See `φ_sh`. -/
+/-
+具体的模型：胞腔的噪声与最粗的场的噪声；场、线性泛函 `X_v`、Cameron–Martin 公式。
+-/
 import ConformalPhi4.Coarse
 import ConformalPhi4.ProdCM
 import ConformalPhi4.AlgInst
@@ -20,7 +22,7 @@ namespace CD
 
 variable (D : CD)
 
--- Kernel derivative represented in the noise space.
+/-- `k_{l,x}` 作为 `L²` 的元。 -/
 noncomputable def kv (l : List (Fin 3)) (x : E3) : HW := (D.kS_mem l x).toLp
 
 lemma vA_ae {A : Set (ℝ × E3)} (hA : MeasurableSet A) (v : HW) : (vA A hA v : ℝ × E3 → ℝ) =ᵐ[volume] A.indicator v := MemLp.coeFn_toLp _
@@ -63,6 +65,7 @@ lemma vA_inner2 {A : Set (ℝ × E3)} (hA : MeasurableSet A) (v w : HW) : ⟪vA 
   filter_upwards [vA_ae hA w] with p h1 hp
   rw [h1, indicator_of_mem hp]
 
+/-- 胞腔的核。 -/
 theorem ker_kv {L : ℕ} (hL : 0 < L) (c : Blk) (l : List (Fin 3)) (x : E3) : ((D.GG L c).K.Dw l).k x = vA (cel L c) (cel_meas c) (D.kv l x) := by
   have e : ((D.GG L c).K.Dw l).k = (D.dm hL c).L l := by rw [D.GG_K hL]; exact Dm.ker_Dw (D.dm hL c) (Bc_cpt c) (fun p _ hx => D.Sc_supp hL c p hx) l
   rw [e, Dm.L, kv, vA_toLp]
@@ -73,13 +76,15 @@ theorem ker_kv {L : ℕ} (hL : 0 < L) (c : Blk) (l : List (Fin 3)) (x : E3) : ((
   · rw [indicator_of_mem hp, indicator_of_mem hp, kS, if_pos (Tl_pos hL hp.1)]
   · rw [indicator_of_notMem hp, indicator_of_notMem hp]
 
+/-- 最粗的场的核。 -/
 theorem GB_kv (K : Cof) (l : List (Fin 3)) {U : Set E3} (hU : IsOpen U) (h1 : ∀ x ∈ U, (K.χ : E3 → ℝ) x = 1) {x : E3} (hx : x ∈ U) :
     ((D.GB K).K.Dw l).k x = vA {p : ℝ × E3 | K.T < p.1} (gtT_meas K.T) (D.kv l x) := by
   rw [D.GB_k K l hU h1 hx, kv, vA_toLp]; rfl
 
--- Vector representing a smeared field.
+/-- `F_g` 作为 `L²` 的元。 -/
 noncomputable def Fw {g : E3 → ℝ} (hg : Measurable g) (hgi : Integrable g volume) : HW := (D.Fv_mem hg hgi).toLp
 
+/-- Bochner 积分 `∫ g(x) k_x dx` 就是 `F_g`，限制到 `A` 上。 -/
 theorem int_kv {A : Set (ℝ × E3)} (hA : MeasurableSet A) {g : E3 → ℝ} (hg : Measurable g) (hgi : Integrable g volume) {k : E3 → HW}
     (hk : Integrable (fun x => g x • k x) (volume : Measure E3)) (h : ∀ x, g x ≠ 0 → k x = vA A hA (D.kv [] x)) :
     ∫ x, g x • k x = vA A hA (D.Fw hg hgi) := by
@@ -108,11 +113,13 @@ theorem int_kv {A : Set (ℝ × E3)} (hA : MeasurableSet A) {g : E3 → ℝ} (hg
 
 end CD
 
--- Concrete model of cells and a highest layer.
+/-! ### 模型 -/
+
+/-- 具体模型的数据。 -/
 structure Md where
   s : SD
   K : CD.Cof
-
+  /-- 场正确的区域的半径 -/
   Rg : ℝ
   hT : K.T = (s.L : ℝ) ^ (s.J + 1)
   hχ : ∀ x : E3, ‖x‖ < Rg → (K.χ : E3 → ℝ) x = 1
@@ -125,37 +132,37 @@ section
 
 variable (m : Md)
 
--- Cells contributing to the finite volume.
+/-- 胞腔。 -/
 abbrev C := {c // c ∈ m.s.Cl}
 
--- Underlying noise sample space.
+/-- 噪声的空间。 -/
 abbrev Om := (m.C → Yc) × Xc
 
--- Law of the independent noise coordinates.
+/-- 噪声的分布。 -/
 noncomputable def P : Measure m.Om := (Measure.pi fun _ => γY).prod (stdγ ℕ)
 
 instance : IsProbabilityMeasure m.P := by unfold P; infer_instance
 
 lemma Lp : 0 < m.s.L := by have := m.s.large; omega
 
--- Restriction to a cell.
+/-- 限制到胞腔。 -/
 noncomputable def rc (c : m.C) (v : CD.HW) : CD.HW := CD.vA (CD.cel m.s.L c.1) (CD.cel_meas c.1) v
 
--- Restriction to lengths above a cutoff.
+/-- 限制到 `τ > T`。 -/
 noncomputable def rT (v : CD.HW) : CD.HW := CD.vA {p : ℝ × E3 | m.K.T < p.1} (CD.gtT_meas m.K.T) v
 
--- Gaussian pairing with a noise vector.
+/-- 噪声的线性泛函。 -/
 noncomputable def X (v : CD.HW) (u : m.Om) : ℝ := ∑ c, (lsv (m.rc c v)).lin (u.1 c).1 + (lsv (m.rT v)).lin u.2
 
--- Variance of a noise pairing.
+/-- 方差。 -/
 noncomputable def N (v : CD.HW) : ℝ := ∑ c, ‖m.rc c v‖ ^ 2 + ‖m.rT v‖ ^ 2
 
 lemma N_nonneg (v : CD.HW) : 0 ≤ m.N v := add_nonneg (Finset.sum_nonneg fun _ _ => sq_nonneg _) (sq_nonneg _)
 
--- Translation of the noise coordinates.
+/-- 平移。 -/
 noncomputable def shv (v : CD.HW) (u : m.Om) : m.Om := (sh (fun c => lsv (m.rc c v)) Finset.univ u.1, u.2 + (lsv (m.rT v)).c)
 
--- Smooth field obtained from all layers.
+/-- 场。 -/
 noncomputable def φ (u : m.Om) : Sm := (m.s.D.GB m.K).I u.2 + ∑ c, m.s.D.Ic m.s.L c.1 (u.1 c).1
 
 lemma X_meas (v : CD.HW) : Measurable (m.X v) :=
@@ -172,6 +179,7 @@ lemma sh_meas {C : Type*} [Fintype C] [DecidableEq C] (v : C → LS) (A : Finset
 
 lemma shv_meas (v : CD.HW) : Measurable (m.shv v) := ((sh_meas _ _).comp measurable_fst).prodMk (measurable_snd.add_const _)
 
+/-- 几乎处处的性质由各坐标的性质得到。 -/
 lemma ae_cell (c : m.C) {p : Xc → Prop} (h : ∀ᵐ ξ ∂(stdγ ℕ), p ξ) : ∀ᵐ u ∂m.P, p (u.1 c).1 := by
   have h1 : MeasurePreserving (fun u : m.Om => (u.1 c).1) m.P (stdγ ℕ) :=
     measurePreserving_fst.comp ((measurePreserving_eval (fun _ : m.C => γY) c).comp measurePreserving_fst)
@@ -180,6 +188,7 @@ lemma ae_cell (c : m.C) {p : Xc → Prop} (h : ∀ᵐ ξ ∂(stdγ ℕ), p ξ) :
 lemma ae_B {p : Xc → Prop} (h : ∀ᵐ ξ ∂(stdγ ℕ), p ξ) : ∀ᵐ u ∂m.P, p u.2 :=
   (measurePreserving_snd (μ := (Measure.pi fun _ : m.C => γY)) (ν := stdγ ℕ)).quasiMeasurePreserving.ae h
 
+/-- 线性。 -/
 theorem X_comb (a b : ℝ) (v w : CD.HW) : ∀ᵐ u ∂m.P, m.X (a • v + b • w) u = a * m.X v u + b * m.X w u := by
   have h1 : ∀ᵐ u ∂m.P, ∀ c, (lsv (m.rc c (a • v + b • w))).lin (u.1 c).1 = a * (lsv (m.rc c v)).lin (u.1 c).1 + b * (lsv (m.rc c w)).lin (u.1 c).1 :=
     ae_all_iff.2 fun c => m.ae_cell c (LS.lin_comb _ fun n => by
@@ -193,6 +202,7 @@ theorem X_comb (a b : ℝ) (v w : CD.HW) : ∀ᵐ u ∂m.P, m.X (a • v + b •
   unfold X
   rw [a2, Finset.sum_congr rfl fun c _ => a1 c, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]; ring
 
+/-- **Cameron–Martin 公式。** -/
 theorem cm (v : CD.HW) {F : m.Om → ℝ≥0∞} (hF : Measurable F) :
     ∫⁻ u, F (m.shv v u) ∂m.P = ∫⁻ u, ENNReal.ofReal (Real.exp (m.X v u - m.N v / 2)) * F u ∂m.P := by
   have hw : Measurable fun u : m.Om => ENNReal.ofReal (Real.exp (m.X v u - m.N v / 2)) := ((m.X_meas v).sub_const _).exp.ennreal_ofReal
@@ -222,6 +232,7 @@ theorem cm (v : CD.HW) {F : m.Om → ℝ≥0∞} (hF : Measurable F) :
   simp only [lw, X, N, hsv, lsv_norm, Finset.sum_sub_distrib]
   rw [← Finset.sum_div]; ring
 
+/-- 指数矩。 -/
 theorem X_exp (v : CD.HW) : ∫⁻ u, ENNReal.ofReal (Real.exp (m.X v u)) ∂m.P = ENNReal.ofReal (Real.exp (m.N v / 2)) := by
   have h := m.cm v (F := fun _ => 1) measurable_const
   simp only [mul_one, lintegral_const, measure_univ] at h
@@ -230,6 +241,9 @@ theorem X_exp (v : CD.HW) : ∫⁻ u, ENNReal.ofReal (Real.exp (m.X v u)) ∂m.P
   simp only [e]
   rw [lintegral_const_mul _ ((m.X_meas v).sub_const _).exp.ennreal_ofReal, ← h, mul_one]
 
+/-! ### 场与线性泛函 -/
+
+/-- 场在一点的导数。 -/
 theorem φ_X (l : List (Fin 3)) {x : E3} (hx : ‖x‖ < m.Rg) : ∀ᵐ u ∂m.P, (pw l (m.φ u) : E3 → ℝ) x = m.X (m.s.D.kv l x) u := by
   have h1 : ∀ᵐ u ∂m.P, ∀ c : m.C, (pw l (m.s.D.Ic m.s.L c.1 (u.1 c).1) : E3 → ℝ) x = (lsv (m.rc c (m.s.D.kv l x))).lin (u.1 c).1 :=
     ae_all_iff.2 fun c => m.ae_cell c (by
@@ -245,6 +259,7 @@ theorem φ_X (l : List (Fin 3)) {x : E3} (hx : ‖x‖ < m.Rg) : ∀ᵐ u ∂m.P
   show (pw l ((m.s.D.GB m.K).I u.2) : E3 → ℝ) x + ((∑ c, pw l (m.s.D.Ic m.s.L c.1 (u.1 c).1) : Sm) : E3 → ℝ) x = _
   rw [Submodule.coe_sum, Finset.sum_apply, a2, Finset.sum_congr rfl fun c _ => a1 c, add_comm]; rfl
 
+/-- 场的积分。 -/
 theorem φ_int {g : E3 → ℝ} (hg : Continuous g) (hgc : HasCompactSupport g) (hgR : ∀ x, g x ≠ 0 → ‖x‖ < m.Rg) :
     ∀ᵐ u ∂m.P, ∫ x, g x * (m.φ u : E3 → ℝ) x = m.X (m.s.D.Fw hg.measurable (hg.integrable_of_hasCompactSupport hgc)) u := by
   have hi : ∀ G : GF CD.HW, Integrable (fun x => g x • G.K.k x) (volume : Measure E3) := fun G =>
@@ -270,6 +285,7 @@ theorem φ_int {g : E3 → ℝ} (hg : Continuous g) (hgc : HasCompactSupport g) 
   simp only [e]
   rw [integral_add (hI _) (integrable_finsetSum _ fun c _ => hI _), integral_finsetSum _ fun c _ => hI _, a2, Finset.sum_congr rfl fun c _ => a1 c, add_comm]; rfl
 
+/-- 平移后的场。 -/
 theorem φ_sh (v : CD.HW) : ∀ᵐ u ∂m.P, m.φ (m.shv v u) = m.φ u + ((m.s.D.GB m.K).K.tst (m.rT v) + ∑ c, (m.s.D.GG m.s.L c.1).K.tst (m.rc c v)) := by
   have h1 : ∀ᵐ u ∂m.P, ∀ c : m.C, (u.1 c).1 ∈ (m.s.D.GG m.s.L c.1).Dom := ae_all_iff.2 fun c => m.ae_cell c (m.s.D.GG m.s.L c.1).ae_Dom
   have h2 : ∀ᵐ u ∂m.P, u.2 ∈ (m.s.D.GB m.K).Dom := m.ae_B (m.s.D.GB m.K).ae_Dom

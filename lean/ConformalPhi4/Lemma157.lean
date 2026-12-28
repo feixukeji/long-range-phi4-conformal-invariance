@@ -1,4 +1,14 @@
-/- Decay of boundary effects on a local insertion. See `lemma_15_7_lim`. -/
+/-
+**引理 15.7**（局部插入）。
+
+`S` 是第 0 层的聚合物，`𝒪` 是只依赖 `S` 上的场的泛函，`N(𝒪 e^{-V(S)}) ≤ c`。存在常数 `c_∞`，只依赖
+`𝒪`、`S` 与体的流，使得对一切水平族 `Ω`、一切正则的 `Φ`，只要 `S` 在 `Ω_1` 中且其中一点属于 `Ω_K`，
+
+  `|Z_𝔈(Φ)^{-1} ∫ 𝒪 e^{-V} - c_∞| ≤ C θ^K`，
+
+`C` 只依赖 `c`、`|S|` 与参数。前提只有：体的流的定义（`IsFlow`）、附录 B 的估计（`Est`、`EstT`）、
+参数的小性。
+-/
 import ConformalPhi4.InsEnd
 
 open Finset MeasureTheory ProbabilityTheory Filter Topology
@@ -24,6 +34,9 @@ variable {B : Bulk F} {Om Om' : ℕ → Finset (Fin 3 → ℤ)} {V0 V0' : Blk �
 
 attribute [local irreducible] Dg
 
+/-! ### 流的局部性 -/
+
+/-- 插入的流与提出的常数的局部性。 -/
 theorem Wq_local (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hE' : B.EstT lam K₀) (hR : 2 < R)
     (hs : SmallI2 L κ₀ (2 ^ Dg L) cP (ρR R) M₁ M a β) (hp : SmallIns L R lam K₀ M₁ β θ Cp τ ν)
     (hn : 0 < n₀) (h : Levels L Om) (h' : Levels L Om') (h0 : x₀ ∈ act Om 0) (h0' : x₀ ∈ act Om' 0)
@@ -48,6 +61,7 @@ theorem Wq_local (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hE' : B.EstT lam K₀)
       (fun Y hy hY => (hω.bd Y (mem_polys.2 ⟨hY.trans fun x hx => mem_tl.2 (Or.inr hx), ⟨_, hy⟩⟩) hy).1)
       hb hb'
 
+/-- 提出的常数与水平族无关。 -/
 theorem dq_local (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hE' : B.EstT lam K₀) (hR : 2 < R)
     (hs : SmallI2 L κ₀ (2 ^ Dg L) cP (ρR R) M₁ M a β) (hp : SmallIns L R lam K₀ M₁ β θ Cp τ ν)
     (hn : 0 < n₀) (h : Levels L Om) (h' : Levels L Om') (h0 : x₀ ∈ act Om 0) (h0' : x₀ ∈ act Om' 0)
@@ -62,6 +76,8 @@ theorem dq_local (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hE' : B.EstT lam K₀)
   rw [dq, dq, if_pos h1, if_pos h1']
   exact dc_local h h' h0 h0' h1 h1' e2
     fun Y hy hY => (hω.bd Y (mem_polys.2 ⟨hY.trans fun x hx => mem_tl.2 (Or.inr hx), ⟨_, hy⟩⟩) hy).1
+
+/-! ### 范数的界 -/
 
 lemma Nq_act (h : Levels L Om) (h0 : x₀ ∈ act Om 0) : ∀ i, yv L Om x₀ (i + 1) ∈ act Om (i + 1) →
     Nq L Om x₀ θ Cp n₀ i = θ ^ i * n₀
@@ -97,7 +113,9 @@ lemma Nq_tail (hp : SmallIns L R lam K₀ M₁ β θ Cp τ ν) (hn : 0 < n₀) (
   · exact hC
   · exact le_rfl
 
--- Region and initial potential admitting the specified insertion.
+/-! ### 初始的插入 -/
+
+/-- 可以放 `𝒪` 的水平族与裸作用量：`S` 在 `Ω_1` 中，`Ω_1` 中的裸作用量是体的。 -/
 structure Dom (B : Bulk F) (S : Finset Blk) (Om : ℕ → Finset (Fin 3 → ℤ)) (V0 : Blk → 𝔽 → ℝ) :
     Prop where
   lev : Levels L Om
@@ -105,7 +123,7 @@ structure Dom (B : Bulk F) (S : Finset Blk) (Om : ℕ → Finset (Fin 3 → ℤ)
   bulk : ∀ x ∈ mg L Om 0, V0 x = B.V x
   sub : S ⊆ mg L Om 0
 
--- Initial weighted norm bound.
+/-- 初始的加权和。 -/
 noncomputable def n0 (M₁ c : ℝ) (S : Finset Blk) : ℝ := (M₁ ^ 2) ^ S.card * c
 
 lemma w₀_ins (hM : 1 ≤ M₁) {𝒪 : 𝔽 → ℝ} {S : Finset Blk} {c : ℝ} (hc : 0 < c)
@@ -134,9 +152,10 @@ lemma w₀_ins (hM : 1 ≤ M₁) {𝒪 : 𝔽 → ℝ} {S : Finset Blk} {c : ℝ
   · have he : X ≠ S := fun he => hX (he ▸ hS)
     funext φ; rw [w₀O, if_neg he]; rfl
 
-variable (B) in
+/-! ### 极限的常数 -/
 
--- Scalar extracted from the unrestricted trajectory at the indicated layer.
+variable (B) in
+/-- 第 `i` 步提出的常数，体的流中的值。 -/
 noncomputable def aInf (θ Cp n₀ ν : ℝ) (𝒪 : 𝔽 → ℝ) (S : Finset Blk) (x₀ : Blk) (i : ℕ) : ℝ :=
   if H : ∃ p : (ℕ → Finset (Fin 3 → ℤ)) × (Blk → 𝔽 → ℝ), B.Dom S p.1 p.2 ∧
       yv L p.1 x₀ (i + 2) ∈ act p.1 (i + 2) then
@@ -178,12 +197,11 @@ lemma aInf_bd (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hE' : B.EstT lam K₀) (h
   · rw [aInf, dif_neg H, abs_zero]; positivity
 
 variable (B) in
-
--- Bulk limit of the accumulated scalar contributions.
+/-- **`c_∞(𝒪)`**。 -/
 noncomputable def cInf (θ Cp n₀ ν : ℝ) (𝒪 : 𝔽 → ℝ) (S : Finset Blk) (x₀ : Blk) : ℝ :=
   ∑' i, B.aInf θ Cp n₀ ν 𝒪 S x₀ i
 
--- Bound the marked ratio by following the chosen block through its successive active ancestors.
+/-- **引理 15.7，锚块在深处的情形。** -/
 theorem lemma_15_7_anchor {C₁ ρ : ℝ} (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hE' : B.EstT lam K₀)
     (hR : 2 < R) (hs : SmallI2 L κ₀ (2 ^ Dg L) cP (ρR R) M₁ M a β)
     (hp : SmallIns L R lam K₀ M₁ β θ Cp τ ν) (he : SmallEnd L C₁ M₁ β ρ)
@@ -217,7 +235,7 @@ theorem lemma_15_7_anchor {C₁ ρ : ℝ} (hB : B.IsFlow) (hE : B.Est κ₀ cP R
       Cp * (θ ^ k * N) := by
     rw [abs_div, abs_of_pos hZ, div_le_iff₀ hZ]
     exact hI.trans (mul_le_mul_of_nonneg_right (Nq_tail hp hn h h0 hk hkj) hZ.le)
-
+  -- 常数的尾和
   set A := B.aInf θ Cp N ν 𝒪 S x₀ with hA
   set b : ℕ → ℝ := fun i => A i - if i < j then B.dq Om V0 x₀ θ Cp N ν (B.w₀O 𝒪 S) i else 0 with hb
   have hAb := aInf_bd (B := B) hB hE hE' hR hs hp hc hS hxS h𝒪
@@ -263,6 +281,9 @@ theorem lemma_15_7_anchor {C₁ ρ : ℝ} (hB : B.IsFlow) (hE : B.Est κ₀ cP R
   rw [e1]
   refine (abs_sub _ _).trans ((add_le_add hend hbsum).trans (le_of_eq (by ring)))
 
+/-! ### `S` 中任一点在深处 -/
+
+/-- 除以 `L` 取整使距离收缩。 -/
 lemma par_contract (hodd : Odd L) (hL : 180 ≤ L) (a b : Fin 3 → ℤ) (k : Fin 3) {d : ℤ}
     (hd : |a k - b k| ≤ d) : |par L a k - par L b k| ≤ 2 ∨ |par L a k - par L b k| + 1 ≤ d := by
   have h1 : 2 * |a k - L * par L a k| ≤ L - 1 := par_bound hodd (a k)
@@ -299,6 +320,7 @@ lemma iter_near (hodd : Odd L) (hL : 180 ≤ L) (x y : Blk) {d : ℤ} (hd : ∀ 
       · refine Or.inr ?_
         push_cast; linarith
 
+/-- 祖先活跃时，锚块就是祖先。 -/
 lemma yv_iter (h : Levels L Om) (h0 : x₀ ∈ act Om 0) : ∀ k, (up (L := L))^[k] x₀ ∈ act Om k →
     yv L Om x₀ k = (up (L := L))^[k] x₀
   | 0, _ => rfl
@@ -310,6 +332,7 @@ lemma yv_iter (h : Levels L Om) (h0 : x₀ ∈ act Om 0) : ∀ k, (up (L := L))^
     have h6 := yv_iter h h0 k (mem_act.2 ⟨h4, h5⟩)
     rw [yv, h6, cls_mg (mem_mg.2 ⟨h4, h5, h3⟩)]
 
+/-- `S` 中一点的第 `K` 层祖先活跃，`K` 大，则任一点的第 `K-1` 层祖先活跃。 -/
 lemma deep_move (h : Levels L Om) (hS : Conn (Tch L) S) (hS0 : ∀ x ∈ S, x.lev = 0) {x₁ : Blk}
     (hx₁ : x₁ ∈ S) (hx₀ : x₀ ∈ S) {k : ℕ} (hk : 2 * S.card ≤ k)
     (h1 : (up (L := L))^[k + 1] x₁ ∈ act Om (k + 1)) : (up (L := L))^[k] x₀ ∈ act Om k := by
@@ -346,10 +369,11 @@ lemma deep_move (h : Levels L Om) (hS : Conn (Tch L) S) (hS0 : ∀ x ∈ S, x.le
   show |((up (L := L))^[k] x₀).pos m - L * par L ((up (L := L))^[k] x₁).pos m| ≤ 10 * L
   linarith
 
--- Uniform constant in the local expectation estimate.
+/-- (15.13) 中的常数，只依赖 `c`、`|S|` 与参数。 -/
 noncomputable def C157 (Cp θ M₁ c : ℝ) (S : Finset Blk) : ℝ :=
   (Cp + 2 ^ 16 * (1 - θ)⁻¹) * n0 M₁ c S * θ⁻¹ ^ (2 * S.card + 2)
 
+/-- `c_∞(𝒪)` 的界，对平移一致。 -/
 lemma cInf_bd (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hE' : B.EstT lam K₀) (hR : 2 < R)
     (hs : SmallI2 L κ₀ (2 ^ Dg L) cP (ρR R) M₁ M a β) (hp : SmallIns L R lam K₀ M₁ β θ Cp τ ν)
     (hc : 0 < c) (hS : Conn (Tch L) S) (hxS : x₀ ∈ S)
@@ -373,7 +397,8 @@ lemma cInf_bd (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hE' : B.EstT lam K₀) (h
   have := mul_nonneg hCp hn.le
   linarith
 
--- Compare a local expectation with the limiting coefficient at a specified shielding depth.
+/-- **引理 15.7。** `c_∞` 与 `Ω`、边界的势 `V0`、外场 `Φ` 都无关，且有与 `S` 的位置无关的界。
+（`c_∞` 等于无穷体积临界测度下 `𝒪` 的期望这一点没有在这里证。） -/
 theorem lemma_15_7 {C₁ ρ : ℝ} (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hE' : B.EstT lam K₀)
     (hR : 2 < R) (hs : SmallI2 L κ₀ (2 ^ Dg L) cP (ρR R) M₁ M a β)
     (hp : SmallIns L R lam K₀ M₁ β θ Cp τ ν) (he : SmallEnd L C₁ M₁ β ρ)
@@ -396,7 +421,7 @@ theorem lemma_15_7 {C₁ ρ : ℝ} (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hE' 
     have := hp.Cp_ge; positivity
   have hθi : 1 ≤ θ⁻¹ := (one_le_inv₀ hθ).2 hp.θ_lt.le
   have hm : 1 ≤ S.card := card_pos.2 hS.1
-
+  -- 统一的比较
   have fin : ∀ k, K ≤ k + (2 * S.card + 2) →
       (Cp + 2 ^ 16 * (1 - θ)⁻¹) * n0 M₁ c S * θ ^ k ≤ C157 Cp θ M₁ c S * θ ^ K := by
     intro k hk
@@ -419,7 +444,7 @@ theorem lemma_15_7 {C₁ ρ : ℝ} (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hE' 
       (k := 0) (by omega) h2 hΦ
     exact ⟨h4, h5.trans (fin 0 (by omega))⟩
 
--- Convergence of ratios when the depth of integration around the insertion diverges.
+/-- 推论：沿任意一列停止尺度，只要 `S` 处的停止尺度趋于无穷，`𝒪` 的条件期望就趋于同一个 `c_∞`。 -/
 theorem lemma_15_7_lim {C₁ ρ : ℝ} (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hE' : B.EstT lam K₀)
     (hR : 2 < R) (hs : SmallI2 L κ₀ (2 ^ Dg L) cP (ρR R) M₁ M a β)
     (hp : SmallIns L R lam K₀ M₁ β θ Cp τ ν) (he : SmallEnd L C₁ M₁ β ρ)

@@ -1,4 +1,6 @@
-/- Transport of a local insertion. See `InsD.insE`. -/
+/-
+插入 `∫_x φ⁴`：近处能量的一致界。
+-/
 import ConformalPhi4.FamF
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -14,7 +16,7 @@ namespace FC
 
 open Tiling ConformalPhi4.Lattice Reveal Reveal.Alg CD Cpt Cluster
 
--- Quartic energy on one unit block.
+/-- 单位块上的能量。 -/
 noncomputable def e4 (p : Pos) (φ : Sm) : ℝ := ∫ y in cb ⟨0, p⟩, (φ : E3 → ℝ) y ^ 4
 
 lemma e4_nonneg (p : Pos) (φ : Sm) : 0 ≤ e4 p φ := integral_nonneg fun _ => by positivity
@@ -35,12 +37,13 @@ lemma good1 : Good 1 1 1 0 0 := ⟨le_rfl, le_rfl, by norm_num, by norm_num⟩
 
 variable (v : VB s)
 
--- Constant in the bound on an energy insertion.
+/-- 插入的界的常数。 -/
 noncomputable def cE : ℝ := 2 * ((8 * (2 / v.g₀ * Real.exp (FSp.Cst v.A₀ v.g₀ v.P.h)) + |FSp.Cup 1 0 0 0 1 v.P.h| * Real.exp (FSp.Cst v.A₀ v.g₀ v.P.h)))
 
 lemma cE_pos : 0 < cE v := by
   have := v.g0; unfold cE; positivity
 
+/-- **插入 `∫_x φ⁴` 的界。** -/
 theorem e4_bd (p : Pos) : (fld v.P s.L s.odd).Bd {⟨0, p⟩} (fun φ => e4 p φ * ∏ x ∈ {(⟨0, p⟩ : Blk)}, Real.exp (-v.B.V x φ)) (cE v) := by
   set F := fld v.P s.L s.odd with hF
   set E : FSp F := fsp v.P s.L s.odd with hE
@@ -100,6 +103,7 @@ theorem e4_bd (p : Pos) : (fld v.P s.L s.odd).Bd {⟨0, p⟩} (fun φ => e4 p φ
     have h1 : 1 ≤ ∏ x ∈ ({x} : Finset Blk), F.G x φ := by simpa using F.prod_G_mono (Finset.empty_subset {x}) φ
     exact le_mul_of_one_le_right (cE_pos v).le h1
 
+/-- **引理 15.7 用于 `∫_x φ⁴`**，常数与位置无关。 -/
 theorem InsD.insE {v : VB s} (I : InsD v) : ∃ C : ℝ, 0 ≤ C ∧ ∀ p : Pos, ∃ c : ℝ, c ≤ C ∧ ∀ (g : Gm s) (w : V0d v g), InsP w.vb (e4 p) {⟨0, p⟩} c C I.θ := by
   have h1 := I.si.θ_lt; have h3 := I.si.θ_pos; have h4 := I.si.Cp_ge; have h5 := v.se.M1
   set C := (I.Cp + 2 ^ 16 * (1 - I.θ)⁻¹) * ((v.M₁ ^ 2) ^ 1 * cE v) * I.θ⁻¹ ^ (2 * 1 + 2) with hC

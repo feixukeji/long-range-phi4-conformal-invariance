@@ -1,4 +1,6 @@
-/- Estimates near a boundary. See `Eσ_le`. -/
+/-
+引理 15.12，近处：`∫ g φ` 的二阶矩由 `V` 控制（对固定的最粗的场）。
+-/
 import ConformalPhi4.NearC
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -19,18 +21,19 @@ section
 
 variable {s : SD} {v : VB s} {b : Sm} {g : Sm} {x₀ : E3} {d Cg : ℝ} {W : ((s.alg b).C → Yc) → ℝ≥0∞}
 
--- Weighted sum of nearby terminal energies and counts.
+/-- 附近的终块的加权能量与个数。 -/
 noncomputable def Eσ (b : Sm) (x₀ : E3) (d : ℝ) (σ : (s.alg b).C → Yc) : ℝ :=
   ∑ Q ∈ (fin' (St b (K0 s)) σ).filter (nr s x₀ d), vp (tJ s) x₀ (ct s.L Q) * (1 + en s.D.Δ s.L (Ph b (K0 s) σ) Q)
 
 lemma Eσ_nonneg (σ : (s.alg b).C → Yc) : 0 ≤ Eσ b x₀ d σ := Finset.sum_nonneg fun Q _ => mul_nonneg (vp_pos tJ_pos _ _).le (by have := en_nonneg (Δ := s.D.Δ) (L := s.L) (Ph b (K0 s) σ) Q; linarith)
 
--- Lattice indices in the near region.
+/-- 附近的格点。 -/
 noncomputable def An (s : SD) (x₀ : E3) (d : ℝ) : Finset Pos := (Fintype.piFinset fun _ : Fin 3 => Finset.Icc (-(s.Mc : ℤ)) s.Mc).filter fun a => ‖(ct s.L ⟨s.J, a⟩ : E3) - x₀‖ ≤ d + 3 * tJ s
 
--- Center of a lattice box at the top scale.
+/-- 格点处的中心。 -/
 def zJ (s : SD) (a : Pos) : Pos := fun k => ctr s.L ⟨s.J, a⟩ k
 
+/-- 格点的权之和有界。 -/
 lemma sum_An : ∑ a ∈ An s x₀ d, vp (tJ s) x₀ (ct s.L ⟨s.J, a⟩) ≤ 6 * I4 := by
   have ht := tJ_pos (s := s)
   have hv := vp_int ht x₀
@@ -59,6 +62,7 @@ lemma sum_An : ∑ a ∈ An s x₀ d, vp (tJ s) x₀ (ct s.L ⟨s.J, a⟩) ≤ 6
   calc _ ≤ 6 * (tJ s ^ 3)⁻¹ * (tJ s ^ 3 * I4) := mul_le_mul_of_nonneg_left h6 (by positivity)
     _ = _ := by field_simp
 
+/-- 按格点分组。 -/
 lemma Eσ_le (σ : (s.alg b).C → Yc) : Eσ b x₀ d σ ≤ 6 * ∑ a ∈ An s x₀ d, vp (tJ s) x₀ (ct s.L ⟨s.J, a⟩) * (tt b (K0 s) (InR s.L (zJ s a) (s.L ^ s.J)) σ + ee b (K0 s) (InR s.L (zJ s a) (s.L ^ s.J)) σ) := by
   have ht := tJ_pos (s := s)
   set F := (fin' (St b (K0 s)) σ).filter (nr s x₀ d) with hF
@@ -70,7 +74,7 @@ lemma Eσ_le (σ : (s.alg b).C → Yc) : Eσ b x₀ d σ ≤ 6 * ∑ a ∈ An s 
     obtain ⟨h1, h2⟩ := Finset.mem_filter.1 hQ
     refine Finset.mem_filter.2 ⟨Fintype.mem_piFinset.2 fun k => Finset.mem_Icc.2 (abs_le.1 ?_), ?_⟩
     · have h3 := (s.mem_Cl.1 (fin_sub b (K0 s) σ h1)).2 k
-
+      -- `|t a_k| ≤ |ct Q|_k + t/2`
       have hl := (mem_fin'.1 h1).1
       have h4 := (norm_le_pi_norm ((ct s.L Q : E3) - (ct s.L ⟨s.J, q Q⟩ : E3)) k).trans (h0 Q hQ)
       rw [Pi.sub_apply, Real.norm_eq_abs] at h4

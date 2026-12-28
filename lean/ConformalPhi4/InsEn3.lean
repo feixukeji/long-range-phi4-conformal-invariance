@@ -1,4 +1,6 @@
-/- Transport of a local insertion. See `fix_e4`. -/
+/-
+单位块上能量的期望的一致界（近处）。
+-/
 import ConformalPhi4.InsEn2
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -23,6 +25,7 @@ section
 
 variable {s : SD} {v : VB s} {b : Sm}
 
+/-- 能量与权之积有界。 -/
 lemma e4_Gu {p : Pos} (hp : ∀ k, 2 * |p k| ≤ s.ρ₀) : ∃ Bo : ℝ, ∀ φ, |e4 p φ * v.Gu φ| ≤ Bo := by
   have hg := v.g0
   have hA := A0_nonneg v
@@ -67,8 +70,7 @@ lemma e4_Gu {p : Pos} (hp : ∀ k, 2 * |p k| ≤ s.ρ₀) : ∃ Bo : ℝ, ∀ φ
   exact mul_le_mul h3 h1 (Finset.prod_nonneg fun _ _ => (Real.exp_pos _).le) (by positivity)
 
 variable (b) in
-
--- Indicator of the event of sufficient integration depth.
+/-- 好的事件。 -/
 noncomputable def indG (p : Pos) (E : Finset (s.alg b).C) (σ : (s.alg b).C → Yc) : ℝ≥0∞ := if (up (L := s.L))^[1] ⟨0, p⟩ ∈ act ((s.alg b).Ω E σ) 1 then 1 else 0
 
 lemma indG_meas (p : Pos) (E : Finset (s.alg b).C) : Measurable (indG b p E) := by
@@ -91,6 +93,7 @@ lemma tow_G (S : Strat (s.alg b).C) (p : Pos) {W : ((s.alg b).C → Yc) → ℝ�
   rw [indG_dep p (Ef S σ) (σ := Function.updateFinset σ (Ef S σ)ᶜ y) (τ := σ) fun c hc => by
     rw [Function.updateFinset, dif_neg (by simpa using hc)]]
 
+/-- 好的情形的条件期望。 -/
 lemma cond_e4 (S : SM v) (hJ : 1 ≤ s.J) {p : Pos} (hpr : ∀ k, 2 * |p k| ≤ s.ρ₀) {c C θ : ℝ} (I : InsP v (e4 p) {⟨0, p⟩} c C θ) (σ : (s.alg b).C → Yc) :
     indG b p (Ef (St b (KF s)) σ) σ * (∫⋯∫⁻_(Ef (St b (KF s)) σ)ᶜ, WO v b (e4 p) ∂fun _ => γY) σ ≤ ENNReal.ofReal (c + C * θ) * (∫⋯∫⁻_(Ef (St b (KF s)) σ)ᶜ, v.W0 b ∂fun _ => γY) σ := by
   have hS : (St b (KF s)).nxt = (s.alg b).nxt := rfl
@@ -132,6 +135,7 @@ lemma cond_e4 (S : SM v) (hJ : 1 ≤ s.J) {p : Pos} (hpr : ∀ k, 2 * |p k| ≤ 
   calc v.κc * ZO ≤ v.κc * ((c + C * θ) * Z) := mul_le_mul_of_nonneg_left z5 hk.le
     _ = _ := by ring
 
+/-- **固定最粗的场，能量的期望。** -/
 theorem fix_e4 (S : SM v) (hJ : 1 ≤ s.J) {p : Pos} {ρ : ℕ} (hout : ∀ k, 2 * (|p k| + ρ + 1) ≤ s.ρ₀) {c C θ : ℝ} (I : InsP v (e4 p) {⟨0, p⟩} c C θ) :
     ∫⁻ σ, WO v b (e4 p) σ ∂(μC (s := s) b) ≤ ENNReal.ofReal (c + C * θ) * ∫⁻ σ, v.W0 b σ ∂(μC (s := s) b) + ENNReal.ofReal (2 / v.g₀ * Vq v b (v.W0 b) p ρ) := by
   have hg := v.g0

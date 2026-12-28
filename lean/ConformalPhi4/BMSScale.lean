@@ -1,6 +1,7 @@
-/- Scale in the renormalization group. See `shrinkField_restrictSmooth`. -/
 import ConformalPhi4.BMSField
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+
+/-! B0 中从粗块场到细块场的拉回。 -/
 
 open Set MeasureTheory MeasureTheory.Measure Filter Topology
 open scoped Pointwise ENNReal InnerProductSpace
@@ -82,7 +83,7 @@ private theorem memLp_shrink {L : ℕ} (hL : Odd L) (x : Blk)
   exact ((Lp.memLp u).mono_measure (Measure.restrict_mono (shrink_cb hL x) le_rfl)).smul_measure
     ENNReal.ofReal_ne_top
 
--- Pullback of one weak derivative to a fine block.
+/-- 细块上一个弱导数分量的拉回。 -/
 noncomputable def shrinkL2 {L : ℕ} (hL : Odd L) (x : Blk) :
     BlockL2 (up (L := L) x) →ₗ[ℝ] BlockL2 x := by
   let hm := memLp_shrink hL x
@@ -198,7 +199,7 @@ theorem weakJet_shrink {L : ℕ} (hL : Odd L) (x : Blk) (Δ : ℝ) (a : MultiInd
   linear_combination ((L : ℝ) ^ 3 * (-1 : ℝ) ^ order a *
     ⟪u, smoothL2 (up (L := L) x) (scl 1 L (testDeriv a ψ))⟫_ℝ) * hp
 
--- Field rescaling from the coarse space to the fine space.
+/-- B0 的细坐标场 φ_{L⁻¹}，可限制到任意指定的细块集。 -/
 noncomputable def shrinkField {σ : ℕ} {hσ : 2 ≤ σ} {X Z : Finset Blk}
     {L : ℕ} (hL : Odd L) (Δ : ℝ) (hXZ : ∀ x ∈ X, up (L := L) x ∈ Z) :
     Field σ hσ Z →ₗ[ℝ] Field σ hσ X where

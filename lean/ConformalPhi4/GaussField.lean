@@ -1,4 +1,11 @@
-/- Gaussian fields and integration by parts. See `I_exp`. -/
+/-
+由 Hilbert 空间值的光滑紧支核 `k : ℝ³ → H` 构造光滑的高斯场
+
+  `I ξ (x) = Σ_n ξ_n ⟨b_n, k(x)⟩`，
+
+`b` 是 Parseval 框架，`ξ_n` 是独立的标准正态变量。部分和沿一个子列在一切 `C^m` 中几乎处处收敛；
+收敛的集合 `𝒟` 是满测度的线性子空间，`I` 在其上线性。用来实现揭示算法中每个胞腔的场（§15.2）。
+-/
 import ConformalPhi4.SmDeriv
 import ConformalPhi4.RevealTree
 import Mathlib.Analysis.InnerProductSpace.Calculus
@@ -19,7 +26,7 @@ open Reveal
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
--- Smooth kernel with compact support.
+/-- 光滑紧支的核。 -/
 structure Kr (H : Type*) [NormedAddCommGroup H] [InnerProductSpace ℝ H] where
   k : E3 → H
   smo : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) k
@@ -27,18 +34,18 @@ structure Kr (H : Type*) [NormedAddCommGroup H] [InnerProductSpace ℝ H] where
 
 namespace Kr
 
--- Partial derivative of the kernel.
+/-- 核的偏导数。 -/
 noncomputable def D (ν : Fin 3) (K : Kr H) : Kr H where
   k y := fderiv ℝ K.k y (ev ν)
   smo := (K.smo.fderiv_right (m := ((⊤ : ℕ∞) : WithTop ℕ∞)) (by simp)).clm_apply contDiff_const
   cpt := (K.cpt.fderiv (𝕜 := ℝ)).mono fun y hy => fun h0 => hy (by show fderiv ℝ K.k y (ev ν) = 0; rw [h0]; rfl)
 
--- Kernel differentiated along a coordinate word.
+/-- 核的高阶偏导数。 -/
 noncomputable def Dw : List (Fin 3) → Kr H → Kr H
   | [], K => K
   | ν :: l, K => (Dw l K).D ν
 
--- Pairing of the kernel with a fixed Hilbert vector.
+/-- `x ↦ ⟨v, k(x)⟩`。 -/
 noncomputable def tst (K : Kr H) (v : H) : Sm := ⟨fun x => ⟪v, K.k x⟫, contDiff_const.inner ℝ K.smo⟩
 
 lemma tst_apply (K : Kr H) (v : H) (x : E3) : (K.tst v : E3 → ℝ) x = ⟪v, K.k x⟫ := rfl
@@ -66,10 +73,12 @@ lemma norm_int (K : Kr H) : Integrable (fun x => ‖K.k x‖) (volume : Measure 
 
 end Kr
 
--- Finite linear combination of Gaussian coordinates.
+/-! ### 有限个坐标的线性函数 -/
+
+/-- `Σ_{n ∈ s} c_n ξ_n`。 -/
 noncomputable def fin (s : Finset ℕ) (c : ℕ → ℝ) (ξ : Xc) : ℝ := ∑ n ∈ s, ξ n * c n
 
--- Sequence truncated to a finite set.
+/-- 作为有限支的序列。 -/
 noncomputable def cut (s : Finset ℕ) (c : ℕ → ℝ) : FS ℕ :=
   ⟨fun n => if n ∈ s then c n else 0, s, fun _ hi => if_neg hi⟩
 
@@ -88,6 +97,7 @@ lemma fin_exp (s : Finset ℕ) (c : ℕ → ℝ) (t : ℝ) :
   simp only [cut_lin] at h1 h2
   rw [← h2, ofReal_integral_eq_lintegral_ofReal h1 (ae_of_all _ fun _ => (Real.exp_pos _).le)]
 
+/-- `E|X| ≤ 4 σ`。 -/
 lemma fin_abs (s : Finset ℕ) (c : ℕ → ℝ) {σ : ℝ} (hσ : 0 ≤ σ) (h : ∑ n ∈ s, c n ^ 2 ≤ σ ^ 2) :
     ∫⁻ ξ, ‖fin s c ξ‖ₑ ∂(stdγ ℕ) ≤ ENNReal.ofReal (4 * σ) := by
   have key : ∀ δ : ℝ, 0 < δ → σ ≤ δ → ∫⁻ ξ, ‖fin s c ξ‖ₑ ∂(stdγ ℕ) ≤ ENNReal.ofReal (4 * δ) := by
@@ -129,6 +139,7 @@ lemma fin_abs (s : Finset ℕ) (c : ℕ → ℝ) {σ : ℝ} (hσ : 0 ≤ σ) (h 
     exact ge_of_tendsto h2 (eventually_mem_nhdsWithin.mono fun δ hδ => key δ hδ (by rw [← h0]; exact le_of_lt hδ))
   · exact key σ h0 le_rfl
 
+/-- 一维：`E e^{a t²} ≤ 2`，`a ≤ 1/4`。 -/
 lemma gauss_sq {a : ℝ} (ha : a ≤ 1 / 4) : ∫⁻ t, ENNReal.ofReal (Real.exp (a * t ^ 2)) ∂(gaussianReal 0 1) ≤ 2 := by
   have hm : Measurable fun t : ℝ => ENNReal.ofReal (Real.exp (1 / 4 * t ^ 2)) := by fun_prop
   refine (lintegral_mono (g := fun t : ℝ => ENNReal.ofReal (Real.exp (1 / 4 * t ^ 2))) fun t =>
@@ -153,6 +164,7 @@ lemma gauss_sq {a : ℝ} (ha : a ≤ 1 / 4) : ∫⁻ t, ENNReal.ofReal (Real.exp
   calc √2 ≤ √4 := Real.sqrt_le_sqrt (by norm_num)
     _ = 2 := by rw [show (4 : ℝ) = 2 ^ 2 by norm_num]; exact Real.sqrt_sq (by norm_num)
 
+/-- `E e^{λ X²} ≤ 2`，`λ σ² ≤ 1/4`。 -/
 lemma fin_sq (s : Finset ℕ) (c : ℕ → ℝ) {lam : ℝ} (h0 : 0 ≤ lam) (h : lam * ∑ n ∈ s, c n ^ 2 ≤ 1 / 4) :
     ∫⁻ ξ, ENNReal.ofReal (Real.exp (lam * fin s c ξ ^ 2)) ∂(stdγ ℕ) ≤ 2 := by
   have hm := fin_meas s c
@@ -175,7 +187,9 @@ lemma fin_sq (s : Finset ℕ) (c : ℕ → ℝ) {lam : ℝ} (h0 : 0 ≤ lam) (h 
   simp only [h2]
   exact gauss_sq h
 
--- Kernel and Parseval frame for constructing a Gaussian field.
+/-! ### 级数的构造 -/
+
+/-- 数据：Parseval 框架与核。 -/
 structure GF (H : Type*) [NormedAddCommGroup H] [InnerProductSpace ℝ H] where
   b : ℕ → H
   par : ∀ v, HasSum (fun n => ⟪b n, v⟫ ^ 2) (‖v‖ ^ 2)
@@ -185,7 +199,7 @@ namespace GF
 
 variable (G : GF H)
 
--- Finite partial sum defining the field.
+/-- `Σ_{n ∈ s} ξ_n ⟨b_n, k⟩`。 -/
 noncomputable def ps (s : Finset ℕ) (ξ : Xc) : Sm := ∑ n ∈ s, ξ n • G.K.tst (G.b n)
 
 lemma pw_ps (s : Finset ℕ) (ξ : Xc) (l : List (Fin 3)) (x : E3) :
@@ -203,7 +217,7 @@ lemma ps_cpt (s : Finset ℕ) (ξ : Xc) : HasCompactSupport (G.ps s ξ : E3 → 
   exact Finset.sum_eq_zero fun n _ => by
     rw [show (G.K.Dw []).k x = 0 from h0, inner_zero_right, mul_zero]
 
--- Standard deviation of the remaining terms.
+/-- 尾项的标准差。 -/
 noncomputable def tl (v : H) (M : ℕ) : ℝ := √(‖v‖ ^ 2 - ∑ n ∈ Finset.range M, ⟪G.b n, v⟫ ^ 2)
 
 lemma part_le (v : H) (s : Finset ℕ) : ∑ n ∈ s, ⟪G.b n, v⟫ ^ 2 ≤ ‖v‖ ^ 2 := sum_le_hasSum s (fun _ _ => sq_nonneg _) (G.par v)
@@ -231,7 +245,7 @@ lemma Ico_le (v : H) (M N : ℕ) : ∑ n ∈ Finset.Ico M N, ⟪G.b n, v⟫ ^ 2 
   · rw [add_comm, Finset.sum_range_add_sum_Ico _ h]; exact G.part_le v _
   · rw [Finset.Ico_eq_empty_of_le h.le, Finset.sum_empty, zero_add]; exact G.part_le v _
 
--- Integral of an absolute mixed derivative.
+/-- `∫ |∂₀∂₁∂₂ ∂^l f|`。 -/
 noncomputable def _root_.ConformalPhi4.Flow.FC.Nl (l : List (Fin 3)) (f : Sm) : ℝ≥0∞ := ∫⁻ x, ‖(pw (d3 ++ l) f : E3 → ℝ) x‖ₑ
 
 lemma _root_.ConformalPhi4.Flow.FC.Nl_add (l : List (Fin 3)) (f g : Sm) : Nl l (f + g) ≤ Nl l f + Nl l g := by
@@ -246,6 +260,7 @@ lemma _root_.ConformalPhi4.Flow.FC.Nl_smul (l : List (Fin 3)) (c : ℝ) (f : Sm)
   refine lintegral_congr fun x => ?_
   rw [map_smul]; exact enorm_smul c ((pw (d3 ++ l) f : E3 → ℝ) x)
 
+/-- 紧支时 `sup |∂^l f| ≤ Nl l f`。 -/
 lemma _root_.ConformalPhi4.Flow.FC.sup_Nl {f : Sm} (h : HasCompactSupport (f : E3 → ℝ)) (l : List (Fin 3)) (x : E3) :
     ‖(pw l f : E3 → ℝ) x‖ₑ ≤ Nl l f := by
   have := sup_int (pw_cpt h l) x
@@ -254,7 +269,7 @@ lemma _root_.ConformalPhi4.Flow.FC.sup_Nl {f : Sm} (h : HasCompactSupport (f : E
 lemma _root_.ConformalPhi4.Flow.FC.Nl_fin {f : Sm} (h : HasCompactSupport (f : E3 → ℝ)) (l : List (Fin 3)) : Nl l f ≠ ⊤ :=
   ((sm_cont _).integrable_of_hasCompactSupport (pw_cpt h _)).2.ne
 
--- Integrated bound on the Gaussian tail.
+/-- 尾项的积分。 -/
 noncomputable def Tl (l : List (Fin 3)) (M : ℕ) : ℝ≥0∞ := ∫⁻ x, ENNReal.ofReal (4 * G.tl ((G.K.Dw (d3 ++ l)).k x) M)
 
 lemma tl_meas (K : Kr H) (M : ℕ) : Continuous fun x => G.tl (K.k x) M := by
@@ -289,6 +304,7 @@ lemma ps_joint (s : Finset ℕ) (l : List (Fin 3)) : Measurable fun q : Xc × E3
 lemma Nl_ps_meas (s : Finset ℕ) (l : List (Fin 3)) : Measurable fun ξ => Nl l (G.ps s ξ) :=
   (G.ps_joint s (d3 ++ l)).enorm.lintegral_prod_right'
 
+/-- 部分和的范数的期望。 -/
 lemma E_Nl (l : List (Fin 3)) (M N : ℕ) : ∫⁻ ξ, Nl l (G.ps (Finset.Ico M N) ξ) ∂(stdγ ℕ) ≤ G.Tl l M := by
   unfold Nl
   rw [lintegral_lintegral_swap (G.ps_joint _ _).enorm.aemeasurable]
@@ -296,6 +312,7 @@ lemma E_Nl (l : List (Fin 3)) (M N : ℕ) : ∫⁻ ξ, Nl l (G.ps (Finset.Ico M 
   simp only [pw_ps]
   exact fin_abs _ _ (G.tl_nonneg _ _) (G.Ico_le _ _ _)
 
+/-- 子列。 -/
 lemma ex_sub : ∃ M : ℕ → ℕ, StrictMono M ∧ ∀ j, ∀ i ≤ j, ∀ l ∈ (Encodable.decode i : Option (List (Fin 3))),
     G.Tl l (M j) ≤ (2 : ℝ≥0∞)⁻¹ ^ j := by
   refine extraction_forall_of_eventually (P := fun j M => ∀ i ≤ j, ∀ l ∈ (Encodable.decode i : Option (List (Fin 3))),
@@ -311,12 +328,12 @@ lemma ex_sub : ∃ M : ℕ → ℕ, StrictMono M ∧ ∀ j, ∀ i ≤ j, ∀ l �
   have h2 := (Filter.eventually_all_finset (Finset.range (j + 1))).2 h1
   exact h2.mono fun M hM i hi => hM i (Finset.mem_range.2 (by omega))
 
--- Subsequence with summable tail bounds.
+/-- 选定的子列。 -/
 noncomputable def M : ℕ → ℕ := G.ex_sub.choose
 
 lemma M_mono : StrictMono G.M := G.ex_sub.choose_spec.1
 
--- Interval between two successive cutoffs.
+/-- 第 `j` 段。 -/
 noncomputable def seg : ℕ → Finset ℕ
   | 0 => Finset.Ico 0 (G.M 0)
   | j + 1 => Finset.Ico (G.M j) (G.M (j + 1))
@@ -327,7 +344,7 @@ lemma sum_seg {A : Type*} [AddCommMonoid A] (f : ℕ → A) (j : ℕ) :
   | zero => simp [seg]
   | succ j ih => rw [Finset.sum_range_succ, ih, seg, Finset.sum_range_add_sum_Ico _ (G.M_mono (Nat.lt_succ_self j)).le]
 
--- Linear space of coordinates with convergence of the series.
+/-- 收敛的集合，是线性子空间。 -/
 noncomputable def Dom : Submodule ℝ Xc where
   carrier := {ξ | ∀ l, ∑' j, Nl l (G.ps (G.seg j) ξ) ≠ ⊤}
   zero_mem' l := by
@@ -358,6 +375,7 @@ lemma Dom_meas : MeasurableSet (G.Dom : Set Xc) := by
   refine MeasurableSet.iInter fun l => ?_
   exact (Measurable.tsum fun j => G.Nl_ps_meas _ _) (measurableSet_singleton ⊤).compl
 
+/-- 几乎处处收敛。 -/
 theorem ae_Dom : ∀ᵐ ξ ∂(stdγ ℕ), ξ ∈ G.Dom := by
   simp only [mem_Dom]
   rw [ae_all_iff]
@@ -392,14 +410,14 @@ lemma ex_lim {ξ : Xc} (h : ξ ∈ G.Dom) : ∃ F : Sm, ∀ l x, HasSum (fun j =
     exact (ENNReal.ofReal_le_iff_le_toReal (Nl_fin (G.ps_cpt _ _) l)).1 h1
 
 open Classical in
-
--- Smooth realization of the Gaussian field.
+/-- **高斯场。** -/
 noncomputable def I (ξ : Xc) : Sm := if h : ξ ∈ G.Dom then (G.ex_lim h).choose else 0
 
 lemma I_sum {ξ : Xc} (h : ξ ∈ G.Dom) (l : List (Fin 3)) (x : E3) :
     HasSum (fun j => (pw l (G.ps (G.seg j) ξ) : E3 → ℝ) x) ((pw l (G.I ξ) : E3 → ℝ) x) := by
   rw [I, dif_pos h]; exact (G.ex_lim h).choose_spec l x
 
+/-- 子列上的部分和。 -/
 lemma I_lim {ξ : Xc} (h : ξ ∈ G.Dom) (l : List (Fin 3)) (x : E3) :
     Tendsto (fun j => fin (Finset.range (G.M j)) (fun n => ⟪G.b n, (G.K.Dw l).k x⟫) ξ) atTop (𝓝 ((pw l (G.I ξ) : E3 → ℝ) x)) := by
   have h1 := ((tendsto_add_atTop_iff_nat 1).2 (G.I_sum h l x).tendsto_sum_nat)
@@ -419,7 +437,7 @@ lemma I_smul (c : ℝ) {ξ : Xc} (h : ξ ∈ G.Dom) : G.I (c • ξ) = c • G.I
   G.I_ext (G.Dom.smul_mem c h) fun x => ((G.I_lim h [] x).const_mul c).congr fun j => by
     simp only [fin, Pi.smul_apply, smul_eq_mul, Finset.mul_sum, mul_assoc]; rfl
 
--- Tail bounds on consecutive intervals.
+/-- 各段的尾项。 -/
 noncomputable def Ts (l : List (Fin 3)) : ℕ → ℝ≥0∞
   | 0 => G.Tl l 0
   | j + 1 => G.Tl l (G.M j)
@@ -445,13 +463,14 @@ lemma Ts_sum (l : List (Fin 3)) : ∑' j, G.Ts l j ≠ ⊤ := by
   · refine ENNReal.mul_ne_top (by norm_num) (ENNReal.inv_ne_top.2 ?_)
     rw [ENNReal.one_sub_inv_two]; simp
 
--- Cameron--Martin coordinates of a Hilbert vector.
+/-- 平移的方向：`v ∈ H` 的坐标。 -/
 noncomputable def co (v : H) : LS := ⟨fun n => ⟪G.b n, v⟫, (G.par v).summable⟩
 
 lemma co_norm (v : H) : ‖G.co v‖ = ‖v‖ := by
   have h : ‖G.co v‖ ^ 2 = ‖v‖ ^ 2 := by rw [LS.norm_sq]; exact (G.par v).tsum_eq
   exact (sq_eq_sq₀ (Real.sqrt_nonneg _) (norm_nonneg _)).1 h
 
+/-- 极化：`Σ ⟨b_n, v⟩⟨b_n, w⟩ = ⟨v, w⟩`。 -/
 lemma par2 (v w : H) : HasSum (fun n => ⟪G.b n, v⟫ * ⟪G.b n, w⟫) ⟪v, w⟫ := by
   have h := (((G.par (v + w)).sub (G.par v)).sub (G.par w)).div_const 2
   have e : (‖v + w‖ ^ 2 - ‖v‖ ^ 2 - ‖w‖ ^ 2) / 2 = ⟪v, w⟫ := by rw [@norm_add_sq_real]; ring
@@ -485,10 +504,12 @@ lemma co_mem (v : H) : (G.co v).c ∈ G.Dom := by
   rw [ENNReal.tsum_mul_left]
   exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top (G.Ts_sum l)
 
+/-- **平移的方向上的场。** -/
 lemma I_co (v : H) : G.I (G.co v).c = G.K.tst v := by
   refine G.I_ext (G.co_mem v) fun x => ?_
   exact (G.par2 v (G.K.k x)).tendsto_sum_nat.comp G.M_mono.tendsto_atTop
 
+/-- 支集。 -/
 lemma I_supp {ξ : Xc} {x : E3} (h : G.K.k x = 0) : (G.I ξ : E3 → ℝ) x = 0 := by
   by_cases hξ : ξ ∈ G.Dom
   · refine tendsto_nhds_unique (G.I_lim hξ [] x) (tendsto_const_nhds.congr fun j => ?_)
@@ -500,6 +521,7 @@ lemma I_supp {ξ : Xc} {x : E3} (h : G.K.k x = 0) : (G.I ξ : E3 → ℝ) x = 0 
 lemma I_cpt (ξ : Xc) : HasCompactSupport (G.I ξ : E3 → ℝ) :=
   G.K.cpt.mono fun _ hx => fun h0 => hx (G.I_supp h0)
 
+/-- 可测。 -/
 lemma I_meas : Measurable G.I := by
   classical
   refine meas_iff.2 fun y => ?_
@@ -518,6 +540,7 @@ lemma I_neg (ξ : Xc) : G.I (-ξ) = -G.I ξ := by
   · have h' : -ξ ∉ G.Dom := fun h1 => h (by simpa using G.Dom.neg_mem h1)
     rw [I, dif_neg h', I, dif_neg h, neg_zero]
 
+/-- **指数矩。** -/
 theorem I_exp (l : List (Fin 3)) (x : E3) {lam : ℝ} (h0 : 0 ≤ lam) (h : lam * ‖(G.K.Dw l).k x‖ ^ 2 ≤ 1 / 4) :
     ∫⁻ ξ, ENNReal.ofReal (Real.exp (lam * (pw l (G.I ξ) : E3 → ℝ) x ^ 2)) ∂(stdγ ℕ) ≤ 2 := by
   set f : ℕ → Xc → ℝ≥0∞ := fun j ξ => ENNReal.ofReal (Real.exp (lam *

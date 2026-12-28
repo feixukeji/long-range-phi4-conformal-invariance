@@ -1,4 +1,6 @@
-/- The translation invariant flow. See `small_nb`. -/
+/-
+体（无穷体积）的一步：几何、小集、数值界的局部性。为引理 15.6 作准备。
+-/
 import ConformalPhi4.LocalStep
 import ConformalPhi4.Num155
 
@@ -13,13 +15,13 @@ namespace Step
 open Polymer Cluster Extraction Reblock ActBound
 
 open Classical in
-
+/-- 数值界的局部性。 -/
 theorem kNew_local {ι : Type*} {T : ι → ι → Prop} {q q' : ι → ι} {Λ Λ' Fz Fz' Um Um' : Finset ι}
     {Sm Sm' : Finset (Finset ι)} {Z : Finset ι} (h : AgreeG q q' Λ Λ' Sm Sm' Z)
     (hF : ∀ x ∈ Λ, q x ∈ Z → (x ∈ Fz ↔ x ∈ Fz')) (hU : ∀ x ∈ Λ, q x ∈ Z → (x ∈ Um ↔ x ∈ Um'))
     (hN : ∀ l ∈ Z, l ∈ Um.image q ↔ l ∈ Um'.image q') (C p ρ : ℝ) (k : Finset ι → ℝ) :
     kNew T q Λ Fz Um Sm C p ρ k Z = kNew T q' Λ' Fz' Um' Sm' C p ρ k Z := by
-
+  -- 第一次归并
   have h1 : ∀ Y ⊆ Z, s1 T q Λ Fz Um C p k Y = s1 T q' Λ' Fz' Um' C p k Y := by
     intro Y hY
     have hm := h.mono hY
@@ -102,7 +104,7 @@ section
 
 variable {L : ℕ}
 
--- Fine blocks whose parent is in the region.
+/-- `A` 中各块的子块。 -/
 noncomputable def kids (L : ℕ) (A : Finset Blk) : Finset Blk :=
   A.biUnion fun l => ((box (fun k => L * l.pos k) L).filter fun b => par L b = l.pos).image
     (Blk.mk (l.lev - 1))
@@ -138,6 +140,7 @@ lemma image_kids (hodd : Odd L) {i : ℕ} {A : Finset Blk} (hA : ∀ l ∈ A, l.
       Blk.ext (by simp [up, hA l hl]) (par_mul hodd.pos l.pos)
     exact mem_image.2 ⟨_, (mem_kids hodd hA).2 (by rw [h1]; exact hl), h1⟩
 
+/-- 体的一步的几何。 -/
 theorem geomB (hodd : Odd L) (hL : 180 ≤ L) {i : ℕ} {A : Finset Blk}
     (hA : ∀ l ∈ A, l.lev = i + 1) :
     Geom (Tch L) (up (L := L)) (kids L A) ∅ (kids L A) (Dg L) where
@@ -173,13 +176,14 @@ theorem geomB (hodd : Odd L) (hL : 180 ≤ L) {i : ℕ} {A : Finset Blk}
     have h2 : 2 * (2 * L + 1) ^ 3 ≤ Dg L := Nat.le_add_right _ _
     exact_mod_cast h1.trans h2
 
--- Connected small sets in the region.
+/-- `A` 中的小集：接触连通，至多 8 块。 -/
 noncomputable def SmA (L : ℕ) (A : Finset Blk) : Finset (Finset Blk) :=
   A.powerset.filter fun W => Conn (Tch L) W ∧ W.card ≤ 8
 
 lemma mem_SmA {A W : Finset Blk} : W ∈ SmA L A ↔ W ⊆ A ∧ Conn (Tch L) W ∧ W.card ≤ 8 := by
   rw [SmA, mem_filter, mem_powerset]
 
+/-- 同一层的连通小集的直径。 -/
 lemma small_near (hL : 0 < L) {W : Finset Blk} (hc : Conn (Tch L) W) (h8 : W.card ≤ 8) {i : ℕ}
     (hW : ∀ x ∈ W, x.lev = i) {x y : Blk} (hx : x ∈ W) (hy : y ∈ W) (k : Fin 3) :
     |y.pos k - x.pos k| ≤ 14 := by
@@ -197,6 +201,7 @@ lemma small_near (hL : 0 < L) {W : Finset Blk} (hc : Conn (Tch L) W) (h8 : W.car
   have h6 : (l.length : ℤ) ≤ 15 := by exact_mod_cast (by omega : l.length ≤ 15)
   linarith
 
+/-- 含 `x` 的小集的个数。 -/
 lemma card_small_le (hL : 0 < L) {i : ℕ} {S : Finset (Finset Blk)} {x : Blk}
     (hS : ∀ W ∈ S, Conn (Tch L) W ∧ W.card ≤ 8 ∧ (∀ y ∈ W, y.lev = i) ∧ x ∈ W) :
     S.card ≤ 2 ^ (2 * 14 + 1) ^ 3 := by
@@ -220,7 +225,7 @@ lemma card_SmA_le (hL : 0 < L) {i : ℕ} {A : Finset Blk} (hA : ∀ l ∈ A, l.l
   have h2 : 2 ^ (2 * 14 + 1) ^ 3 ≤ Dg L := Nat.le_add_left _ _
   exact_mod_cast h1.trans h2
 
--- Neighboring blocks.
+/-- `Z` 的邻域，包含一切与 `Z` 相交的小集。 -/
 noncomputable def nb (Z : Finset Blk) : Finset Blk :=
   Z.biUnion fun l => (box l.pos 14).image (Blk.mk l.lev)
 

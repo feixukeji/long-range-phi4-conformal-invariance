@@ -1,6 +1,7 @@
-/- Remainder space in the renormalization group. See `StepEstimates.concreteRemainderClass`. -/
 import ConformalPhi4.BMSActivityAlgebra
 import ConformalPhi4.BMSEstimates
+
+/-! The real linear space of remainders with both B0 norms finite. -/
 
 open Finset
 open scoped ENNReal
@@ -35,10 +36,9 @@ theorem polymerNorm_mul (L j : ℕ) (p : ℝ) (c : ℝ≥0∞) (u : Finset Blk �
 
 variable {σ : ℕ} {hσ : 2 ≤ σ}
 
--- Families of complex functions on block fields.
 abbrev RemainderData (σ : ℕ) (hσ : 2 ≤ σ) := ∀ X : Finset Blk, Field σ hσ X → ℂ
 
--- Admissible remainders with finite norms and symmetries.
+/-- The unweighted coordinates of an admissible real remainder. -/
 structure RemainderClass (L j : ℕ) (h κ hstar : ℝ) (R : RemainderData σ hσ) : Prop where
   support : SupportedOnPolymers L j R
   symmetry : RemainderSymmetry L j R
@@ -93,7 +93,7 @@ private theorem RemainderClass.zeroField_smul {L j : ℕ} {h κ hstar : ℝ} {R 
   simp only [Pi.smul_apply, ← hA]
   exact fieldJet_smul_le a A hstar 0
 
--- Linear subspace of admissible remainders.
+/-- Admissible real remainders form a real submodule of the field function families. -/
 noncomputable def remainderSpace (L j : ℕ) (h κ hstar : ℝ) : Submodule ℝ (RemainderData σ hσ) where
   carrier := {R | RemainderClass L j h κ hstar R}
   zero_mem' := by
@@ -145,9 +145,10 @@ noncomputable def remainderSpace (L j : ℕ) (h κ hstar : ℝ) : Submodule ℝ 
       simp only [Pi.smul_apply, Complex.real_smul, Complex.mul_im, Complex.ofReal_im, Complex.ofReal_re,
         hR.real, mul_zero, zero_mul, zero_add]
 
+
 variable {L j : ℕ} {h κ hstar : ℝ}
 
--- Weighted extended norm of the two jets.
+/-- The B13 double norm before taking its finite real value. -/
 noncomputable def remainderENorm (E : ℝ) (R : remainderSpace (σ := σ) (hσ := hσ) L j h κ hstar) : ℝ≥0∞ :=
   max (ENNReal.ofReal E * globalFieldNorm L j 0 h κ R.val) (globalZeroNorm L j 0 hstar R.val)
 
@@ -219,7 +220,8 @@ private theorem remainderENorm_eq_zero (hL : 1 ≤ L) {E : ℝ} (hE : 0 < E)
       (le_antisymm ((activity_value_le_jet _ _ _).trans hjet.le) zero_le))) (norm_nonneg _))
   · exact hc.support X hX φ
 
--- Finite group norm on the remainder subspace.
+/-- With positive large-field weight, the double norm equips the real remainder space
+with a normed additive group. -/
 noncomputable def remainderGroupNorm (hL : 1 ≤ L) {E : ℝ} (hE : 0 < E) :
     AddGroupNorm (remainderSpace (σ := σ) (hσ := hσ) L j h κ hstar) where
   toFun R := (remainderENorm E R).toReal
@@ -244,6 +246,7 @@ noncomputable def remainderGroupNorm (hL : 1 ≤ L) {E : ℝ} (hE : 0 < E) :
     exact remainderENorm_eq_zero hL hE R (((ENNReal.toReal_eq_zero_iff _).1 h).resolve_right
       (remainderENorm_ne_top E R))
 
+/-- The scalar norm estimate used to equip the remainder space with its real normed-space structure. -/
 theorem remainderGroupNorm_smul_le (hL : 1 ≤ L) {E : ℝ} (hE : 0 < E)
     (a : ℝ) (R : remainderSpace (σ := σ) (hσ := hσ) L j h κ hstar) :
     remainderGroupNorm hL hE (a • R) ≤ ‖a‖ * remainderGroupNorm hL hE R := by
@@ -252,11 +255,11 @@ theorem remainderGroupNorm_smul_le (hL : 1 ≤ L) {E : ℝ} (hE : 0 < E)
   exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (remainderENorm_ne_top E R))
     (remainderENorm_smul_le E a R)
 
--- Normed additive structure induced by the two bounds.
 noncomputable def remainderNormedAddCommGroup (hL : 1 ≤ L) {E : ℝ} (hE : 0 < E) :
     NormedAddCommGroup (remainderSpace (σ := σ) (hσ := hσ) L j h κ hstar) :=
   AddGroupNorm.toNormedAddCommGroup (remainderGroupNorm hL hE)
 
+/-- The B13 space with the combined large-field and kernel norm. -/
 @[instance_reducible] noncomputable def remainderNormedSpace (hL : 1 ≤ L) {E : ℝ} (hE : 0 < E) :
     letI := remainderNormedAddCommGroup (σ := σ) (hσ := hσ) (j := j) (h := h) (κ := κ) (hstar := hstar) hL hE
     NormedSpace ℝ (remainderSpace (σ := σ) (hσ := hσ) L j h κ hstar) := by
@@ -265,6 +268,7 @@ noncomputable def remainderNormedAddCommGroup (hL : 1 ≤ L) {E : ℝ} (hE : 0 <
     { toModule := inferInstanceAs (Module ℝ (remainderSpace (σ := σ) (hσ := hσ) L j h κ hstar))
       norm_smul_le := fun a R => remainderGroupNorm_smul_le hL hE a R }
 
+/-- B12 lands in the real remainder space for every admissible real input. -/
 theorem StepEstimates.concreteRemainderClass
     {K₁ K₀ Cₗ A κ κ' c cₗ extractSmall extractRadius ε gbar p η δ : ℝ}
     {hL : Odd L} {D : CovarianceData K₁ σ L ε} {M : FluctuationLaw D}

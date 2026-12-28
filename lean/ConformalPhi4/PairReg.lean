@@ -1,4 +1,10 @@
-/- Comparison of two renormalization steps. See `HI`. -/
+/-
+引理 14.2(b)：成对的权 `H` 对涨落场的积分。
+
+`ζ₀ = ζ`、`ζ₁ = ρ_k * ζ`（引理 14.1(d) 的耦合），`p_x(ζ₁ - ζ₀) ≤ δ s_x`，`s_x` 由 Sobolev 不等式
+（`σ ≥ 6`）受相邻块上 `ζ₀` 的调节子的指数控制。由附录 B 的 B1（到 `10κ` 为止）得到
+`∫ ∏_{x ∈ O} H_x ≤ CH^{|O|} ∏ G`，`CH = 2^{10}` 是绝对常数。
+-/
 import ConformalPhi4.PairQ
 
 open Finset MeasureTheory Filter Topology
@@ -33,7 +39,7 @@ lemma exp3 (u v w a b c : ℝ) : Real.exp (u + v + w) ≤ Real.exp (a / 2 + b / 
 open Classical in
 section
 
--- Same-layer blocks touching the specified block.
+/-- 与 `x` 接触的同层块（含 `x`）。 -/
 noncomputable def nb1 (x : Blk) : Finset Blk := (box x.pos 1).image (Blk.mk x.lev)
 
 lemma mem_nb1 {x y : Blk} : y ∈ nb1 x ↔ y.lev = x.lev ∧ ∀ k, |x.pos k - y.pos k| ≤ 1 := by
@@ -67,12 +73,13 @@ lemma sum_nb1 (O : Finset Blk) {f : Blk → ℝ} (hf : ∀ y, 0 ≤ f y) :
 
 variable {𝔽 : Type*} [AddCommGroup 𝔽] [Module ℝ 𝔽] [MeasurableSpace 𝔽] {L : ℕ}
 
+/-- 指数的凸性。 -/
 lemma exp_cvx {q : 𝔽 → ℝ} (h : ConvexOn ℝ Set.univ q) : ConvexOn ℝ Set.univ fun φ => Real.exp (q φ) :=
   ⟨convex_univ, fun a _ b _ _ _ hs ht hst =>
     (Real.exp_le_exp.2 (h.2 (Set.mem_univ a) (Set.mem_univ b) hs ht hst)).trans
       (convexOn_exp.2 (Set.mem_univ _) (Set.mem_univ _) hs ht hst)⟩
 
--- Regulator and coupling estimates for the two Gaussian fluctuations.
+/-- 两组涨落场的前提：附录 B 的 B1（第 `i` 层），与引理 14.1(d) 的耦合加 Sobolev 不等式。 -/
 structure CouHyp (F : Fld 𝔽 L) (i : ℕ) {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω) (ζ : Bool → Ω → 𝔽)
     (S δ : ℝ) : Prop where
   ζm : ∀ b, Measurable (ζ b)
@@ -87,13 +94,13 @@ structure CouHyp (F : Fld 𝔽 L) (i : ℕ) {Ω : Type*} [MeasurableSpace Ω] (P
 
 variable {F : Fld 𝔽 L} {i : ℕ} {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {ζ : Bool → Ω → 𝔽} {S δ : ℝ}
 
--- Pointwise size of the coupled increment.
+/-- `s_x`。 -/
 noncomputable def sx (F : Fld 𝔽 L) (ζ : Bool → Ω → 𝔽) (S : ℝ) (x : Blk) (ω : Ω) : ℝ :=
   Real.sqrt (S * ∑ y ∈ nb1 x, (F.Q y (ζ false ω) + F.A y (ζ false ω)))
 
 lemma sx_nonneg (x : Blk) (ω : Ω) : 0 ≤ sx F ζ S x ω := Real.sqrt_nonneg _
 
--- Weight assigned to the pair of fields.
+/-- 成对的权。 -/
 noncomputable def Hw (F : Fld 𝔽 L) (ζ : Bool → Ω → 𝔽) (S η : ℝ) (e : ℕ) (x : Blk) (ω : Ω) (φ : 𝔽) : ℝ :=
   (F.Gh x (ζ false ω) φ + F.Gh x (ζ true ω) φ) * (1 + η * sx F ζ S x ω) ^ e
 
@@ -154,6 +161,7 @@ lemma sx_le (h : CouHyp F i P ζ S δ) (hδ : 0 ≤ δ) (hS : 0 ≤ S) {x : Blk}
   refine abs_le_of_sq_le_sq' ?_ (mul_nonneg hδ (sx_nonneg x ω)) |>.2
   rw [mul_pow, sx, Real.sq_sqrt h2]; exact h1
 
+/-- 多项式因子的界。 -/
 lemma poly_le {η : ℝ} (hη : 0 ≤ η) (hS : 0 ≤ S) (e : ℕ) (he : 108 * (e * η) ^ 2 * S ≤ 1) (O : Finset Blk) (ω : Ω) :
     ∏ x ∈ O, (1 + η * sx F ζ S x ω) ^ e ≤ Real.exp ((O.card + ∑ y ∈ O.biUnion nb1,
       (F.Q y (ζ false ω) + F.A y (ζ false ω))) / 4) := by
@@ -186,6 +194,7 @@ lemma poly_le {η : ℝ} (hη : 0 ≤ η) (hS : 0 ≤ S) (e : ℕ) (he : 108 * (
 
 variable [IsProbabilityMeasure P] [MeasurableAdd 𝔽]
 
+/-- **成对的权的积分。** -/
 theorem HI (h : CouHyp F i P ζ S δ) {η : ℝ} (hη : 0 ≤ η) (hS : 0 ≤ S) (e : ℕ) (he : 108 * (e * η) ^ 2 * S ≤ 1)
     (O : Finset Blk) (hO : ∀ x ∈ O, x.lev = i) (φ : 𝔽) :
     Integrable (fun ω => ∏ x ∈ O, Hw F ζ S η e x ω φ) P ∧
@@ -201,7 +210,7 @@ theorem HI (h : CouHyp F i P ζ S δ) {η : ℝ} (hη : 0 ≤ η) (hS : 0 ≤ S)
   have hl2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
   have h2n : ∀ n : ℕ, (2 : ℝ) ^ n = Real.exp (n * Real.log 2) := fun n => by
     rw [Real.exp_nat_mul, Real.exp_log (by norm_num)]
-
+  -- 归一化的积分
   have nrm : ∀ (b : Bool) (m : ℝ), 1 ≤ m → m ≤ 10 → ∀ X : Finset Blk, (∀ x ∈ X, x.lev = i) → ∀ φ,
       Integrable (fun ω => Real.exp (m * F.E X (ζ b ω) φ - (X.card * Real.log 2 + 3 * m * ∑ x ∈ X, F.Q x φ))) P ∧
         ∫ ω, Real.exp (m * F.E X (ζ b ω) φ - (X.card * Real.log 2 + 3 * m * ∑ x ∈ X, F.Q x φ)) ∂P ≤ 1 := by
@@ -211,7 +220,7 @@ theorem HI (h : CouHyp F i P ζ S δ) {η : ℝ} (hη : 0 ≤ η) (hS : 0 ≤ S)
     refine ⟨h3.div_const _, ?_⟩
     rw [integral_div, div_le_one (Real.exp_pos _), Real.exp_add, ← h2n]
     exact h4
-
+  -- 单项的界
   have term : ∀ T ∈ O.powerset, Integrable (fun ω => Real.exp (F.E T (ζ false ω) φ) *
       Real.exp (F.E (O \ T) (ζ true ω) φ) * ∏ x ∈ O, (1 + η * sx F ζ S x ω) ^ e) P ∧
       ∫ ω, Real.exp (F.E T (ζ false ω) φ) * Real.exp (F.E (O \ T) (ζ true ω) φ) *

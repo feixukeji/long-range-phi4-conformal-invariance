@@ -1,6 +1,7 @@
-/- Probe jet in the renormalization group. See `weighted`. -/
 import ConformalPhi4.BMSProbe
 import ConformalPhi4.BMSComplexBox
+
+/-! 先做有限维 Cauchy 估计，再取方向、基场、根块的上确界。 -/
 
 open scoped ENNReal
 open Finset
@@ -9,7 +10,7 @@ namespace ConformalPhi4.BMS
 open Tiling Classical
 variable {σ : ℕ} {hσ : 2 ≤ σ} {L i : ℕ} {d : ℝ}
 
--- Directional derivatives tested along a common complex line.
+/-- 在同一直线圆盘内，各合法聚合物的各阶方向导数解析。 -/
 structure JetLine (L i : ℕ) (d : ℝ) (R : ℂ → RemainderData σ hσ) : Prop where
   left : ∀ X, IsPoly L i X → ContDiff ℝ 9 (R 0 X)
   right : ∀ X, IsPoly L i X → ContDiff ℝ 9 (R 1 X)

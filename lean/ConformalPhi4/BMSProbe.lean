@@ -1,13 +1,14 @@
-/- Probe in the renormalization group. See `probe_tsum`. -/
 import ConformalPhi4.BMSCauchySum
 import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
+
+/-! B14 的有限绝对和估计对上确界和非负可数和的传递。
+每个测试同时选择有限多个聚合物、基场、阶数与方向。 -/
 
 open scoped ENNReal
 open Finset
 namespace ConformalPhi4.BMS
 noncomputable section
 
--- Disk on which the line remains admissible.
 def lineDisk (d : ℝ) := {z : ℂ | ‖z‖ * d < 3/2}
 
 theorem lineDisk_open (d : ℝ) : IsOpen (lineDisk d) :=
@@ -41,7 +42,7 @@ private theorem rescale_sum {d M : ℝ} (hd : 0 < d) (hd' : d ≤ 1/2)
     Real.norm_eq_abs, abs_of_pos hd] at h
   exact h
 
--- Family of scalar holomorphic tests with a common bound.
+/-- 在整个开圆盘同时受 A 控制的一族有限测试。 -/
 structure LineTest (d : ℝ) (A : ℂ → ℝ≥0∞) where
   ι : Type
   [inst : Fintype ι]
@@ -56,10 +57,8 @@ variable {d : ℝ} {A B : ℂ → ℝ≥0∞}
 instance : Nonempty (LineTest d A) :=
   ⟨⟨Unit, fun _ _ => 0, fun _ => differentiableOn_const _, by simp⟩⟩
 
--- Upper bound on the line tests.
 def LineTest.cost (t : LineTest d A) := ∑ i, ENNReal.ofReal ‖t.f 1 i - t.f 0 i‖
 
--- Directional estimate extracted by the Cauchy integral.
 def probe (d : ℝ) (A : ℂ → ℝ≥0∞) : ℝ≥0∞ := ⨆ t : LineTest d A, t.cost
 
 theorem probe_bound (hd : 0 < d) (hd' : d ≤ 1/2) {M : ℝ} (hm : 0 ≤ M)

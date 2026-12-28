@@ -1,4 +1,9 @@
-/- The nonautonomous recursion. See `tendsto_critical`. -/
+/-
+引理 14.3 的抽象形式：每一步映射可以不同的流 `u_{k+1} = f_{(k)}(u_k)`。
+
+(a) 打靶法给出临界值的存在；非 `μ` 分量的 Lipschitz 常数允许略大于 1，只要小于 `μ` 方向的增长率，临界值唯一。
+(b) 若 `f_{(k)} - f → 0`，而 `f` 满足 `FlowLip`（`κ < 1`），则 `f_{(k)}` 的临界轨道与 `f` 的临界轨道之差趋于零。
+-/
 import ConformalPhi4.CriticalOrbit
 
 open Filter Topology Set
@@ -11,20 +16,20 @@ namespace NonAuto
 
 open CriticalOrbit
 
--- Forward orbit of a time-dependent sequence of maps.
+/-- `u_{k+1} = G_k(u_k)`。 -/
 def orb {X : Type*} (G : ℕ → X → X) (u : X) : ℕ → X
   | 0 => u
   | k + 1 => G k (orb G u k)
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
--- Mass interval times an admissible set of stable coordinates.
+/-- `|μ| ≤ r`，`v ∈ S`。 -/
 def boxS (r : ℝ) (S : Set V) : Set (ℝ × V) := {u | |u.1| ≤ r ∧ u.2 ∈ S}
 
 lemma clamp_memS {r : ℝ} (hr : 0 < r) {S : Set V} {u : ℝ × V} (hu : u.2 ∈ S) : clamp r u ∈ boxS r S :=
   ⟨abs_le.2 ⟨le_max_left _ _, max_le (by linarith) (min_le_left _ _)⟩, hu⟩
 
--- Hypotheses for existence of a surviving orbit.
+/-- 存在性的前提；第 `k` 步的 `v` 分量在集合 `S k` 中。 -/
 structure Hyp (lam : ℝ) (rho : ℕ → ℝ × V → ℝ) (U : ℕ → ℝ × V → V) (r : ℝ) (S : ℕ → Set V) (δ : ℝ) : Prop where
   r_pos : 0 < r
   lam_pos : 0 < lam
@@ -36,6 +41,7 @@ structure Hyp (lam : ℝ) (rho : ℕ → ℝ × V → ℝ) (U : ℕ → ℝ × V
 
 variable {lam : ℝ} {rho : ℕ → ℝ × V → ℝ} {U : ℕ → ℝ × V → V} {r r' δ : ℝ} {S : ℕ → Set V}
 
+/-- **临界值的存在**（引理 14.3(a)）。 -/
 theorem exists_critical (h : Hyp lam rho U r S δ) {v₀ : V} (hv₀ : v₀ ∈ S 0) :
     ∃ μ₀ : ℝ, |μ₀| ≤ r ∧ ∀ k, orb (fun k => step lam (rho k) (U k)) (μ₀, v₀) k ∈ boxS r (S k) := by
   set G : ℕ → ℝ × V → ℝ × V := fun k => cstep lam (rho k) (U k) r with hG
@@ -112,13 +118,14 @@ theorem exists_critical (h : Hyp lam rho U r S δ) {v₀ : V} (hv₀ : v₀ ∈ 
       rw [← hG, clamp_eq (hbd k), step]
   exact ⟨μ₀, abs_le.2 hμ₀, fun k => by rw [heq]; exact ⟨hbd k, hv μ₀ k⟩⟩
 
--- Lipschitz bounds for uniqueness of the tuned mass.
+/-- 唯一性的前提：非 `μ` 分量的 Lipschitz 常数 `≤ ρ`，`ρ > 1`。 -/
 structure Lip (lam : ℝ) (rho : ℕ → ℝ × V → ℝ) (U : ℕ → ℝ × V → V) (r r' η ρ : ℝ) : Prop where
   ρ_gt : 1 < ρ
   gap : ρ + η ≤ lam
   U_lip : ∀ k, ∀ u ∈ box V r r', ∀ u' ∈ box V r r', ‖U k u - U k u'‖ ≤ ρ * ‖u - u'‖
   rho_lip : ∀ k, ∀ u ∈ box V r r', ∀ u' ∈ box V r r', |rho k u - rho k u'| ≤ η * ‖u - u'‖
 
+/-- 两条留在盒中的轨道，`μ` 分量之差不超过其余分量之差。 -/
 theorem out_cone {η ρ : ℝ} (h : Lip lam rho U r r' η ρ) {u u' : ℝ × V}
     (hu : ∀ k, orb (fun k => step lam (rho k) (U k)) u k ∈ box V r r')
     (hu' : ∀ k, orb (fun k => step lam (rho k) (U k)) u' k ∈ box V r r') (k : ℕ) :
@@ -174,6 +181,7 @@ theorem out_cone {η ρ : ℝ} (h : Lip lam rho U r r' η ρ) {u u' : ℝ × V}
     hpos).eventually_gt_atTop (2 * r) |>.exists
   exact absurd (hbdd n) (not_le.2 hn)
 
+/-- **临界值唯一**（引理 14.3(a)）。 -/
 theorem critical_unique {η ρ : ℝ} (h : Lip lam rho U r r' η ρ) {v₀ : V} {μ₀ μ₀' : ℝ}
     (hu : ∀ k, orb (fun k => step lam (rho k) (U k)) (μ₀, v₀) k ∈ box V r r')
     (hu' : ∀ k, orb (fun k => step lam (rho k) (U k)) (μ₀', v₀) k ∈ box V r r') : μ₀ = μ₀' := by
@@ -181,6 +189,7 @@ theorem critical_unique {η ρ : ℝ} (h : Lip lam rho U r r' η ρ) {v₀ : V} 
   simp only [orb, sub_self, norm_zero] at this
   exact sub_eq_zero.1 (abs_nonpos_iff.1 this)
 
+/-- `s_{K+1} ≤ θ s_K + e_K` 的上确界论证：有界序列 `m` 满足后面的不等式则趋于零。 -/
 lemma tendsto_zero_of_sup {m e : ℕ → ℝ} {θ B : ℝ} (hm0 : ∀ k, 0 ≤ m k) (hmB : ∀ k, m k ≤ B) (hθ : θ < 1)
     (he : Tendsto e atTop (𝓝 0))
     (h : ∀ K s ē, (∀ k ≥ K, m k ≤ s) → (∀ k ≥ K, e k ≤ ē) → ∀ k ≥ K + 1, m k ≤ θ * s + ē) :
@@ -207,6 +216,7 @@ lemma tendsto_zero_of_sup {m e : ℕ → ℝ} {θ B : ℝ} (hm0 : ∀ k, 0 ≤ m
   rw [hl2] at hlim
   exact squeeze_zero hm0 (fun k => hle k k le_rfl) hlim
 
+/-- **引理 14.3(b)** 的抽象形式：`a` 是 `f` 的轨道，`b` 是近似轨道，误差 `e_k → 0`，都留在盒中，则 `a_k - b_k → 0`。 -/
 theorem tendsto_critical {ρh : ℝ × V → ℝ} {Uh : ℝ × V → V} {κ η ρ : ℝ} (h : FlowLip lam ρh Uh r r' κ η ρ)
     (hκ : κ < 1) (hη : 0 ≤ η) {a b : ℕ → ℝ × V} {e : ℕ → ℝ} (ha : ∀ k, a k ∈ box V r r') (hb : ∀ k, b k ∈ box V r r')
     (hae : ∀ k, a (k + 1) = step lam ρh Uh (a k)) (hbe : ∀ k, ‖b (k + 1) - step lam ρh Uh (b k)‖ ≤ e k)
@@ -229,7 +239,7 @@ theorem tendsto_critical {ρh : ℝ × V → ℝ} {Uh : ℝ × V → V} {κ η �
       (step lam ρh Uh (b k) - step lam ρh Uh (a k)) := fun k => by rw [hae]; abel
   rw [Prod.norm_def]
   refine max_le ?_ ?_
-  ·
+  · -- `μ` 分量：从下一步反解
     have h1 := hbe k
     have h2 := (norm_fst_le _).trans h1
     have h3 : (b (k + 1) - a (k + 1)).1 = (b (k + 1) - step lam ρh Uh (b k)).1 +

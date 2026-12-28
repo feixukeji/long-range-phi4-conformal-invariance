@@ -1,9 +1,10 @@
-/- Verification of the covariance and flow hypotheses. See `normalizedNz_law`. -/
 import ConformalPhi4.PremiseCovariance
 import ConformalPhi4.NoiseInst
 import Mathlib.Probability.Independence.Integration
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+
+/-! 有限胞腔涨落的规范坐标方差。 -/
 
 open MeasureTheory ProbabilityTheory Finset Set
 open scoped ProbabilityTheory
@@ -22,6 +23,7 @@ private theorem cell_exp (D : CD) {L : ℕ} (hL : 0 < L) (x : E3) (c : Blk) (t :
   filter_upwards [(D.GG L c).pw_Li [] x] with ξ hξ
   exact congrArg (fun t' : ℝ => Real.exp (t * t')) hξ
 
+/-- 第 i 层有限胞腔的规范场点值的矩母函数。 -/
 theorem normalizedNz_mgf (D : CD) (P : CPar) {L : ℕ} (hL : Odd L) (h180 : 180 ≤ L)
     (i : ℕ) (A : Finset Pos) (x : E3) (t : ℝ) :
     let N := Nz D P hL h180 i
@@ -71,6 +73,7 @@ theorem normalizedNz_mgf (D : CD) (P : CPar) {L : ℕ} (hL : Odd L) (h180 : 180 
   congr 1
   rw [← sum_div, ← mul_sum, Finset.sum_coe_sort A (fun a => ‖(D.ker hL.pos ⟨i, a⟩).k y‖ ^ 2)]
 
+
 private theorem law_of_gaussian_mgf {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     [IsProbabilityMeasure μ] {X : Ω → ℝ} (hm : Measurable X) {v : ℝ} (hv : 0 ≤ v)
     (hmgf : ∀ t, mgf X μ t = Real.exp (t ^ 2 * v / 2)) :
@@ -95,6 +98,7 @@ namespace GF
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] (G : GF H)
 
+/-- A white-noise linear functional has the centered Gaussian law with its Hilbert variance. -/
 theorem Li_law (v : H) : (stdγ ℕ).map (G.Li v) = gaussianReal 0 (‖v‖ ^ 2).toNNReal :=
   law_of_gaussian_mgf (G.Li_meas v) (sq_nonneg _) fun t => (G.Li_exp v t).2
 
@@ -133,6 +137,7 @@ private theorem Li_finsetSum {ι : Type*} (I : Finset ι) (r : ι → ℝ) (v : 
     filter_upwards [G.Li_comb (r i) 1 (v i) (∑ j ∈ I, r j • v j), hI] with ξ hξ hξ'
     simpa [hξ'] using hξ
 
+/-- Finite point evaluations of a single cell are jointly Gaussian. -/
 theorem isGaussianProcess_I : IsGaussianProcess (fun (x : E3) (ξ : Xc) => (G.I ξ : E3 → ℝ) x) (stdγ ℕ) where
   hasGaussianLaw I := by
     classical
@@ -158,6 +163,7 @@ theorem isGaussianProcess_I : IsGaussianProcess (fun (x : E3) (ξ : Xc) => (G.I 
 
 end GF
 
+/-- Finite-cell fields have Gaussian finite dimensional distributions. -/
 theorem Nz_isGaussianProcess (D : CD) (P : CPar) {L : ℕ} (hL : Odd L) (h180 : 180 ≤ L)
     (i : ℕ) (A : Finset Pos) :
     let N := Nz D P hL h180 i
@@ -190,6 +196,7 @@ theorem Nz_isGaussianProcess (D : CD) (P : CPar) {L : ℕ} (hL : Odd L) (h180 : 
   rw [he]
   exact hind.hasGaussianLaw_fun_sum hg
 
+/-- 规范坐标中的单点有限胞腔涨落是中心高斯，其方差是胞腔核平方和。 -/
 theorem normalizedNz_law (D : CD) (P : CPar) {L : ℕ} (hL : Odd L) (h180 : 180 ≤ L)
     (i : ℕ) (A : Finset Pos) (x : E3) :
     let N := Nz D P hL h180 i

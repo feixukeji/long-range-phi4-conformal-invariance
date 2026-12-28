@@ -1,4 +1,6 @@
-/- Local energy estimates. See `m2_bd`. -/
+/-
+命题 15.10：大涨落的和的期望。
+-/
 import ConformalPhi4.EnB
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -19,7 +21,7 @@ section
 
 variable {s : SD} {b : Sm} {K : SD.Cut s}
 
--- Truncation of the exponential test.
+/-- 指数的截断。 -/
 noncomputable def Fx (s : SD) (c : Blk) (ξ : Xc) : ℝ := if s.ϱ < s.D.om s.L (s.N + 2) c ξ then lam s / 2 * s.D.om s.L (s.N + 2) c ξ ^ 2 else 0
 
 lemma Fx_meas (c : Blk) : Measurable (Fx s c) :=
@@ -39,6 +41,7 @@ lemma exp_int (c : Blk) : Integrable (fun ξ => Real.exp (lam s * s.D.om s.L (s.
   have h3 : ENNReal.ofReal (∫ ξ, Real.exp (lam s * s.D.om s.L (s.N + 2) c ξ ^ 2) ∂(stdγ ℕ)) ≤ ENNReal.ofReal (2 * nw (s.N + 2)) := by rw [h2]; exact h1
   exact (ENNReal.ofReal_le_ofReal_iff (by have := nw_pos (s.N + 2); positivity)).1 h3
 
+/-- 大涨落处的指数。 -/
 lemma big_int (c : Blk) : Integrable (fun ξ => if s.ϱ < s.D.om s.L (s.N + 2) c ξ then Real.exp (lam s / 2 * s.D.om s.L (s.N + 2) c ξ ^ 2) else 0) (stdγ ℕ) ∧
     ∫ ξ, (if s.ϱ < s.D.om s.L (s.N + 2) c ξ then Real.exp (lam s / 2 * s.D.om s.L (s.N + 2) c ξ ^ 2) else 0) ∂(stdγ ℕ) ≤ qϱ s := by
   obtain ⟨h1, h2⟩ := exp_int (s := s) c
@@ -80,7 +83,7 @@ lemma Fx_exp (c : Blk) : Integrable (fun ξ => Real.exp (Fx s c ξ)) (stdγ ℕ)
 
 variable {W : ((s.alg b).C → Yc) → ℝ≥0∞} (hW : Wt W)
 
--- Number of read cells.
+/-- 已揭示的胞腔的个数。 -/
 noncomputable def nn (b : Sm) (K : SD.Cut s) (p : Blk → Prop) : ((s.alg b).C → Yc) → ℝ := sE b K p fun _ _ => 1
 
 include hW in
@@ -93,13 +96,14 @@ lemma sE_smul (p : Blk → Prop) (a : ℝ) (f : (s.alg b).C → Yc → ℝ) (σ 
 
 lemma sE_mono (p : Blk → Prop) {f g : (s.alg b).C → Yc → ℝ} (h : ∀ c y, f c y ≤ g c y) (σ : (s.alg b).C → Yc) : sE b K p f σ ≤ sE b K p g σ := Finset.sum_le_sum fun c _ => h c _
 
+/-- 由非负可积函数的 Lebesgue 积分的不等式得 Bochner 积分的不等式。 -/
 lemma toR {α : Type*} [MeasurableSpace α] {μ : Measure α} {f g : α → ℝ} (hf : Integrable f μ) (hg : Integrable g μ) (hf0 : ∀ x, 0 ≤ f x) (hg0 : ∀ x, 0 ≤ g x)
     (h : ∫⁻ x, ENNReal.ofReal (f x) ∂μ ≤ ∫⁻ x, ENNReal.ofReal (g x) ∂μ) : ∫ x, f x ∂μ ≤ ∫ x, g x ∂μ := by
   rw [← ofReal_integral_eq_lintegral_ofReal hf (ae_of_all _ hf0), ← ofReal_integral_eq_lintegral_ofReal hg (ae_of_all _ hg0)] at h
   exact (ENNReal.ofReal_le_ofReal_iff (integral_nonneg hg0)).1 h
 
 include hW in
-
+/-- **大的原来的噪声由条件相对熵控制。** -/
 theorem m1_bd (p : Blk → Prop) : lam s / 2 * ∫ σ, sE b K p (m1f b) σ ∂(νW b W) ≤ ∫ σ, hh b K W p σ ∂(νW b W) + qϱ s * ∫ σ, nn b K p σ ∂(νW b W) := by
   have hl := lam_pos (s := s)
   have h1 := ent_sum_p (S := St b K) hW (fun c => p c.1) (F := fun c => Fx s c.1) (fun c => Fx_meas c.1) (fun c => Fx_nonneg c.1) (m := fun _ => qϱ s) (fun c => (Fx_exp c.1).1) fun c => (Fx_exp c.1).2
@@ -134,7 +138,7 @@ theorem m1_bd (p : Blk → Prop) : lam s / 2 * ∫ σ, sE b K p (m1f b) σ ∂(�
   rw [e1, integral_add (hh_ν hW p) ((nn_ν hW p).const_mul _), integral_const_mul] at h2
   exact h2
 
--- Sixth moment bound for large spare noise.
+/-- 大的备用噪声的六阶矩。 -/
 noncomputable def p2 (s : SD) : ℝ := 48 / lam s ^ 3 * qϱ s
 
 lemma p2_pos : 0 < p2 s := by have := lam_pos (s := s); have := qϱ_pos (s := s); unfold p2; positivity
@@ -161,7 +165,7 @@ lemma f2_mom (c : (s.alg b).C) : ∫⁻ x, ENNReal.ofReal (f2 b c (0, x)) ∂(st
     _ ≤ _ := ENNReal.ofReal_le_ofReal (by rw [integral_const_mul]; exact mul_le_mul_of_nonneg_left h2 (by positivity))
 
 include hW in
-
+/-- **备用噪声与此前的信息独立。** -/
 theorem m2_bd (p : Blk → Prop) : ∫ σ, sE b K p (f2 b) σ ∂(νW b W) ≤ p2 s * ∫ σ, nn b K p σ ∂(νW b W) := by
   have hp := p2_pos (s := s)
   have mf : ∀ c : (s.alg b).C, Measurable fun x : Xc => ENNReal.ofReal (f2 b c (0, x)) := fun c =>

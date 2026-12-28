@@ -1,4 +1,14 @@
-/- Adaptive revelation of noise cells. See `fin_amp`. -/
+/-
+§15.3：揭示算法。
+
+胞腔 `c = (i, a)` 是第 `i` 层、位于 `L^i`-块 `a` 上的噪声，它产生的场支在 `a` 周围 `r` 个 `L^i`-块以内。
+`p c σ` 是它的不正则的程度；`p ≥ 1` 时把 `N(c)`（距离 `≤ 2 L^{i+1}`）并入 `A_j`，`j ≥ max(1, i + 1 - p)`。
+`Amp Q`：层 `≥ j` 的噪声在 `Q` 上产生的场的幅度过大。
+`sb`：与胞腔无关的坏块（`𝖰` 之外、`D`、最粗的场）。
+
+与文稿的差别：坏块只由“已揭示的胞腔与它们的噪声”决定，不记历史；幅度坏块的条件里写明影响它的胞腔都已揭示，
+并且在它那里不算不正则。这样停止时的结论与文稿的引理 15.3 相同。
+-/
 import ConformalPhi4.MaxLevel
 import ConformalPhi4.RevealSum
 
@@ -12,28 +22,28 @@ namespace Reveal
 
 open Tiling ConformalPhi4.Lattice
 
--- Geometry and data for the adaptive algorithm.
+/-- 算法的数据。 -/
 structure Alg where
   L : ℕ
   J : ℕ
   odd : Odd L
   large : 180 ≤ L
   Bx : Finset Pos
-
+  /-- 有关的胞腔 -/
   Cl : Finset Blk
   Cl_lev : ∀ c ∈ Cl, c.lev ≤ J
   r : ℕ
   r_le : 2 * r + 4 ≤ L
-
+  /-- 不正则的程度 -/
   p : Blk → Yc → ℕ
   p_meas : ∀ c n, MeasurableSet {y | p c y = n}
-
+  /-- 可以判定幅度的块 -/
   Qs : Finset Blk
   Qs_lev : ∀ Q ∈ Qs, 1 ≤ Q.lev
   sb : ℕ → Pos → Prop
   Amp : Blk → ({c // c ∈ Cl} → Yc) → Prop
   Amp_meas : ∀ Q, MeasurableSet {σ | Amp Q σ}
-
+  /-- 只依赖影响 `Q` 的、层 `≥ j` 的胞腔 -/
   Amp_dep : ∀ Q σ τ, (∀ c : {c // c ∈ Cl}, Q.lev ≤ c.1.lev →
     (∀ k, 2 * |ctr L c.1 k - ctr L Q k| ≤ (2 * r + 1) * side L c.1 + side L Q) → σ c = τ c) → (Amp Q σ ↔ Amp Q τ)
 
@@ -44,45 +54,45 @@ section
 
 variable (A : Alg)
 
--- Eligible cells of the model.
+/-- 胞腔的类型。 -/
 abbrev C := {c // c ∈ A.Cl}
 
--- Incidence of a cell influence region and a block.
+/-- `c` 的场碰到 `Q`。 -/
 def Infl (c Q : Blk) : Prop := ∀ k, 2 * |ctr A.L c k - ctr A.L Q k| ≤ (2 * A.r + 1) * side A.L c + side A.L Q
 
--- Contact with the enlarged cell neighborhood.
+/-- `x` 碰到 `N(c)`。 -/
 def NN (c x : Blk) : Prop := ∀ k, 2 * |ctr A.L c k - ctr A.L x k| ≤ (4 * A.L + 1) * side A.L c + side A.L x
 
--- First excluded level for a cell.
+/-- `c` 的起点 `max(1, i + 1 - p)`。 -/
 def m (c : A.C) (y : Yc) : ℕ := max 1 (c.1.lev + 1 - A.p c.1 y)
 
--- Amplitude failure on a terminal block.
+/-- 幅度坏块。 -/
 def AB (E : Finset A.C) (σ : A.C → Yc) (Q : Blk) : Prop :=
   Q ∈ A.Qs ∧ ¬ A.sb Q.lev Q.pos ∧
     (∀ c : A.C, Q.lev ≤ c.1.lev → A.Infl c.1 Q → c ∈ E ∧ A.p c.1 (σ c) + Q.lev ≤ c.1.lev) ∧ A.Amp Q σ
 
--- Block forbidden by the current observations.
+/-- 坏块。 -/
 def bad (E : Finset A.C) (σ : A.C → Yc) (j : ℕ) (a : Pos) : Prop :=
   A.sb j a ∨ (∃ c ∈ E, 1 ≤ A.p c.1 (σ c) ∧ A.m c (σ c) ≤ j ∧ A.NN c.1 ⟨j, a⟩) ∨
     ∃ Q, A.AB E σ Q ∧ Q.lev ≤ j ∧ Sub A.L Q ⟨j, a⟩
 
--- Maximal active regions given the observed history.
+/-- 当前的水平族。 -/
 noncomputable def Ω (E : Finset A.C) (σ : A.C → Yc) : ℕ → Finset Pos := Om A.L A.J A.Bx (A.bad E σ)
 
--- Exposure of a cell at the current state.
+/-- 外露。 -/
 def Ex (Om : ℕ → Finset Pos) (c : Blk) : Prop :=
   ∃ b : Pos, (∀ k, |b k - c.pos k| ≤ A.r + 1) ∧ par A.L b ∉ Om (c.lev + 1)
 
--- Exposed cells not yet read.
+/-- 外露而未揭示的胞腔。 -/
 noncomputable def cand (E : Finset A.C) (σ : A.C → Yc) : Finset A.C := univ.filter fun c => c ∉ E ∧ A.Ex (A.Ω E σ) c.1
 
 lemma pick_ex {S : Finset A.C} (h : S.Nonempty) : ∃ c ∈ S, ∀ d ∈ S, d.1.lev ≤ c.1.lev :=
   exists_max_image S (fun c => c.1.lev) h
 
--- Select a cell in the highest available layer.
+/-- 层最高的一个。 -/
 noncomputable def pick (S : Finset A.C) : Option A.C := if h : S.Nonempty then some (A.pick_ex h).choose else none
 
--- Next cell prescribed by the adaptive rule.
+/-- **下一个揭示的胞腔。** -/
 noncomputable def nxt (E : Finset A.C) (σ : A.C → Yc) : Option A.C := A.pick (A.cand E σ)
 
 variable {A}
@@ -101,6 +111,8 @@ lemma pick_none {S : Finset A.C} (h : A.pick S = none) : S = ∅ := by
 lemma mem_cand {E : Finset A.C} {σ : A.C → Yc} {c : A.C} : c ∈ A.cand E σ ↔ c ∉ E ∧ A.Ex (A.Ω E σ) c.1 := by
   simp [cand]
 
+/-! ### 只依赖已揭示的部分 -/
+
 lemma AB_dep {E : Finset A.C} {σ τ : A.C → Yc} (h : ∀ c ∈ E, σ c = τ c) (Q : Blk) : A.AB E σ Q ↔ A.AB E τ Q := by
   have key : ∀ {σ τ : A.C → Yc}, (∀ c ∈ E, σ c = τ c) → A.AB E σ Q → A.AB E τ Q := by
     rintro σ τ h ⟨h1, h2, h3, h4⟩
@@ -117,6 +129,8 @@ lemma bad_dep {E : Finset A.C} {σ τ : A.C → Yc} (h : ∀ c ∈ E, σ c = τ 
 
 lemma nxt_dep {E : Finset A.C} {σ τ : A.C → Yc} (h : ∀ c ∈ E, σ c = τ c) : A.nxt E σ = A.nxt E τ := by
   rw [nxt, nxt, cand, cand, Ω, Ω, bad_dep h]
+
+/-! ### 单调性 -/
 
 lemma AB_mono {E E' : Finset A.C} (h : E ⊆ E') {σ : A.C → Yc} {Q : Blk} (hQ : A.AB E σ Q) : A.AB E' σ Q :=
   ⟨hQ.1, hQ.2.1, fun c hc hi => ⟨h (hQ.2.2.1 c hc hi).1, (hQ.2.2.1 c hc hi).2⟩, hQ.2.2.2⟩
@@ -137,6 +151,8 @@ lemma Ex_mono {E E' : Finset A.C} (h : E ⊆ E') {σ : A.C → Yc} {c : Blk} (hc
   exact ⟨b, h1, fun h3 => h2 (Ω_anti h σ _ h3)⟩
 
 lemma lev_Ω (E : Finset A.C) (σ : A.C → Yc) : Levels A.L (A.Ω E σ) := levels A.odd A.large
+
+/-! ### 可测性 -/
 
 lemma AB_meas (E : Finset A.C) (Q : Blk) : MeasurableSet {σ | A.AB E σ Q} := by
   have : {σ | A.AB E σ Q} = {_σ | Q ∈ A.Qs} ∩ ({_σ | ¬ A.sb Q.lev Q.pos} ∩
@@ -211,15 +227,17 @@ lemma nxt_meas (E : Finset A.C) (o : Option A.C) : MeasurableSet {σ | A.nxt E �
   rw [h2]
   exact MeasurableSet.iUnion fun S => (MeasurableSet.const _).inter (h1 S)
 
+/-! ### 停止时的结论：引理 15.3 -/
+
 variable {S : Strat A.C}
 
--- Set of cells read at stopping.
+/-- 停止时已揭示的胞腔。 -/
 noncomputable def Ef (S : Strat A.C) (σ : A.C → Yc) : Finset A.C := S.finA σ (Fintype.card A.C) ∅
 
--- History before reading the selected cell.
+/-- 揭示 `c` 之前已揭示的胞腔。 -/
 noncomputable def pre (S : Strat A.C) (σ : A.C → Yc) (c : A.C) : Finset A.C := S.preA σ c (Fintype.card A.C) ∅
 
--- Active regions at the stopping time.
+/-- 停止时的水平族。 -/
 noncomputable def Ωf (S : Strat A.C) (σ : A.C → Yc) : ℕ → Finset Pos := A.Ω (Ef S σ) σ
 
 variable (hS : S.nxt = A.nxt) {σ : A.C → Yc}
@@ -253,7 +271,7 @@ lemma preA_sub_fin (c : A.C) : ∀ (n : ℕ) (E : Finset A.C), S.preA σ c n E �
       · rw [preA_some_ne h hc]; exact preA_sub_fin c n _
 
 omit hS in
-
+/-- 先揭示的胞腔，它的历史更短。 -/
 lemma preA_chain {c d : A.C} : ∀ (n : ℕ) (E : Finset A.C), c ∉ E → d ∉ E → c ∈ S.finA σ n E → d ∈ S.finA σ n E →
     d ∈ S.preA σ c n E → S.preA σ d n E ⊆ S.preA σ c n E ∧ c ∉ S.preA σ d n E
   | 0, E, hc, _, h1, _, _ => absurd h1 hc
@@ -275,15 +293,17 @@ lemma preA_chain {c d : A.C} : ∀ (n : ℕ) (E : Finset A.C), c ∉ E → d ∉
 omit hS in
 lemma pre_sub (c : A.C) : pre S σ c ⊆ Ef S σ := preA_sub_fin c _ _
 
+/-- 已揭示的胞腔对最终的水平族是外露的。 -/
 lemma fin_ex {c : A.C} (h : c ∈ Ef S σ) : A.Ex (Ωf S σ) c.1 := Ex_mono (pre_sub c) (pre_spec hS h).2.1
 
+/-- **引理 15.3 (a)**：揭示层 `i` 的胞腔 `c` 时，层 `< i` 的已揭示胞腔都在远处。 -/
 theorem lemma_15_3_a {c d : A.C} (hc : c ∈ Ef S σ) (hd : d ∈ pre S σ c) (hl : d.1.lev < c.1.lev) :
     ∃ k, 7 * (A.L : ℤ) ^ (c.1.lev + 1) < |ctr A.L d.1 k - ctr A.L c.1 k| := by
   have hd' : d ∈ Ef S σ := pre_sub c hd
   obtain ⟨h1, h2⟩ := preA_chain (S := S) (σ := σ) (c := c) (d := d) (Fintype.card A.C) ∅ (Finset.notMem_empty _)
     (Finset.notMem_empty _) hc hd' hd
   obtain ⟨_, h4, h5⟩ := pre_spec hS hd'
-
+  -- `c` 当时没有外露
   have h6 : ¬ A.Ex (A.Ω (pre S σ d) σ) c.1 := fun h => by have := h5 c h2 h; omega
   have h7 : par A.L c.1.pos ∈ A.Ω (pre S σ d) σ (c.1.lev + 1) := by
     by_contra h; exact h6 ⟨c.1.pos, fun k => by simp; positivity, h⟩
@@ -322,13 +342,14 @@ theorem lemma_15_3_a {c d : A.C} (hc : c ∈ Ef S σ) (hd : d ∈ pre S σ c) (h
   have hq3 : (0 : ℤ) < (A.L : ℤ) ^ (d.1.lev + 1) := by positivity
   linarith
 
-omit hS in
+/-! ### 停止时终块上的结论：引理 15.3 (b) -/
 
--- Terminal blocks for the final family.
+omit hS in
+/-- 终块：第 `k` 层的块在 `Ω_k` 中，不含于 `Ω_{k+1}`。 -/
 def Fin' (Om : ℕ → Finset Pos) (L : ℕ) (Q : Blk) : Prop := Q.pos ∈ Om Q.lev ∧ par L Q.pos ∉ Om (Q.lev + 1)
 
 omit hS in
-
+/-- 祖先。 -/
 lemma anc (Om : ℕ → Finset Pos) (h : Levels A.L Om) {Q : Blk} (hQ : par A.L Q.pos ∉ Om (Q.lev + 1)) (d : ℕ) :
     ∃ y : Blk, y.lev = Q.lev + d ∧ Sub A.L Q y ∧ par A.L y.pos ∉ Om (y.lev + 1) := by
   obtain ⟨h1, h2⟩ := iter_up h Q d
@@ -337,6 +358,7 @@ lemma anc (Om : ℕ → Finset Pos) (h : Levels A.L Om) {Q : Blk} (hQ : par A.L 
   rw [h1] at h3
   exact h3
 
+/-- 影响终块 `Q` 的、层 `≥ k` 的胞腔都已揭示。 -/
 theorem infl_mem {Q : Blk} (hQ : par A.L Q.pos ∉ Ωf S σ (Q.lev + 1)) {c : A.C} (hl : Q.lev ≤ c.1.lev) (hi : A.Infl c.1 Q) :
     c ∈ Ef S σ := by
   obtain ⟨y, h1, h2, h3⟩ := anc (A := A) (Ωf S σ) (lev_Ω _ σ) hQ (c.1.lev - Q.lev)
@@ -367,7 +389,7 @@ lemma Fin'.ntbad {E : Finset A.C} {Q : Blk} (hQ : Q.pos ∈ A.Ω E σ Q.lev) (hl
   not_bad A.odd.pos hl hQ
 
 omit hS in
-
+/-- 影响第 `k ≥ 1` 层终块的已揭示胞腔，不正则的程度 `≤ i - k`（`i ≥ k`）；层 `k - 1` 的正则。 -/
 theorem infl_reg {E : Finset A.C} {Q : Blk} (hQ : Q.pos ∈ A.Ω E σ Q.lev) (hk : 1 ≤ Q.lev) {c : A.C} (hc : c ∈ E) (hi : A.Infl c.1 Q)
     (hl : Q.lev ≤ c.1.lev + 1) : A.p c.1 (σ c) + Q.lev ≤ max c.1.lev Q.lev := by
   by_contra h
@@ -378,6 +400,7 @@ theorem infl_reg {E : Finset A.C} {Q : Blk} (hQ : Q.pos ∈ A.Ω E σ Q.lev) (hk
   simp only [m]
   omega
 
+/-- 层 `≤ k - 2` 的、影响 `Q` 的胞腔都没有揭示。 -/
 theorem infl_far {Q : Blk} (hQ : Q.pos ∈ Ωf S σ Q.lev) {c : A.C} (hc : c ∈ Ef S σ) (hi : A.Infl c.1 Q) :
     Q.lev ≤ c.1.lev + 1 := by
   by_contra h
@@ -414,6 +437,7 @@ theorem infl_far {Q : Blk} (hQ : Q.pos ∈ Ωf S σ Q.lev) {c : A.C} (hc : c ∈
   have hq3 : (0 : ℤ) < (A.L : ℤ) ^ (c.1.lev + 1) := by positivity
   linarith
 
+/-- 第 `k ≥ 1` 层的终块上幅度不大。 -/
 theorem fin_amp {Q : Blk} (hQ : Fin' (Ωf S σ) A.L Q) (hk : 1 ≤ Q.lev) (hQs : Q ∈ A.Qs) : ¬ A.Amp Q σ := fun hA => by
   have h1 := Fin'.ntbad hQ.1 hk
   refine h1 (Or.inr (Or.inr ⟨Q, ⟨hQs, fun h => h1 (Or.inl h), fun c hc hi => ?_, hA⟩, le_rfl, sub_refl Q⟩))

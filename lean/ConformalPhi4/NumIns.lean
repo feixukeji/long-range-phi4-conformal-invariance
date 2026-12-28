@@ -1,4 +1,11 @@
-/- Scalar inequalities for the induction. See `ins_num_lev0`. -/
+/-
+局部插入的归纳估计，数值部分（引理 15.7）。
+
+`InsN i ω n`：插入在第 `i` 层的数值界 `ω`，`∑_{X ∋ y} 𝖠_i(X) ω(X) ≤ n`，`y` 是锚块。
+* `mass_one`：单个聚合物取闭包后的权。含于 `Ω_{i+1}` 的小集乘常数 `(e⁴C)^8`，其余乘 `θ = (e⁴C)^217/M₁`；
+* `ins_num`：一步之后的加权和，体的活动度与小量都可以放大 `c` 倍（余项的估计要用 `c = 1 + τ`）；
+* `ins_num_fz`：锚块不再合并时（`y ∉ Ω_{i+1}`），加权和不增。
+-/
 import ConformalPhi4.InsPair
 import ConformalPhi4.NumI2
 
@@ -19,7 +26,7 @@ variable {L : ℕ} {Om : ℕ → Finset (Fin 3 → ℤ)} {κ₀ C p ρ M₁ M a 
 
 attribute [local irreducible] Dg
 
--- Weight loss on reblocking a large insertion.
+/-- 权的收缩因子。 -/
 noncomputable def θw (C M₁ : ℝ) : ℝ := (Real.exp 4 * C) ^ 217 / M₁
 
 lemma one_le_B (hC : 1 ≤ C) : 1 ≤ Real.exp 4 * C := by
@@ -43,6 +50,7 @@ lemma θw_nonneg (hC : 1 ≤ C) (hM : 1 ≤ M₁) : 0 ≤ θw C M₁ := by
 lemma SmallI2.θw_le (hs : SmallI2 L κ₀ C p ρ M₁ M a β) : θw C M₁ ≤ 1 := by
   rw [θw, div_le_one (by linarith [hs.M1])]; exact hs.MB
 
+/-- 单个活动度取闭包后的权。 -/
 theorem mass_one (h : Levels L Om) (hC : 1 ≤ C) (hM : (Real.exp 4 * C) ^ 217 ≤ M₁) (i : ℕ)
     {X : Finset Blk} (hX : X ⊆ tl L Om i) (hc : Conn (Tch L) X) (hne : (X \ fz L Om i).Nonempty) :
     gw (γe (fz L Om i) (γl Om M₁ (i + 1)) 4) (X.image (cls L Om i)) * C ^ (X \ fz L Om i).card ≤
@@ -92,6 +100,7 @@ theorem mass_one (h : Levels L Om) (hC : 1 ≤ C) (hM : (Real.exp 4 * C) ^ 217 �
     have := weight_gain h i hX hc hmg hC hM hne
     linarith
 
+/-- 冻结的聚合物不变。 -/
 lemma mass_fz (i : ℕ) {X : Finset Blk} (hX : X ⊆ fz L Om i) (hXt : X ⊆ tl L Om i) :
     gw (γe (fz L Om i) (γl Om M₁ (i + 1)) 4) (X.image (cls L Om i)) * C ^ (X \ fz L Om i).card =
       gw (γl Om M₁ i) X := by
@@ -102,7 +111,7 @@ lemma mass_fz (i : ℕ) {X : Finset Blk} (hX : X ⊆ fz L Om i) (hXt : X ⊆ tl 
   refine prod_congr rfl fun x hx => ?_
   rw [γe, if_pos (hX hx), γl, γl, if_neg (fz_act (hX hx)), if_neg (fz_act_succ (hX hx))]
 
--- Numerical bounds on the marked family.
+/-- 插入的数值界。 -/
 structure InsN (L : ℕ) (Om : ℕ → Finset (Fin 3 → ℤ)) (M₁ : ℝ) (i : ℕ) (y : Blk)
     (ω : Finset Blk → ℝ) (n : ℝ) : Prop where
   nonneg : ∀ X, 0 ≤ ω X
@@ -110,7 +119,7 @@ structure InsN (L : ℕ) (Om : ℕ → Finset (Fin 3 → ℤ)) (M₁ : ℝ) (i :
   lev0 : ∀ X, ∀ x ∈ X, x.lev = 0 → x ∉ mg L Om i → ω X = 0
   sum : ∑ X ∈ (tl L Om i).powerset.filter (fun X => y ∈ X), gw (γl Om M₁ i) X * ω X ≤ n
 
--- Weighted mass of the insertion after taking the coarse cover.
+/-- 插入取闭包后的加权和。 -/
 noncomputable def massY (L : ℕ) (Om : ℕ → Finset (Fin 3 → ℤ)) (C M₁ : ℝ) (i : ℕ) (y : Blk)
     (ω : Finset Blk → ℝ) : ℝ :=
   ∑ X ∈ (polys (tl L Om i)).filter (fun X => y ∈ X),
@@ -128,6 +137,7 @@ lemma massY_nonneg (hC : 0 ≤ C) (hM : 1 ≤ M₁) {y : Blk} {ω : Finset Blk �
   mul_nonneg (gw_nonneg (one_le_γe (one_le_γl hM _) (by norm_num)) _)
     (mul_nonneg (pow_nonneg hC _) (hω X))
 
+/-- 一般的一步：乘常数 `(e⁴C)^8`。 -/
 lemma massY_le (h : Levels L Om) (hC : 1 ≤ C) (hM : (Real.exp 4 * C) ^ 217 ≤ M₁) {y : Blk}
     (hy : y ∈ act Om i) {ω : Finset Blk → ℝ} {n : ℝ} (hω : InsN L Om M₁ i y ω n) :
     massY L Om C M₁ i y ω ≤ (Real.exp 4 * C) ^ 8 * n := by
@@ -152,6 +162,7 @@ lemma massY_le (h : Levels L Om) (hC : 1 ≤ C) (hM : (Real.exp 4 * C) ^ 217 ≤
   · exact le_rfl
   · exact hθ
 
+/-- 锚块不合并时，加权和不增。 -/
 lemma massY_le_fz (h : Levels L Om) (hC : 1 ≤ C) (hM : (Real.exp 4 * C) ^ 217 ≤ M₁) {y : Blk}
     (hy : y ∉ mg L Om i) {ω : Finset Blk → ℝ} {n : ℝ} (hω : InsN L Om M₁ i y ω n) :
     massY L Om C M₁ i y ω ≤ n := by
@@ -174,6 +185,7 @@ lemma massY_le_fz (h : Levels L Om) (hC : 1 ≤ C) (hM : (Real.exp 4 * C) ^ 217 
   refine mul_le_of_le_one_left (gw_nonneg (one_le_γl hM1 i) X) ?_
   rw [θw, div_le_one (by linarith)]; exact hM
 
+/-- 体与边界的活动度：`ks_sum0` 证明中的估计。 -/
 lemma Mx_ks (h : Levels L Om) (hs : SmallI2 L κ₀ C p ρ M₁ M a β) (hβ : 0 ≤ β) (i : ℕ) {x : Blk}
     (hx : x ∈ tl L Om (i + 1)) (hxf : x ∉ fz L Om i) :
     Mx (cls L Om i) (tl L Om i) (fz L Om i) C (γl Om M₁ (i + 1)) (ks L Om κ₀ C p ρ i) x ≤
@@ -307,7 +319,7 @@ lemma Mx_ks (h : Levels L Om) (hs : SmallI2 L κ₀ C p ρ M₁ M a β) (hβ : 0
       calc _ ≤ 1 / 8 * β := mul_le_mul hθ8 h6 (sum_nonneg fun X _ => hnn X) (by norm_num)
         _ ≤ _ := by linarith
 
--- Majorant with the marked term at the anchor.
+/-- 含锚块的聚合物上是插入 `ω`，其余是放大 `c` 倍的 `ks`。 -/
 noncomputable def kI (y : Blk) (c : ℝ) (ω k : Finset Blk → ℝ) (X : Finset Blk) : ℝ :=
   if y ∈ X then ω X else c * k X
 
@@ -317,6 +329,7 @@ lemma kI_nonneg {y : Blk} {c : ℝ} (hc : 0 ≤ c) {ω k : Finset Blk → ℝ} (
 
 lemma Ex_mul (D C p ρ Γ c : ℝ) : Ex D C (c * p) (c * ρ) Γ = c * Ex D C p ρ Γ := by unfold Ex; ring
 
+/-- `Mx` 的分解。 -/
 lemma Mx_kI (hC : 0 ≤ C) (hM : 1 ≤ M₁) {y : Blk} {c : ℝ} (hc : 0 ≤ c) {ω k : Finset Blk → ℝ}
     (hω : ∀ X, 0 ≤ ω X) (hk : ∀ X, 0 ≤ k X) (x : Blk) :
     Mx (cls L Om i) (tl L Om i) (fz L Om i) C (γl Om M₁ (i + 1)) (kI y c ω k) x ≤
@@ -347,12 +360,13 @@ lemma Mx_kI (hC : 0 ≤ C) (hM : 1 ≤ M₁) {y : Blk} {c : ℝ} (hc : 0 ≤ c) 
   obtain ⟨h2, h3⟩ := mem_filter.1 hX
   exact mem_filter.2 ⟨(mem_filter.1 h2).1, h3⟩
 
--- Majorant for the marked activity after one step.
+/-- 一步之后的数值界。 -/
 noncomputable def kI' (L : ℕ) (Om : ℕ → Finset (Fin 3 → ℤ)) (κ₀ C p ρ : ℝ) (i : ℕ) (y : Blk) (c : ℝ)
     (ω : Finset Blk → ℝ) (Z : Finset Blk) : ℝ :=
   kNew (Tch L) (cls L Om i) (tl L Om i) (fz L Om i) (mg L Om i) (SmA L (act Om (i + 1))) C (c * p)
     (c * ρ) (kI y c ω (ks L Om κ₀ C p ρ i)) Z
 
+/-- **一步的加权和**。 -/
 theorem ins_num (h : Levels L Om) (hs : SmallI2 L κ₀ C p ρ M₁ M a β) (hβ : 0 ≤ β) (i : ℕ) {y : Blk}
     {ω : Finset Blk → ℝ} {n : ℝ} (hω : InsN L Om M₁ i y ω n) {c m₀ : ℝ} (hc : 1 ≤ c)
     (hm : massY L Om C M₁ i y ω ≤ m₀) (hD : Dg L * (c * β + m₀) ≤ 1) (x : Blk) :
@@ -390,6 +404,7 @@ theorem ins_num (h : Levels L Om) (hs : SmallI2 L κ₀ C p ρ M₁ M a β) (hβ
   rw [image_tl h i, image_mg h i, Ex_mul] at hstep
   exact hstep
 
+/-- 锚块要合并时。 -/
 theorem ins_num_act (h : Levels L Om) (hs : SmallI2 L κ₀ C p ρ M₁ M a β) (hβ : 0 ≤ β) (i : ℕ)
     {y : Blk} {ω : Finset Blk → ℝ} {n : ℝ} (hω : InsN L Om M₁ i y ω n) {c m₀ : ℝ} (hc : 1 ≤ c)
     (hm : massY L Om C M₁ i y ω ≤ m₀) (hD : Dg L * (c * β + m₀) ≤ 1) {x : Blk}
@@ -419,6 +434,7 @@ lemma self_of_not_act (h : Levels L Om) (i : ℕ) {x : Blk} (hxa : x ∉ act Om 
   rw [cls_not_mg (hX hy) h1] at hyx
   exact hyx ▸ ⟨hy, h1⟩
 
+/-- **锚块不合并时，加权和不增。** -/
 theorem ins_num_fz (h : Levels L Om) (hs : SmallI2 L κ₀ C p ρ M₁ M a β) (hβ : 0 ≤ β) (i : ℕ)
     {y : Blk} (hyt : y ∈ tl L Om i) (hy : y ∉ mg L Om i) {ω : Finset Blk → ℝ} {n : ℝ}
     (hω : InsN L Om M₁ i y ω n) (hD : Dg L * (1 * β + n) ≤ 1) :
@@ -443,6 +459,7 @@ theorem ins_num_fz (h : Levels L Om) (hs : SmallI2 L κ₀ C p ρ M₁ M a β) (
   refine sum_congr rfl fun X hX => ?_
   rw [kI, if_pos (mem_filter.1 hX).2]
 
+/-- 含第 0 层的块时为零（体的部分）。 -/
 lemma ks_lev0' (h : Levels L Om) (hs : SmallI2 L κ₀ C p ρ M₁ M a β) {Y : Finset Blk}
     (hY : Y ⊆ tl L Om i) {x : Blk} (hx : x ∈ Y) (hx0 : x.lev = 0) : ks L Om κ₀ C p ρ i Y = 0 := by
   have hs' := hs.s156
@@ -459,6 +476,7 @@ lemma ks_lev0' (h : Levels L Om) (hs : SmallI2 L κ₀ C p ρ M₁ M a β) {Y : 
   have h5 := hk Y
   nlinarith
 
+/-- 含第 0 层的块时为零。 -/
 theorem ins_num_lev0 (h : Levels L Om) (hs : SmallI2 L κ₀ C p ρ M₁ M a β) (hβ : 0 ≤ β) (i : ℕ)
     {y : Blk} {ω : Finset Blk → ℝ} {n : ℝ} (hω : InsN L Om M₁ i y ω n) {c m₀ : ℝ} (hc : 1 ≤ c)
     (hm : massY L Om C M₁ i y ω ≤ m₀) (hD : Dg L * (c * β + m₀) ≤ 1) {x : Blk} (hx0 : x.lev = 0)

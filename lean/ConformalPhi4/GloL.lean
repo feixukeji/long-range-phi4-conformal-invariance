@@ -1,4 +1,6 @@
-/- Global energy bounds for the infrared limit. See `pt_sq`. -/
+/-
+引理 15.12（对整个模型）：最粗的场在一点的导数的二阶矩。
+-/
 import ConformalPhi4.GloK
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -30,7 +32,7 @@ section
 
 variable {m : Md} {v : VB m.s} {J : ℕ} {Ds : Finset Pos} {𝒲 : m.Om → ℝ≥0∞} (G : m.GW v 𝒲) {η : ℝ} {mw : ℕ} {r : ℤ} {S S₄ T₄ : ℝ}
 
--- Normalization for a local test in the projection.
+/-- 归一化用的常数 `M = 40 c C + 1`。 -/
 noncomputable def Mc' (s : SD) (h : HΔ s) (n : ℕ) : ℝ := 40 * cSm s * Cdec s h n + 1
 
 lemma Mc'_ge (s : SD) (h : HΔ s) (n : ℕ) : 1 ≤ Mc' s h n := by
@@ -39,8 +41,7 @@ lemma Mc'_ge (s : SD) (h : HΔ s) (n : ℕ) : 1 ≤ Mc' s h n := by
   unfold Mc'; linarith
 
 variable (v J Ds 𝒲) in
-
--- Bound on a normalized second moment at a point.
+/-- 一点处的二阶矩的界，`V` 是能量的界。 -/
 noncomputable def PTd (h : HΔ m.s) (n : ℕ) (d κ V : ℝ) : ℝ :=
   3 * (8 * δδ v 𝒲 ^ 2 + 32 * Real.exp (Cdec m.s h n / 2)) +
   3 * (Mc' m.s h n ^ 2 * (NBd v J Ds (Cdec m.s h n / Mc' m.s h n) κ (2 * δδ v 𝒲) V + 64 * Real.exp (Cdec m.s h n / 2))) +
@@ -57,10 +58,11 @@ lemma NBd_nonneg {Cg κ K V : ℝ} (hκ : 0 ≤ κ) (hV : 0 ≤ V) : 0 ≤ NBd v
   have hI := I4_nonneg; have hL := m.s.L0; have hg0 := v.g0; have := nJ_nonneg (s := m.lo J Ds) (r1 (m.lo J Ds))
   unfold NBd Aκ Bκ; positivity
 
+/-- 场在区域中与检验函数的积分是线性泛函。 -/
 lemma φ_Fs {g : Sm} (hg : Cs g) (hgR : ∀ x : E3, (g : E3 → ℝ) x ≠ 0 → ‖x‖ < m.Rg) : ∀ᵐ u ∂m.P, ∫ x, (g : E3 → ℝ) x * (m.φ u : E3 → ℝ) x = m.X (m.s.D.Fs hg) u := m.φ_int (sm_cont g) hg hgR
 
 include G in
-
+/-- **最粗的场在一点的导数的二阶矩。** -/
 theorem pt_sq (H : m.Hy J Ds 𝒲 (ww m J mw) η r S S₄ T₄) (hJ : J ≤ m.s.J) (Sm' : SM (v.low J Ds)) (M : SMw (v.low J Ds) η mw) (hr : 2 * (r + 1) ≤ m.s.ρ₀) (hρ : 0 ≤ m.s.ρ₀) (hR : (m.s.M : ℝ) + 1 ≤ m.Rg)
     (h : HΔ m.s) (hN : 2 ≤ m.s.N) (n k : ℕ) (α : List (Fin 3)) (hα : α.length ≤ n) {x₀ : E3} {d : ℝ} (hd : Cdec m.s h n * (m.s.L : ℝ) ^ J ≤ d) (hreg : ∀ y : E3, ‖y - x₀‖ ≤ d → ∀ k, |y k| ≤ m.s.M)
     (hz : ∀ a ∈ An (m.lo J Ds) x₀ d, ∀ i, |zJ (m.lo J Ds) a i| + (r1 (m.lo J Ds) + k * Dw (m.lo J Ds) mw : ℕ) ≤ r) {κ : ℝ} (hκ : 0 < κ) :
@@ -76,13 +78,13 @@ theorem pt_sq (H : m.Hy J Ds 𝒲 (ww m J mw) η r S S₄ T₄) (hJ : J ≤ m.s.
   have hZ := G.ZZ_pos
   have hZ0 : ZZ (m.WW₀ v) = Real.exp (δδ v 𝒲) * ZZ 𝒲 := by
     rw [δδ, Real.exp_log (div_pos (m.WW₀_gw v).ZZ_pos hZ), div_mul_cancel₀ _ hZ.ne']
-
+  -- 区域
   have hball : ∀ y : E3, ‖y - x₀‖ ≤ d → ‖y‖ < m.Rg := fun y hy => by
     have h1 : ‖y‖ ≤ m.s.M := (pi_norm_le_iff_of_nonneg (Nat.cast_nonneg _)).2 fun i => by rw [Real.norm_eq_abs]; exact hreg y hy i
     linarith
   have hx₀ : ‖x₀‖ < m.Rg := hball x₀ (by rw [sub_self, norm_zero]; exact hd0.le)
   have hgR : ∀ x : E3, (g : E3 → ℝ) x ≠ 0 → ‖x‖ < m.Rg := fun x hx => hball x (by by_contra h1; exact hx (g1 x (not_le.1 h1)))
-
+  -- 归一化的检验函数
   set Mn := Mc' m.s h n with hMn
   have hM1 : 1 ≤ Mn := Mc'_ge m.s h n
   have hM0 : 0 < Mn := by linarith
@@ -123,7 +125,7 @@ theorem pt_sq (H : m.Hy J Ds 𝒲 (ww m J mw) η r S S₄ T₄) (hJ : J ≤ m.s.
     refine hnear.trans ((add_le_add le_rfl (hexp 64 (by norm_num) hFs')).trans (le_of_eq ?_))
     rw [← ENNReal.ofReal_add (by positivity) (by positivity)]; congr 1; ring
   have q3 := far_sq G w₂ (N := C * (t / d) ^ (438 / 100 : ℝ)) n3 (by positivity)
-
+  -- 分解
   have hT : (m.s.L : ℝ) ^ (J + 1) = m.s.L * t := by rw [ht, pow_succ]; ring
   have hae : ∀ᵐ u ∂m.P, m.s.D.lm t α * (pw α (m.bJ J u) : E3 → ℝ) x₀ = m.X w₁ u + (Mn * ∫ x, (g' : E3 → ℝ) x * (m.φ u : E3 → ℝ) x) + m.X w₂ u := by
     filter_upwards [bJ_X hJ α hx₀, m.X_comb (m.s.D.lm t α) 0 (m.s.D.kvT (m.s.L * t) α x₀) 0, m.X_comb 1 1 w₁ (m.s.D.Fs hg + w₂), m.X_comb 1 1 (m.s.D.Fs hg) w₂, φ_Fs hg hgR] with u a1 a2 a3 a4 a5

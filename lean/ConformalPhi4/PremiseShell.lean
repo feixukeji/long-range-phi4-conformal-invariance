@@ -1,26 +1,29 @@
-/- Verification of the covariance and flow hypotheses. See `exists_normalized_reference_shell`. -/
 import ConformalPhi4.PremiseReference
 import ConformalPhi4.PremiseMollifier
 import ConformalPhi4.PremiseFourier
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
+
+/-! 把正径向白噪声核的自卷积接入参照协方差的 C6。 -/
 
 open MeasureTheory
 open scoped ContDiff Convolution SchwartzMap
 
 namespace ConformalPhi4.Flow.FC
 
--- Reference shell obtained by convolving the bump with itself.
+/-- 参照壳核 `u = G * G`。 -/
 noncomputable def noiseShell (G : R3 → ℝ) : R3 → ℝ :=
   G ⋆[ContinuousLinearMap.mul ℝ ℝ, volume] G
 
 lemma noiseShell_apply (G : R3 → ℝ) (x : R3) :
     noiseShell G x = ∫ y, G y * G (x - y) := rfl
 
+/-- 核的正幅度的平方是壳协方差的幅度。 -/
 lemma noiseShell_mul (c : ℝ) (G : R3 → ℝ) (x : R3) :
     noiseShell (fun y => c * G y) x = c ^ 2 * noiseShell G x := by
   rw [noiseShell_apply, noiseShell_apply, ← integral_const_mul]
   exact integral_congr_ae (Filter.Eventually.of_forall fun y => by ring)
 
+/-- 光滑、偶、非负且非零的白噪声核给出满足 C6 的壳核。 -/
 theorem noiseShell_reference {G : R3 → ℝ}
     (hG : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) G) (hc : HasCompactSupport G)
     (hs : ∀ x, (1 / 4 : ℝ) ≤ ‖x‖ → G x = 0)
@@ -70,6 +73,7 @@ theorem noiseShell_reference {G : R3 → ℝ}
     (by simp) hU hns hs0
   exact ⟨K, B, hK, hU, hB, hbound⟩
 
+/-- 自卷积的振幅变化在四次流系数中产生四次幂。 -/
 theorem referenceA_noiseShell_mul (G : R3 → ℝ) (t p L : ℝ) :
     Cov141.referenceA volume p (noiseShell (fun x => t * G x)) L =
       t ^ 4 * Cov141.referenceA volume p (noiseShell G) L := by
@@ -89,6 +93,7 @@ theorem referenceA_noiseShell_mul (G : R3 → ℝ) (t p L : ℝ) :
   simp_rw [hmul, integral_const_mul]
   ring
 
+/-- 振幅落在固定正区间内时，C6 的常数可取一致。 -/
 theorem referenceA_noiseShell_uniform (G : R3 → ℝ) {lo hi B : ℝ}
     (hlo : 0 < lo) (hB : 0 < B)
     (hbase : ∀ (L ε : ℝ), 1 ≤ L → 0 ≤ ε → ε ≤ 1 → ε * Real.log L ≤ 1 →
@@ -119,6 +124,7 @@ theorem referenceA_noiseShell_uniform (G : R3 → ℝ) {lo hi B : ℝ}
       _ = (hi ^ 4 * B) * Real.log L := by ring
       _ ≤ _ := mul_le_mul_of_nonneg_right (le_max_right _ _) hlog
 
+/-- 同一个白噪声核原型给出所有 ε 的归一化核和一致的 C6 常数。 -/
 theorem exists_normalized_reference_shell :
     ∃ G : 𝓢(R3, ℝ), (∀ x, (1 / 4 : ℝ) ≤ ‖x‖ → G x = 0) ∧
       (∀ x y, ‖x‖ = ‖y‖ → G x = G y) ∧ (∀ x, 0 ≤ G x) ∧ 0 < (∫ x, G x) ∧

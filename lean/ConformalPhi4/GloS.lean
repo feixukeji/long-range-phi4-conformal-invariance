@@ -1,4 +1,6 @@
-/- Global energy bounds for the infrared limit. See `tail_g`. -/
+/-
+尾部概率：把权在事件 `{T < O}` 之外乘以 `p`（`p` 为事件的概率），由二阶矩的界得到指数尾。
+-/
 import ConformalPhi4.GloR
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -21,16 +23,16 @@ section
 
 variable {m : Md} (v : VB m.s)
 
--- Observable depending only on the original coordinates.
+/-- 只依赖第一分量的观测量。 -/
 structure Ob (O : m.Om → ℝ) : Prop where
   meas : Measurable O
   nn : ∀ u, 0 ≤ O u
   fst : ∀ u u' : m.Om, (∀ c, (u.1 c).1 = (u'.1 c).1) → u.2 = u'.2 → O u = O u'
 
--- Event probability under the critical measure.
+/-- 事件在临界测度下的概率。 -/
 noncomputable def pA (A : Set m.Om) : ℝ := (∫⁻ u in A, m.WW₀ v u ∂m.P).toReal / ZZ (m.WW₀ v)
 
--- Normalization of the original Gibbs weight.
+/-- `Z₀`。 -/
 noncomputable abbrev Zc : ℝ := ZZ (m.WW₀ v)
 
 lemma Zc_pos : 0 < Zc v := (m.WW₀_gw v).ZZ_pos
@@ -61,7 +63,7 @@ lemma pA_union {ι : Type*} (S : Finset ι) (A : ι → Set m.Om) : pA v (⋃ i 
     exact Finset.sum_le_sum fun i _ => le_of_eq (pA_eq v _)
   exact le_of_mul_le_mul_right ((ENNReal.ofReal_le_ofReal_iff (mul_nonneg (Finset.sum_nonneg fun i _ => pA_nonneg v _) (Zc_pos v).le)).1 h) (Zc_pos v)
 
--- Restriction of the Gibbs weight to an event.
+/-- 倾斜的权。 -/
 noncomputable def TW (O : m.Om → ℝ) (T p : ℝ) (u : m.Om) : ℝ≥0∞ := (if T < O u then 1 else ENNReal.ofReal p) * m.WW₀ v u
 
 variable {v} {O : m.Om → ℝ} {T p : ℝ}
@@ -82,6 +84,7 @@ lemma TW_gw (hO : Ob O) (hp : 0 < p) (hp1 : p ≤ 1) : m.GW v (TW v O T p) where
     · exact ENNReal.ofReal_le_one.2 hp1
   fst u u' h1 h2 := by unfold TW; rw [hO.fst u u' h1 h2, (m.WW₀_gw v).fst u u' h1 h2]
 
+/-- 倾斜的总质量。 -/
 lemma TW_Z (hO : Ob O) (hp : pA v {u | T < O u} = p) (hp0 : 0 < p) : p * Zc v ≤ ZZ (TW v O T p) ∧ ZZ (TW v O T p) ≤ 2 * p * Zc v := by
   have hp1 : p ≤ 1 := hp ▸ pA_le v _
   have hZ := Zc_pos v
@@ -108,6 +111,7 @@ lemma TW_Z (hO : Ob O) (hp : pA v {u | T < O u} = p) (hp0 : 0 < p) : p * Zc v �
     rw [ENNReal.ofReal_mul hp0.le]
     refine mul_le_mul_right ((setLIntegral_le_lintegral _ _).trans (le_of_eq (m.WW₀_gw v).ZZ_eq)) _
 
+/-- 二阶矩的下界。 -/
 lemma TW_sq (hO : Ob O) (hp : pA v {u | T < O u} = p) (hT : 0 ≤ T) : ENNReal.ofReal (T ^ 2 * (p * Zc v)) ≤ ∫⁻ u, ENNReal.ofReal (O u ^ 2) * TW v O T p u ∂m.P := by
   have hA : MeasurableSet {u | T < O u} := measurableSet_lt measurable_const hO.meas
   refine le_trans ?_ (setLIntegral_le_lintegral {u | T < O u} _)
@@ -125,6 +129,7 @@ lemma TW_δ (hO : Ob O) (hp : pA v {u | T < O u} = p) (hp0 : 0 < p) : δδ v (TW
   refine Real.log_le_log (div_pos hZ G.ZZ_pos) ?_
   rw [div_le_div_iff₀ G.ZZ_pos hp0]; linarith
 
+/-- **指数尾。** -/
 theorem tail (hO : Ob O) {C B Λ : ℝ} (hC : 0 < C) (hT : 0 ≤ T) (hB : 4 * C * B ≤ T ^ 2)
     (h : ∀ 𝒲, m.GW v 𝒲 → δδ v 𝒲 ≤ Λ → ∫⁻ u, ENNReal.ofReal (O u ^ 2) * 𝒲 u ∂m.P ≤ ENNReal.ofReal (C * (B + δδ v 𝒲 ^ 2) * ZZ 𝒲)) :
     pA v {u | T < O u} ≤ max (Real.exp (-Λ)) (Real.exp (-(T / (2 * √C)))) := by
@@ -169,6 +174,7 @@ theorem tail (hO : Ob O) {C B Λ : ℝ} (hC : 0 < C) (hT : 0 ≤ T) (hB : 4 * C 
   have h12 : T ^ 2 / 2 * Z ≤ T ^ 2 / 2 * (2 * p * Zc v) := mul_le_mul_of_nonneg_left z2 (by positivity)
   linarith
 
+/-- 粗的 Gauss 尾。 -/
 theorem tail_g (hO : Ob O) {C : ℝ} (hC : 0 < C) (hT : 0 ≤ T) (h : ∀ 𝒲, m.GW v 𝒲 → ∫⁻ u, ENNReal.ofReal (O u ^ 2) * 𝒲 u ∂m.P ≤ ENNReal.ofReal (C * Real.log (2 / ZZ 𝒲) * ZZ 𝒲)) :
     pA v {u | T < O u} ≤ 2 / Zc v * Real.exp (-(T ^ 2 / (2 * C))) := by
   set p := pA v {u | T < O u} with hp

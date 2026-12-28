@@ -1,4 +1,8 @@
-/- Transport of a local insertion. See `Knew_anchor`. -/
+/-
+锚块：把一步的数据在锚块 `y` 处的权、`P` 与新权取为零。
+* `anchorEst`：单项的估计不变；
+* `Knew_anchor`：不含 `q y` 的聚合物上，活动度与没有插入时相同。
+-/
 import ConformalPhi4.InsPair
 import ConformalPhi4.LocalStep
 
@@ -17,7 +21,7 @@ section
 
 variable {ι 𝔽 R : Type*} [CommRing R]
 
--- Set the block weight to zero at the marked location.
+/-- 在 `y` 处取零。 -/
 noncomputable def z0 {M : Type*} [Zero M] (y : ι) (v : ι → M) (x : ι) : M := if x = y then 0 else v x
 
 lemma z0_self {M : Type*} [Zero M] (y : ι) (v : ι → M) : z0 y v y = 0 := if_pos rfl
@@ -114,6 +118,7 @@ theorem anchorEst (hN : NormSys Bd) (h : Est Bd T q Λ Fz Um Sm 𝔼 v K P f fi 
   cst_ge := h.cst_ge
   cst_one := h.cst_one
 
+/-- 不含 `q y` 的聚合物上，活动度不受插入影响。 -/
 theorem Knew_anchor {𝔼 : R → ℝ} {v : ι → ℝ} {K K' : Finset ι → R} {P : ι → R}
     {f fi : Finset ι → ι → ℝ} {v'' cst : ι → ℝ} {y : ι} (hy : y ∈ Λ)
     (hK : ∀ X, y ∉ X → K' X = K X) {Z : Finset ι} (hZ : Z ⊆ Λ.image q) (hyZ : q y ∉ Z) :

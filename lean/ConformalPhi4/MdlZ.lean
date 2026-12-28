@@ -1,4 +1,6 @@
-/- The Gaussian model. See `lm_Zg`. -/
+/-
+揭示结束时的条件配分函数 `Zm`，写成命题 15.5 的 `Zi`。
+-/
 import ConformalPhi4.ZmZi
 import ConformalPhi4.RevealAlg
 
@@ -31,6 +33,7 @@ lemma mem_filter' {α : Type*} {s : Finset α} {p : α → Prop} {inst : Decidab
 
 lemma mem_biUnion' {α β : Type*} {inst : DecidableEq β} {s : Finset α} {t : α → Finset β} {b : β} : b ∈ @Finset.biUnion α β inst s t ↔ ∃ a ∈ s, b ∈ t a := Finset.mem_biUnion
 
+/-- 具体的涨落场下未揭示的胞腔。 -/
 lemma mem_cells {hL : Odd L} {h180 : 180 ≤ L} (B : Bulk (fld P L hL)) (hN : B.N = Nz D P hL h180) (Om : ℕ → Finset Pos) (i : ℕ) :
     ∃ S : Finset Pos, (∀ a, a ∈ S ↔ ∀ b : Pos, (∀ k, |b k - a k| ≤ (L / 4 + 4 : ℕ)) → b ∈ Om i ∧ par L b ∈ Om (i + 1)) ∧
       ∀ (Zt : Sm → ℝ) (φ : Sm), ∫ u, Zt ((B.N i).fs (B.cells Om i) u + φ) ∂(B.N i).P =
@@ -53,6 +56,7 @@ lemma mem_cells {hL : Odd L} {h180 : 180 ≤ L} (B : Bulk (fld P L hL)) (hN : B.
     obtain ⟨h5, h6⟩ := h x.pos h4
     exact mem_mg.2 ⟨h3, h5, h6⟩
 
+/-- `Zi`、`ZO` 都是逐层积分。 -/
 theorem Zi_Zg {hL : Odd L} {h180 : 180 ≤ L} (B : Bulk (fld P L hL)) (hN : B.N = Nz D P hL h180) (Om : ℕ → Finset Pos) (V0 : Blk → Sm → ℝ) (𝒪 : Sm → ℝ) :
     ∃ S : ℕ → Finset Pos, (∀ i a, a ∈ S i ↔ ∀ b : Pos, (∀ k, |b k - a k| ≤ (L / 4 + 4 : ℕ)) → b ∈ Om i ∧ par L b ∈ Om (i + 1)) ∧
       (∀ i φ, B.Zi Om V0 i φ = Zg D L S (fun φ => ∏ x ∈ act Om 0, Real.exp (-V0 x φ)) i φ) ∧
@@ -72,6 +76,7 @@ theorem Zi_Zg {hL : Odd L} {h180 : 180 ≤ L} (B : Bulk (fld P L hL)) (hN : B.N 
       rw [Bulk.ZO, h2 i, Zg]
       exact integral_congr_ae (ae_of_all _ fun u => ih _)
 
+/-- **条件配分函数。** `E` 恰是外露的胞腔。 -/
 theorem lm_Zg (A : Alg) (hr : A.r = A.L / 4 + 3) {Om : ℕ → Finset Pos} (hlev : Levels A.L Om) {E : Finset A.C} (hE : ∀ c : A.C, c ∈ E ↔ A.Ex Om c.1)
     (hJ : ∀ j, A.J < j → Om j = ∅) (hcl : ∀ i a, i < A.J → ¬ A.Ex Om ⟨i, a⟩ → (⟨i, a⟩ : Blk) ∈ A.Cl)
     {S : ℕ → Finset Pos} (hS : ∀ i a, a ∈ S i ↔ ∀ b : Pos, (∀ k, |b k - a k| ≤ (A.L / 4 + 4 : ℕ)) → b ∈ Om i ∧ par A.L b ∈ Om (i + 1))

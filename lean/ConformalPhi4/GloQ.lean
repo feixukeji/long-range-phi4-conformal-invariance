@@ -1,4 +1,6 @@
-/- Global energy bounds for the infrared limit. See `E0_Φ`. -/
+/-
+常数与 `J`、`D` 无关；推论 15.13 的最终形式。
+-/
 import ConformalPhi4.GloP
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -58,29 +60,26 @@ section
 
 variable {m : Md} {v : VB m.s} {J : ℕ} {Ds : Finset Pos} {𝒲 : m.Om → ℝ≥0∞} (G : m.GW v 𝒲) {η : ℝ} {mw : ℕ} {r r' : ℤ} {S S₄ T₄ τ : ℝ}
 
+/-- `κ` 的值与 `J` 无关。 -/
 lemma low_PB (h : HΔ m.s) : PB v J Ds h = 3 * Mc' m.s h (m.s.N + 5) ^ 2 * (Bκ v (Cdec m.s h (m.s.N + 5) / Mc' m.s h (m.s.N + 5)) * (36 * I4 * ((m.s.L : ℝ) ^ 6 + 2 / v.g₀))) := rfl
 
 variable (v mw) in
-
--- Small coefficient uniform in the top layer.
+/-- 与 `J` 无关的 `κ`。 -/
 noncomputable def κu (h : HΔ m.s) : ℝ := (4 * (c0 m.s * (3 * Mc' m.s h (m.s.N + 5) ^ 2 * (Bκ v (Cdec m.s h (m.s.N + 5) / Mc' m.s h (m.s.N + 5)) * (36 * I4 * ((m.s.L : ℝ) ^ 6 + 2 / v.g₀)))) * Kv v mw + 1))⁻¹
 
 lemma low_κ (h : HΔ m.s) : κs v J Ds mw h = κu v mw h := by unfold κs κu; rw [low_PB, low_Kv]
 
 variable (v J Ds 𝒲 mw T₄ τ) in
-
--- Combined upper bound including the entropy cost.
+/-- 右边的全部量。 -/
 noncomputable def Φb (d : ℝ) (k q : ℕ) : ℝ := 1 + Dt (m.lo J Ds) + δδ v 𝒲 ^ 2 + T₄ + τ + ((m.s.L : ℝ) ^ J / d) ^ (438 / 100 : ℝ) * Real.log (2 / ZZ 𝒲) +
   θv v ^ k * (Real.log (1 / ZZ 𝒲) + Cr (v.low J Ds)) + (1 / 2) ^ q * Real.log (2 / ZZ 𝒲)
 
 variable (v mw) in
-
--- Constant term in the energy estimate.
+/-- 第一个常数：能量的常数项。 -/
 noncomputable def k1' : ℝ := Kv v mw * (2 + 4 * 247 ^ 3) + 1
 
 variable (v mw) in
-
--- Coefficient in the preliminary moment estimate.
+/-- 第二个常数。 -/
 noncomputable def k2' (h : HΔ m.s) : ℝ :=
   3 * (8 + 32 * Real.exp (Cdec m.s h (m.s.N + 5) / 2)) +
   3 * (Mc' m.s h (m.s.N + 5) ^ 2 * (2 * (Cdec m.s h (m.s.N + 5) / Mc' m.s h (m.s.N + 5)) ^ 2 * (1 + I4) ^ 2 / κu v mw h + 144 * I4 ^ 2 * (cU v * (40 * cSm m.s * (Cdec m.s h (m.s.N + 5) / Mc' m.s h (m.s.N + 5)))) ^ 2 / κu v mw h + 16 +
@@ -88,8 +87,7 @@ noncomputable def k2' (h : HΔ m.s) : ℝ :=
   3 * (4 * Cdec m.s h (m.s.N + 5))
 
 variable (v mw) in
-
--- Coefficient after the energy term is absorbed.
+/-- 第三个常数。 -/
 noncomputable def k3' (h : HΔ m.s) : ℝ := c0 m.s * (36 * Cdec m.s h (m.s.N + 5)) + 2 * (1 + c0 m.s * k2' v mw h)
 
 lemma κu_pos (h : HΔ m.s) : 0 < κu v mw h := by rw [← low_κ (J := 0) (Ds := ∅)]; exact κs_pos h
@@ -107,7 +105,7 @@ lemma k3_nonneg (h : HΔ m.s) : 0 ≤ k3' v mw h := by
   unfold k3'; positivity
 
 include G in
-
+/-- `Φ` 的各项。 -/
 lemma Φ_parts (hT : 0 ≤ T₄) (hτ : 0 ≤ τ) (hρ : 0 ≤ m.s.ρ₀) {d : ℝ} (hd : 0 ≤ d) (k q : ℕ) :
     0 ≤ δδ v 𝒲 ∧ 0 ≤ ((m.s.L : ℝ) ^ J / d) ^ (438 / 100 : ℝ) * Real.log (2 / ZZ 𝒲) ∧ 0 ≤ θv v ^ k * (Real.log (1 / ZZ 𝒲) + Cr (v.low J Ds)) ∧ 0 ≤ (1 / 2 : ℝ) ^ q * Real.log (2 / ZZ 𝒲) := by
   have h7 : 0 ≤ Real.log (1 / ZZ 𝒲) := Real.log_nonneg ((one_le_div G.ZZ_pos).2 G.ZZ_le)
@@ -122,7 +120,7 @@ lemma Dt_lo : Dt (m.lo J Ds) ≤ 4 * 247 ^ 3 * J := by
   · exact le_rfl
 
 include G in
-
+/-- 余项的界。 -/
 lemma E0_Φ (hT : 0 ≤ T₄) (hτ : 0 ≤ τ) (hρ : 0 ≤ m.s.ρ₀) (h : HΔ m.s) {d : ℝ} (hd : 0 ≤ d) (k q : ℕ) :
     VBd v J Ds 𝒲 mw 0 0 T₄ k ≤ k1' v mw * Φb v J Ds 𝒲 T₄ τ d k q ∧ E0 v J Ds 𝒲 mw T₄ τ h d k ≤ (1 + c0 m.s * k2' v mw h) * Φb v J Ds 𝒲 T₄ τ d k q := by
   obtain ⟨p1, p2, p3, p4⟩ := Φ_parts (v := v) (J := J) (Ds := Ds) G hT hτ hρ hd k q

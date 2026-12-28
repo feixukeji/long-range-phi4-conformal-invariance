@@ -1,4 +1,6 @@
-/- Removal of the infrared cutoff. See `theorem_F_weak`. -/
+/-
+定理 F：[1] 的红外截断去掉时，截断测度在 `𝒮'(ℝ³)` 上弱收敛，极限与截断函数无关。
+-/
 import ConformalPhi4.ThFG
 import ConformalPhi4.Determined
 import ConformalPhi4.FracGauss2
@@ -10,6 +12,7 @@ set_option linter.unusedSectionVars false
 
 namespace ConformalPhi4
 
+/-- 紧支的 Schwartz 函数在 `𝒮` 中稠密。 -/
 lemma cs_dense {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] :
     Dense {f : 𝓢(E, ℝ) | HasCompactSupport f} := fun f => by
   choose g hg hgε using fun j : ℕ => Determined.exists_cs f j (ε := 1 / ((j : ℝ) + 1)) (by positivity)
@@ -37,6 +40,7 @@ open Tiling ConformalPhi4.Lattice Reveal Reveal.Alg CD Cpt Cluster FourCov FracG
 
 variable {s : SD} {v : VB s} {ρ : Mollifier R3} {ℓ : ℝ} {a : ℝ} (ha : 0 < a) {g m : ℝ}
 
+/-- 换元，非负函数。 -/
 lemma lint_scale {t : ℝ} (ht : 0 < t) {f : R3 → ℝ≥0∞} (hf : Measurable f) : ∫⁻ x, f x = ENNReal.ofReal (t ^ 3) * ∫⁻ y : E3, f (t • WithLp.toLp 2 y) := by
   have h2 := lint_R3 fun y : E3 => f (t • WithLp.toLp 2 y)
   have h3 : (fun x : R3 => f (t • WithLp.toLp 2 (WithLp.ofLp x))) = fun x => f (t • x) := rfl
@@ -46,7 +50,7 @@ lemma lint_scale {t : ℝ} (ht : 0 < t) {f : R3 → ℝ≥0∞} (hf : Measurable
   show _ = _ * ∫⁻ x : R3, f (t • x)
   rw [← h1, ← mul_assoc, ← ENNReal.ofReal_mul (by positivity), mul_inv_cancel₀ (by positivity), ENNReal.ofReal_one, one_mul]
 
--- Test transformed to unit-scale coordinates.
+/-- 单位尺度的试验函数。 -/
 noncomputable def fU (Δ t : ℝ) (f : 𝓢(R3, ℝ)) (y : E3) : ℝ := t ^ (3 - Δ) * f (t • WithLp.toLp 2 y)
 
 lemma fU_cont (Δ t : ℝ) (f : 𝓢(R3, ℝ)) : Continuous (fU Δ t f) := by
@@ -68,6 +72,7 @@ lemma fU_tst (Δ : ℝ) {t : ℝ} (ht : 0 < t) {f : 𝓢(R3, ℝ)} (hf : HasComp
     rw [fU, h1, mul_zero]
   exact ⟨R, (fU_cont Δ t f).integrable_of_hasCompactSupport (HasCompactSupport.intro (isCompact_closedBall (0 : E3) R) fun y hy => hs y (by rwa [mem_closedBall_zero_iff, not_le] at hy)), hs⟩
 
+/-- 磨光后的场对试验函数的积分，换到单位尺度。 -/
 lemma Tm_unit (D : CD) (hℓ : 0 < ℓ) (φ : Field R3) (f : 𝓢(R3, ℝ)) : Tm ρ ha φ f = ∫ y : E3, Xm ha D ρ ℓ φ y * fU D.Δ (a * ℓ) f y := by
   have ht : 0 < a * ℓ := by positivity
   rw [Tm_apply, int_scale ht, ← integral_const_mul]
@@ -78,6 +83,7 @@ lemma Tm_unit (D : CD) (hℓ : 0 < ℓ) (φ : Field R3) (f : 𝓢(R3, ℝ)) : Tm
     rw [← Real.rpow_add ht, ← Real.rpow_natCast]; congr 1; push_cast; ring
   rw [← h1]; ring
 
+/-- **矩的界换回原来的尺度，得一致紧性。** -/
 lemma cut_tight (D : CD) (hℓ : 0 < ℓ) {Q : Measure (Field R3)} [IsProbabilityMeasure Q] {Bt : ℝ} (h : ∫⁻ φ, (∫⁻ y, ENNReal.ofReal (|Xm ha D ρ ℓ φ y| * ww7 y)) ∂Q ≤ ENNReal.ofReal Bt) {N : ℕ} (hN : 0 < N) :
     (Q.map (Tm ρ ha)) (FieldBorel.KK R3 7 N)ᶜ ≤ ENNReal.ofReal ((a * ℓ) ^ (3 : ℕ) * ((a * ℓ) ^ D.Δ)⁻¹ * (min 1 (a * ℓ)) ^ (-(7 : ℝ)) * Bt * 2 ^ 7 / N) := by
   have ht : 0 < a * ℓ := by positivity
@@ -122,6 +128,7 @@ lemma cut_tight (D : CD) (hℓ : 0 < ℓ) {Q : Measure (Field R3)} [IsProbabilit
     rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, ENNReal.ofReal_mul hc0]
     exact mul_le_mul_right h _
 
+/-- 截断测度的特征泛函就是有限区域的临界测度的特征泛函。 -/
 lemma cut_char (hρ : RhoOf s.D ρ ℓ) (hℓ : 0 < ℓ) (hr : Rad (s.D.g : E3 → ℝ)) (hn : s.D.Nrm) (Ba : Bare v ρ ℓ ha g m) {χ : IRCutoff R3} {δ DD Mx : ℝ} (H : Prof χ.toFun δ DD Mx)
     {b : ℝ} (hb : 0 < b) {μ : Measure (Field R3)} (hμ : IsFractionalGaussian s.D.Δ μ) {G : Gm s} {w : V0d v G} (hR : (G.M : ℝ) + 1 ≤ G.Rg) (hDD : b / (a * ℓ) * DD ≤ G.M)
     (hV : ∀ x, w.V0 x = Vw v.P s.odd (thb χ.toFun (b / (a * ℓ))) (v.gk 0) (v.μk 0) (v.ck 0) x) {f : 𝓢(R3, ℝ)} {R : ℕ} (T : Tst (fU s.D.Δ (a * ℓ) f) R) (hRM : (R : ℝ) ≤ G.M) :
@@ -150,7 +157,8 @@ lemma cut_char (hρ : RhoOf s.D ρ ℓ) (hℓ : 0 < ℓ) (hr : Rad (s.D.g : E3 �
   refine e1.symm.trans ((congrArg (fun ν => ∫ z : ℝ, Complex.exp (z * Complex.I) ∂ν) law).trans (e2.trans ?_))
   exact integral_congr_ae (ae_of_all _ fun φ => by beta_reduce; rw [mul_comm]; rfl)
 
--- Weak convergence for all infrared profiles under the flow and noise hypotheses.
+/-- **定理 F。** 紫外截断 `a` 固定，裸参数在临界面上（由 `Bare` 与流 `v` 表示）。红外截断 `b → ∞` 时，[1] 的截断测度在 `𝒮'(ℝ³)` 上弱收敛，
+极限 `ν₀` 与红外截断函数 `χ`、与 `b → ∞` 的方式无关。 -/
 theorem theorem_F_weak (h : HΔ s) (S : SM v) {η : ℝ} {mw : ℕ} (M : SMw v η mw) (hN : 2 ≤ s.N) (I : InsD v)
     (hρ : RhoOf s.D ρ ℓ) (hℓ : 0 < ℓ) (hn : s.D.Nrm) (Ba : Bare v ρ ℓ ha g m) (χ₀ : IRCutoff R3) :
     ∃ ν₀ : Measure (Field R3), IsProbabilityMeasure ν₀ ∧ ∀ (χ : IRCutoff R3) (b : ℕ → ℝ), (∀ n, 0 < b n) → Tendsto b atTop atTop →
@@ -158,7 +166,7 @@ theorem theorem_F_weak (h : HΔ s) (S : SM v) {η : ℝ} {mw : ℕ} (M : SMw v �
   classical
   have hr := h.rad
   have ht : 0 < a * ℓ := by positivity
-
+  -- 特征泛函的极限
   have hc : ∀ f : 𝓢(R3, ℝ), ∃ c : ℂ, HasCompactSupport f → ∃ R : ℕ, Tst (fU s.D.Δ (a * ℓ) f) R ∧ ∀ (cM cu : ℝ), 0 ≤ cu → ∀ (g : ℕ → Gm s) (w : ∀ n, V0d v (g n)), (∀ n, GmB (g n) (w n) cM cu) →
       (∀ n, ((g n).ρ₀ : ℝ) ^ (0.76 : ℝ) < (s.L : ℝ) ^ ((g n).J + 1)) → Tendsto (fun n => ((g n).ρ₀ : ℝ)) atTop atTop →
       Tendsto (fun n => ∫ φ, Complex.exp (Complex.I * (ell (fU s.D.Δ (a * ℓ) f) φ : ℂ)) ∂(Md.gib (w n).vb)) atTop (𝓝 c) := fun f => by
@@ -168,7 +176,7 @@ theorem theorem_F_weak (h : HΔ s) (S : SM v) {η : ℝ} {mw : ℕ} (M : SMw v �
       exact ⟨c, fun _ => ⟨R, T, hc⟩⟩
     · exact ⟨0, fun h => absurd h hf⟩
   choose c hc using hc
-
+  -- 每一列都收敛，极限的特征泛函是 `c`
   have key : ∀ (χ : IRCutoff R3) (b : ℕ → ℝ), (∀ n, 0 < b n) → Tendsto b atTop atTop → ∀ ν : ℕ → Measure (Field R3), (∀ n, IsCutoffMeasure s.D.Δ ρ χ ha (b n) g m (ν n)) →
       ∃ ν₀ : Measure (Field R3), IsProbabilityMeasure ν₀ ∧ WeakLim ν atTop ν₀ ∧ ∀ f ∈ {f : 𝓢(R3, ℝ) | HasCompactSupport f}, ∫ φ : Field R3, Complex.exp (φ f * Complex.I) ∂ν₀ = c f := by
     intro χ b hb hbt ν hν
@@ -178,7 +186,7 @@ theorem theorem_F_weak (h : HΔ s) (S : SM v) {η : ℝ} {mw : ℕ} (M : SMw v �
     choose μ T hμ hTm hT hprob hνe using hν
     have hTe : ∀ n, T n = Tm ρ ha := fun n => funext fun φ => ContinuousLinearMap.ext fun f => (hT n φ f).trans (Tm_apply ρ ha φ f).symm
     obtain ⟨n₀, hn₀⟩ := eventually_atTop.1 (hbt.eventually_ge_atTop (max b₀ (β₀ * (a * ℓ))))
-
+    -- 从 `n₀` 开始
     have hb1 : ∀ n, b₀ ≤ b (n + n₀) := fun n => (le_max_left _ _).trans (hn₀ _ (by omega))
     have hb2 : ∀ n, β₀ ≤ b (n + n₀) / (a * ℓ) := fun n => by rw [le_div_iff₀ ht]; exact (le_max_right _ _).trans (hn₀ _ (by omega))
     choose G w hGB hJ hcρ hDD hV using fun n => hreg _ (hb2 n)
@@ -190,7 +198,7 @@ theorem theorem_F_weak (h : HΔ s) (S : SM v) {η : ℝ} {mw : ℕ} (M : SMw v �
       have := (hμ (n + n₀)).1
       exact isProbabilityMeasure_tilted (CutMeas.exp_int ρ ha χ (hb _) s.D.Δ (Ba.gpos ha hℓ) m)
     obtain ⟨ν₀, p1, p2, p3⟩ := WeakConv.weak_of_char (ν := fun n => ν (n + n₀)) (D := {f : 𝓢(R3, ℝ) | HasCompactSupport f}) (c := c) (fun ε hε => by
-
+        -- 一致紧
         set C := (a * ℓ) ^ (3 : ℕ) * ((a * ℓ) ^ s.D.Δ)⁻¹ * (min 1 (a * ℓ)) ^ (-(7 : ℝ)) * Bt * 2 ^ 7 with hC
         have h1 : Tendsto (fun N : ℕ => ENNReal.ofReal (C / N)) atTop (𝓝 0) := by
           have := (ENNReal.continuous_ofReal.tendsto 0).comp (tendsto_const_div_atTop_nhds_zero_nat C)
@@ -210,7 +218,7 @@ theorem theorem_F_weak (h : HΔ s) (S : SM v) {η : ℝ} {mw : ℕ} (M : SMw v �
         exact (cut_char ha hρ hℓ hr hn Ba H (hb _) (hμ _) (hGB n).hR (hDD n) (hV n) T' (hnR.trans hρM)).symm)
     refine ⟨ν₀, p1, fun F => ?_, p3⟩
     exact (tendsto_add_atTop_iff_nat (f := fun n => ∫ φ, F φ ∂(ν n)) n₀).1 (p2 F)
-
+  -- 取一列，再用唯一性
   have hΔ0 : 0 < s.D.Δ := by linarith [s.Δ1]
   have hΔ1 : 2 * s.D.Δ ≤ Module.finrank ℝ R3 := by have := h.Δ34; rw [show Module.finrank ℝ R3 = 3 by simp]; push_cast; linarith
   obtain ⟨μ₀, hμ₀⟩ := exists_fractional (E := R3) hΔ0 hΔ1

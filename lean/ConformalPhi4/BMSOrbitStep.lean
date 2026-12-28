@@ -1,6 +1,6 @@
-/- Orbit step in the renormalization group. See `K_succ_lift`. -/
 import ConformalPhi4.BMSOrbitData
 
+/-! 规范层的一步恒等式。将新的二次活动度加回余项，在光滑场上得到实值 Kn。 -/
 open MeasureTheory Finset
 namespace ConformalPhi4.BMS
 open Flow Flow.FC Tiling Layers Classical
@@ -73,19 +73,13 @@ theorem step_add_back (L : ℕ) (hL : Odd L) (d : ℝ) (D : Cov) (M : Measure Sm
 namespace Orbit
 variable {ρ : Mollifier R3} {N : NoiseBasis ρ} {P : Plan N} {e : ℝ} (O : Orbit P e)
 
--- Fluctuation measure at the current step.
 abbrev law (i : ℕ) := (O.J i).M.P
--- Field space for the orbit.
 abbrev space := fsp O.S.par P.L P.odd
--- Block coordinates for the current step.
 abbrev coord := Flow.FC.crd O.S.par P.L P.odd
--- Change of scale for the field.
 abbrev scale (i : ℕ) := lv O.S.par P.L i
 
--- Kernel representatives for the step.
 def rep (i : ℕ) (p : Fin 3) (z : E3) := ((O.x i).w.rep p (WithLp.toLp 2 z)).re
 
--- Real coordinates at the current scale.
 def realState (i : ℕ) : Ust Sm :=
   ⟨O.gk i, O.μk i, O.rep i 0, O.rep i 1, O.rep i 2,
     fun X φ => ((O.x i).R X (restrictSmooth O.S.rg.σ O.S.rg.hσ X φ)).re⟩

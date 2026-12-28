@@ -1,5 +1,6 @@
-/- Verification of the covariance and flow hypotheses. See `normalizedNz_law_Gk`. -/
 import ConformalPhi4.PremiseGaussian
+
+/-! 胞腔核的有限和识别为一层的白噪声协方差积分。 -/
 
 open MeasureTheory ProbabilityTheory Finset Set
 open scoped InnerProductSpace
@@ -8,6 +9,7 @@ namespace ConformalPhi4.Flow.FC
 
 open Tiling ConformalPhi4.Lattice Reveal
 
+/-- Cross pairing of a cell kernel with a spatial derivative of the same kernel. -/
 theorem cellKernel_inner_eq_pw (D : CD) {L : ℕ} (hL : 0 < L) (c : Blk) (l : List (Fin 3)) (x y : E3) :
     ⟪(D.ker hL c).k x, ((D.ker hL c).Dw l).k y⟫_ℝ =
       ∫ p in CD.cel L c, D.kS [] x p * D.kS l y p := by
@@ -22,6 +24,7 @@ theorem cellKernel_inner_eq_pw (D : CD) {L : ℕ} (hL : 0 < L) (c : Blk) (l : Li
     simp [CD.kS, hp, hτ, mul_comm]
   · simp [hp]
 
+/-- 一个胞腔的核内积就是在该胞腔上的白噪声内积。 -/
 theorem cellKernel_inner_eq (D : CD) {L : ℕ} (hL : 0 < L) (c : Blk) (x y : E3) :
     ⟪(D.ker hL c).k x, (D.ker hL c).k y⟫_ℝ =
       ∫ p in CD.cel L c, D.kS [] x p * D.kS [] y p :=
@@ -104,6 +107,8 @@ private theorem kernelCell_near (D : CD) {L i : ℕ} (hL : 0 < L) {b : Blk} (hb 
     simpa only [Int.cast_natCast, Int.cast_abs, Int.cast_sub] using hlim
   exact_mod_cast hlim'
 
+/-- A finite family containing the cells at the first point recovers the entire
+white-noise pairing with a derivative at a second point. -/
 theorem selectedNz_kernel_inner_pw (D : CD) (P : CPar) {L : ℕ} (hL : Odd L) (h180 : 180 ≤ L)
     {i : ℕ} {b : Blk} (hb : b.lev = i) {x : E3} (hx : x ∈ cb b) (y : E3) (l : List (Fin 3))
     (A : Finset Pos) (hA : (Nz D P hL h180 i).nr b ⊆ A) :
@@ -154,6 +159,7 @@ theorem selectedNz_kernel_inner_pw (D : CD) (P : CPar) {L : ℕ} (hL : Odd L) (h
   refine setIntegral_congr_fun (CD.Tl_meas i) fun τ hτ => ?_
   simp [f, CD.kS, CD.Tl_pos hL.pos hτ, r]
 
+/-- The undifferentiated two-point pairing. -/
 theorem selectedNz_kernel_inner (D : CD) (P : CPar) {L : ℕ} (hL : Odd L) (h180 : 180 ≤ L)
     {i : ℕ} {b : Blk} (hb : b.lev = i) {x : E3} (hx : x ∈ cb b) (y : E3)
     (A : Finset Pos) (hA : (Nz D P hL h180 i).nr b ⊆ A) :
@@ -162,6 +168,7 @@ theorem selectedNz_kernel_inner (D : CD) (P : CPar) {L : ℕ} (hL : Odd L) (h180
       ∫ τ in CD.Tl L i, ∫ z : E3, (D.S τ : E3 → ℝ) (r • x - z) * (D.S τ : E3 → ℝ) (r • y - z) :=
   selectedNz_kernel_inner_pw D P hL h180 hb hx y [] A hA
 
+/-- 收集含外场点的块的全部胞腔时，有限求和恢复一整层的白噪声积分。 -/
 theorem selectedNz_kernel_square (D : CD) (P : CPar) {L : ℕ} (hL : Odd L) (h180 : 180 ≤ L)
     {i : ℕ} {b : Blk} (hb : b.lev = i) {x : E3} (hx : x ∈ cb b) :
     let r := (L : ℝ) ^ i
@@ -174,6 +181,7 @@ theorem selectedNz_kernel_square (D : CD) (P : CPar) {L : ℕ} (hL : Odd L) (h18
   rw [← h]
   exact sum_congr rfl fun _ _ => by rw [real_inner_self_eq_norm_sq, pow_two]
 
+/-- The normalized cross kernel on a positive layer is the actual Cov141 shell. -/
 theorem normalizedNz_kernel_inner_Gk (D : CD) (P : CPar) {L : ℕ} (hL : Odd L) (h180 : 180 ≤ L)
     {i : ℕ} (hi : i ≠ 0) {b : Blk} (hb : b.lev = i) {x : E3} (hx : x ∈ cb b) (y : E3)
     (A : Finset Pos) (hA : (Nz D P hL h180 i).nr b ⊆ A) :
@@ -188,6 +196,7 @@ theorem normalizedNz_kernel_inner_Gk (D : CD) (P : CPar) {L : ℕ} (hL : Odd L) 
   rw [selectedNz_kernel_inner D P hL h180 hb hx y A hA, CD.Tl, if_neg hi, pow_succ]
   exact normalized_shell_covariance D hr hL' x y
 
+/-- 正层的规范涨落单点分布，方差等于 Gk 在原点的值。 -/
 theorem normalizedNz_law_Gk (D : CD) (P : CPar) {L : ℕ} (hL : Odd L) (h180 : 180 ≤ L)
     {i : ℕ} (hi : i ≠ 0) {b : Blk} (hb : b.lev = i) {x : E3} (hx : x ∈ cb b) :
     let N := Nz D P hL h180 i

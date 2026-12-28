@@ -1,4 +1,6 @@
-/- Uniform moment estimates. See `UM.gauss`. -/
+/-
+带参数的随机函数 `h(ω, y)`，各阶矩对 `y` 一致有界（`UM`）。对加法、乘法封闭；乘以有界、紧支的 `w(y)` 后在乘积空间上可积。
+-/
 import ConformalPhi4.GaussIBP
 import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 
@@ -13,7 +15,7 @@ namespace Ward1
 
 open Flow.FC
 
--- Bounded measurable function vanishing outside a ball.
+/-- 有界、可测、在一个球外为零。 -/
 structure BC (w : E3 → ℝ) : Prop where
   meas : Measurable w
   bd : ∃ M, ∀ y, |w y| ≤ M
@@ -78,7 +80,7 @@ end BC
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
 
--- Moment bounds uniform in the parameter.
+/-- 各阶矩对参数一致有界。 -/
 structure UM (P : Measure Ω) (h : Ω → E3 → ℝ) : Prop where
   meas : Measurable (Function.uncurry h)
   mom : ∀ p : ℕ, ∃ C : ℝ≥0, ∀ y, ∫⁻ ω, ‖h ω y‖ₑ ^ p ∂P ≤ C
@@ -160,6 +162,7 @@ lemma pow (hh : UM P h) : ∀ n : ℕ, UM P fun ω y => h ω y ^ n
   | 0 => by simpa using const (P := P) 1
   | n + 1 => by simp only [pow_succ]; exact (hh.pow n).mul hh
 
+/-- 乘以 `y` 的有界函数。 -/
 lemma mul_fun (hh : UM P h) {w : E3 → ℝ} (hw : BC w) : UM P fun ω y => w y * h ω y := by
   obtain ⟨M, hM⟩ := hw.bd
   exact hh.of_le ((hw.meas.comp measurable_snd).mul hh.meas) (c := M) fun ω y => by
@@ -189,6 +192,7 @@ lemma prod (hh : UM P h) {w : E3 → ℝ} (hw : BC w) :
     _ = C * ∫⁻ y, ‖w y‖ₑ := lintegral_const_mul _ hw.meas.enorm
     _ < ⊤ := ENNReal.mul_lt_top ENNReal.coe_lt_top hw.integrable.2
 
+/-- 交换期望与 `y` 的积分。 -/
 lemma swap (hh : UM P h) {w : E3 → ℝ} (hw : BC w) :
     ∫ ω, (∫ y, w y * h ω y) ∂P = ∫ y, w y * ∫ ω, h ω y ∂P := by
   rw [integral_integral_swap (hh.prod hw)]
@@ -201,6 +205,7 @@ lemma int_E (hh : UM P h) {w : E3 → ℝ} (hw : BC w) : Integrable (fun y => w 
   have := (hh.prod hw).integral_prod_right
   simpa only [integral_const_mul] using this
 
+/-- 期望对 `y` 一致有界。 -/
 lemma bd_E (hh : UM P h) : ∃ M, ∀ y, |∫ ω, h ω y ∂P| ≤ M := by
   obtain ⟨C, hC⟩ := hh.mom 1
   refine ⟨C, fun y => ?_⟩
@@ -216,6 +221,7 @@ lemma congr (hh : UM P h) (e : ∀ ω y, h' ω y = h ω y) : UM P h' := by
 
 end UM
 
+/-- 中心高斯变量，方差 `≤ c`：指数的各阶矩一致有界，从而各阶矩一致有界。 -/
 theorem UM.exp_gauss {X : Ω → E3 → ℝ} (hm : Measurable (Function.uncurry X)) (hg : ∀ y, HasGaussianLaw (fun ω => X ω y) P)
     (h0 : ∀ y, ∫ ω, X ω y ∂P = 0) {c : ℝ} (hc : ∀ y, ∫ ω, X ω y ^ 2 ∂P ≤ c) (a : ℝ) :
     UM P fun ω y => Real.exp (a * X ω y) := by

@@ -1,4 +1,6 @@
-/- Global energy bounds for the infrared limit. See `bJ_X`. -/
+/-
+引理 15.12（对整个模型）：最粗的场在一点的导数的二阶矩。
+-/
 import ConformalPhi4.GloJ
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -14,12 +16,12 @@ namespace FC
 
 open Tiling ConformalPhi4.Lattice Reveal Reveal.Alg CD Cpt Cluster
 
--- Covariance and dimension bounds needed for the projection.
+/-- 对协方差的数据的要求。 -/
 structure HΔ (s : SD) : Prop where
   rad : Rad (s.D.g : E3 → ℝ)
   Δ34 : 4 * s.D.Δ ≤ 3
 
--- Uniform constant in the near and far decomposition.
+/-- 分解的常数。 -/
 noncomputable def Cdec (s : SD) (h : HΔ s) (n : ℕ) : ℝ := (s.D.vec_dec h.rad h.Δ34 s.Δ1 s.L1.le s.N n).choose
 
 lemma Cdec_spec (s : SD) (h : HΔ s) (n : ℕ) : 1 ≤ Cdec s h n ∧ ∀ α : List (Fin 3), α.length ≤ n → ∀ t : ℝ, 1 ≤ t → ∀ (x₀ : E3) (d : ℝ), Cdec s h n * t ≤ d →
@@ -30,6 +32,7 @@ lemma Cdec_spec (s : SD) (h : HΔ s) (n : ℕ) : 1 ≤ Cdec s h n ∧ ∀ α : L
 
 namespace CD
 
+/-- 限制到集合上的向量，几乎处处相同时相等。 -/
 lemma vA_congr {A : Set (ℝ × E3)} (hA : MeasurableSet A) {f g : ℝ × E3 → ℝ} (hf : MemLp f 2 (volume : Measure (ℝ × E3))) (hg : MemLp g 2 (volume : Measure (ℝ × E3)))
     (h : ∀ p ∈ A, f p = g p) : vA A hA hf.toLp = vA A hA hg.toLp := by
   rw [vA_toLp, vA_toLp]
@@ -64,6 +67,7 @@ section
 
 variable {m : Md} {J : ℕ}
 
+/-- 最粗的场在一点的导数是线性泛函 `X(1_{τ > L^{J+1}} k_{α,x})`。 -/
 theorem bJ_X (hJ : J ≤ m.s.J) (α : List (Fin 3)) {x : E3} (hx : ‖x‖ < m.Rg) : ∀ᵐ u ∂m.P, (pw α (m.bJ J u) : E3 → ℝ) x = m.X (m.s.D.kvT ((m.s.L : ℝ) ^ (J + 1)) α x) u := by
   set T := (m.s.L : ℝ) ^ (J + 1) with hT
   set w := m.s.D.kvT T α x with hw
@@ -77,12 +81,12 @@ theorem bJ_X (hJ : J ≤ m.s.J) (α : List (Fin 3)) {x : E3} (hx : ‖x‖ < m.R
       have h4 := m.s.D.GB_kv m.K α (U := Metric.ball 0 m.Rg) Metric.isOpen_ball (fun y hy => m.hχ y (mem_ball_zero_iff.1 hy)) (mem_ball_zero_iff.2 hx)
       rw [h4] at h3
       exact h3)
-
+  -- 高层
   have e1 : ∀ c : m.C, ¬ c.1.lev ≤ J → m.rc c w = m.rc c (m.s.D.kv α x) := fun c hc => m.s.D.kvT_out (cel_meas c.1) T α x fun p hp => by
     have h3 : (m.s.L : ℝ) ^ c.1.lev < p.1 := by
       have := hp.1; unfold Tl at this; rw [if_neg (by omega)] at this; exact this.1
     exact lt_of_le_of_lt (pow_le_pow_right₀ hL1.le (by omega)) h3
-
+  -- 低层
   have e2 : ∀ c : m.C, c.1.lev ≤ J → m.rc c w = 0 := fun c hc => m.s.D.kvT_in (cel_meas c.1) T α x fun p hp =>
     (CD.Tl_le m.Lp hp.1).trans (pow_le_pow_right₀ hL1.le (by omega))
   have e3 : m.rT w = m.rT (m.s.D.kv α x) := m.s.D.kvT_out (gtT_meas m.K.T) T α x fun p hp => by

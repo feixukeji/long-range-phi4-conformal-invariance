@@ -1,4 +1,6 @@
-/- Counting exposed cells. See `count1`. -/
+/-
+引理 15.4 的第一半：不在 `Ω_j` 中的块的个数，由原因的个数控制。
+-/
 import ConformalPhi4.Causes
 
 open Finset MeasureTheory
@@ -13,7 +15,9 @@ open Tiling ConformalPhi4.Lattice
 
 namespace Alg
 
--- Weight of a cause at the indicated level.
+/-! ### 实数的和 -/
+
+/-- 第 `j` 层的权（`e`：集合的尺度）。 -/
 noncomputable def wj (L : ℝ) (e j : ℕ) : ℝ := (L ^ (j - (e + 1)))⁻¹
 
 lemma geo_down {L : ℝ} (hL : 2 ≤ L) : ∀ n : ℕ, ∑ q ∈ range (n + 1), (L ^ q) ^ 3 ≤ 2 * (L ^ n) ^ 3
@@ -43,6 +47,7 @@ lemma geo_up {L : ℝ} (hL : 2 ≤ L) : ∀ n : ℕ, ∑ q ∈ range n, (L ^ q)�
   have : (0 : ℝ) < ((2 : ℝ) ^ n)⁻¹ := by positivity
   linarith
 
+/-- 对层求和：`≤ 5 L^{3(e-m)}`。 -/
 lemma sum_scales {L : ℝ} (hL : 2 ≤ L) {m e J : ℕ} (hm : m ≤ e) :
     ∑ j ∈ Icc m J, wj L e j * (L ^ (e - j)) ^ 3 ≤ 5 * (L ^ (e - m)) ^ 3 := by
   have hL0 : 0 < L := by linarith
@@ -86,6 +91,9 @@ lemma sum_scales {L : ℝ} (hL : 2 ≤ L) {m e J : ℕ} (hm : m ≤ e) :
   have h6 : (1 : ℝ) ≤ (L ^ (e - m)) ^ 3 := one_le_pow₀ (one_le_pow₀ (by linarith))
   linarith
 
+/-! ### 格点的个数 -/
+
+/-- 一维：`|q a - y| ≤ d` 的整数 `a` 至多 `2 d/q + 1` 个。 -/
 lemma card_line {q d y : ℝ} (hq : 0 < q) (hd : 0 ≤ d) (s : Finset ℤ) (h : ∀ a ∈ s, |q * a - y| ≤ d) :
     (s.card : ℝ) ≤ 2 * d / q + 1 := by
   have h1 : s ⊆ Icc ⌈(y - d) / q⌉ ⌊(y + d) / q⌋ := fun a ha => by
@@ -108,7 +116,7 @@ lemma card_line {q d y : ℝ} (hq : 0 < q) (hd : 0 ≤ d) (s : Finset ℤ) (h : 
   exact_mod_cast h4
 
 open Classical in
-
+/-- 三维。 -/
 lemma card_pos {q d : ℝ} {y : Pt} (hq : 0 < q) (hd : 0 ≤ d) (s : Finset Pos) (h : ∀ a ∈ s, ∀ k, |q * a k - y k| ≤ d) :
     (s.card : ℝ) ≤ (2 * d / q + 1) ^ 3 := by
   have h1 : s ⊆ Fintype.piFinset fun k => s.image fun a => a k := fun a ha =>
@@ -122,12 +130,14 @@ lemma card_pos {q d : ℝ} {y : Pt} (hq : 0 < q) (hd : 0 ≤ d) (s : Finset Pos)
     _ ≤ ∏ _k : Fin 3, (2 * d / q + 1) := prod_le_prod (fun _ _ => by positivity) fun k _ => h3 k
     _ = _ := by simp
 
+/-! ### 计数 -/
+
 open Classical in
 section
 
 variable {A : Alg} {T : A.Sta} {S : Strat A.C}
 
--- Block centers in a specified cube.
+/-- 中心在以 `z` 为中心、半径 `ρ` 的方体中的块。 -/
 noncomputable def bxP (L : ℕ) (j : ℕ) (z : Pos) (ρ : ℕ) : Finset Pos :=
   (Fintype.piFinset fun k => Icc (-(|z k| + ρ)) (|z k| + ρ)).filter fun a => ∀ k, |ctr L ⟨j, a⟩ k - z k| ≤ ρ
 
@@ -144,16 +154,17 @@ lemma mem_bxP {L : ℕ} (hL : 0 < L) {j : ℕ} {z : Pos} {ρ : ℕ} {a : Pos} : 
   have h3 := abs_sub_abs_le_abs_sub (ctr L ⟨j, a⟩ k) (z k)
   linarith
 
--- Rejected blocks of one layer.
+/-- 第 `j` 层的坏块。 -/
 noncomputable def XB (S : Strat A.C) (σ : A.C → Yc) (z : Pos) (ρ j : ℕ) : Finset Pos :=
   (bxP A.L j z ρ).filter fun a => a ∉ Ωf S σ j
 
--- Total count of excluded blocks in a cube.
+/-- `x(𝖱)`。 -/
 noncomputable def xR (S : Strat A.C) (σ : A.C → Yc) (z : Pos) (ρ : ℕ) : ℕ := ∑ j ∈ Icc 1 A.J, (XB S σ z ρ j).card
 
--- Membership of a block center in the region.
+/-- 在方体中的块。 -/
 def InR (L : ℕ) (z : Pos) (ρ : ℕ) (x : Blk) : Prop := ∀ k, |ctr L x k - z k| ≤ ρ
 
+/-- 附近的块数：集合的直径（半宽）`≤ 3 L^e`。 -/
 lemma near_card {j e : ℕ} {x : Pt} (s : Finset Pos) (h : ∀ a ∈ s, dist (ct A.L ⟨j, a⟩) x ≤ 120 * (A.L : ℝ) ^ j + 3 * (A.L : ℝ) ^ e) :
     (s.card : ℝ) ≤ 247 ^ 3 * ((A.L : ℝ) ^ (e - j)) ^ 3 := by
   have hL1 : (1 : ℝ) ≤ A.L := by exact_mod_cast A.odd.pos
@@ -173,11 +184,11 @@ lemma near_card {j e : ℕ} {x : Pt} (s : Finset Pos) (h : ∀ a ∈ s, dist (ct
     _ ≤ (247 * (A.L : ℝ) ^ (e - j)) ^ 3 := pow_le_pow_left₀ (by positivity) h3 3
     _ = _ := by ring
 
--- Causes near a rejected block.
+/-- 块 `a` 附近的原因。 -/
 def Nr (S : Strat A.C) (σ : A.C → Yc) (j : ℕ) (a : Pos) (b : Kau T) : Prop :=
   vd (Ef S σ) σ b ∧ st σ b ≤ j ∧ ∃ x ∈ NS b, dist (ct A.L ⟨j, a⟩) x ≤ 120 * (A.L : ℝ) ^ j
 
--- Weight assigned to a single cause.
+/-- 原因的权。 -/
 noncomputable def Wb (j : ℕ) (b : Kau T) : ℝ := if tm b then 1 else Chains.weight A.L (lv b) j
 
 lemma Wb_cell (j : ℕ) (c : A.C) : Wb j (.inl c : Kau T) = ((A.L : ℝ) ^ (j - (c.1.lev + 1)))⁻¹ := if_neg fun h => h
@@ -187,7 +198,7 @@ lemma Wb_top (j : ℕ) (Q : {Q // Q ∈ T.Cs}) : Wb j (.inr (.inl Q) : Kau T) = 
 lemma Wb_amp (j : ℕ) (Q : {Q // Q ∈ A.Qs}) : Wb j (.inr (.inr (.inl Q)) : Kau T) = ((A.L : ℝ) ^ (j - (Q.1.lev + 1)))⁻¹ :=
   if_neg fun h => h
 
--- Total charge for a cause.
+/-- 原因名下的总权。 -/
 noncomputable def Tot (S : Strat A.C) (σ : A.C → Yc) (z : Pos) (ρ : ℕ) (b : Kau T) : ℝ :=
   ∑ j ∈ Icc 1 A.J, (((XB S σ z ρ j).filter fun a => Nr S σ j a b).card : ℝ) * Wb j b
 
@@ -217,6 +228,7 @@ theorem xR_le_Tot (hS : S.nxt = A.nxt) (σ : A.C → Yc) (z : Pos) (ρ : ℕ) : 
         refine sum_congr rfl fun b _ => sum_congr rfl fun j _ => ?_
         rw [← sum_filter, sum_const, nsmul_eq_mul]
 
+/-- 一个非终端原因名下的总权。 -/
 lemma Tot_le {σ : A.C → Yc} {z : Pos} {ρ : ℕ} {b : Kau T} {e : ℕ} {x : Pt} (hx : ∀ y ∈ NS b, dist y x ≤ 3 * (A.L : ℝ) ^ e)
     (h1 : 1 ≤ st σ b) (hm : st σ b ≤ e) (hW : ∀ j, Wb j b ≤ wj A.L e j) {p : ℕ} (hp : e ≤ st σ b + p) :
     Tot S σ z ρ b ≤ 5 * 247 ^ 3 * (A.L : ℝ) ^ (3 * p) := by
@@ -250,19 +262,19 @@ lemma Tot_zero {σ : A.C → Yc} {z : Pos} {ρ : ℕ} {b : Kau T} (h : ∀ j ∈
   have : (XB S σ z ρ j).filter (fun a => Nr S σ j a b) = ∅ := filter_eq_empty_iff.2 fun a ha => h j hj a ha
   rw [this]; simp
 
--- Contribution of irregular cells.
+/-- 不正则的胞腔的贡献。 -/
 noncomputable def SC (S : Strat A.C) (σ : A.C → Yc) (z : Pos) (ρ : ℕ) : ℝ :=
   ∑ c ∈ (Ef S σ).filter fun c => 1 ≤ A.p c.1 (σ c) ∧ InR A.L z ρ c.1, (A.L : ℝ) ^ (3 * A.p c.1 (σ c))
 
--- Contribution of irregular top blocks.
+/-- 不正则的 `L^J`-块的贡献。 -/
 noncomputable def ST (T : A.Sta) (z : Pos) (ρ : ℕ) : ℝ :=
   ∑ Q ∈ T.Cs.filter fun Q => 1 ≤ T.pQ Q ∧ InR A.L z ρ Q, (A.L : ℝ) ^ (3 * T.pQ Q)
 
--- Number of amplitude failures.
+/-- 幅度坏块。 -/
 noncomputable def ABs (S : Strat A.C) (σ : A.C → Yc) (z : Pos) (ρ : ℕ) : Finset Blk :=
   A.Qs.filter fun Q => A.AB (Ef S σ) σ Q ∧ InR A.L z ρ Q
 
--- Radius after allowing for the cause neighborhood.
+/-- 扩大的半径。 -/
 def rp (A : Alg) (ρ : ℕ) : ℕ := ρ + 123 * A.L ^ (A.J + 1)
 
 lemma near_InR {σ : A.C → Yc} {z : Pos} {ρ j : ℕ} (hj : j ≤ A.J) {a : Pos} (ha : a ∈ XB S σ z ρ j) {x : Blk} {y : Pt}
@@ -286,6 +298,7 @@ lemma bx_ct {x : Blk} {w : ℤ} {y : Pt} (hy : y ∈ bx A.L x w) (hw : 0 ≤ w) 
   refine (dist_pi_le_iff (by positivity)).2 fun k => ?_
   rw [Real.dist_eq]; linarith [hy k]
 
+/-- `D` 名下的总权。 -/
 lemma Tot_D {σ : A.C → Yc} {z : Pos} {ρ : ℕ} {d₀ : Pos} {δ : ℕ} (hD : ∀ d ∈ T.D, ∀ k, |d k - d₀ k| ≤ δ) :
     Tot S σ z ρ (.inr (.inr (.inr true)) : Kau T) ≤ 4 * 247 ^ 3 * (A.J + (δ : ℝ) ^ 3) := by
   have hL2 : (2 : ℝ) ≤ A.L := by have := A.large; exact_mod_cast (by omega : 2 ≤ A.L)
@@ -336,6 +349,7 @@ lemma Tot_D {σ : A.C → Yc} {z : Pos} {ρ : ℕ} {d₀ : Pos} {δ : ℕ} (hD :
   simp only [Nat.add_sub_cancel, nsmul_eq_mul]
   nlinarith
 
+/-- **引理 15.4 的第一半。** -/
 theorem count1 (hS : S.nxt = A.nxt) (σ : A.C → Yc) (z : Pos) (ρ : ℕ) {d₀ : Pos} {δ : ℕ} (hD : ∀ d ∈ T.D, ∀ k, |d k - d₀ k| ≤ δ)
     (hout : ∀ k, 2 * ((|z k| + rp A ρ : ℤ)) ≤ T.ρ₀) :
     (xR S σ z ρ : ℝ) ≤ 5 * 247 ^ 3 * (SC S σ z (rp A ρ) + ST T z (rp A ρ) + (ABs S σ z (rp A ρ)).card) +

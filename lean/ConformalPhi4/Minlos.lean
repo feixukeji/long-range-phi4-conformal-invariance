@@ -1,4 +1,6 @@
-/- Gaussian measures on the dual of Schwartz space. See `GD.exists_gauss`. -/
+/-
+`𝒮'(ℝ^d)` 上高斯测度的存在：由有限个独立高斯变量的随机分布取弱极限。
+-/
 import ConformalPhi4.Tight
 import ConformalPhi4.L2Ker
 import Mathlib.Probability.Distributions.Gaussian.Real
@@ -14,11 +16,12 @@ open SchwartzSep FieldBorel WeakConv
 
 namespace Minlos
 
--- Family of independent standard real Gaussian variables.
+/-- `n` 个独立的标准正态变量。 -/
 noncomputable def gn (n : ℕ) : Measure (Fin n → ℝ) := Measure.pi fun _ => gaussianReal 0 1
 
 instance (n : ℕ) : IsProbabilityMeasure (gn n) := by unfold gn; infer_instance
 
+/-- 线性组合的特征函数。 -/
 lemma gn_char {n : ℕ} (c : Fin n → ℝ) : ∫ ξ, Complex.exp (((∑ i, ξ i * c i : ℝ) : ℂ) * Complex.I) ∂(gn n) = Complex.exp (-((∑ i, c i ^ 2 : ℝ) : ℂ) / 2) := by
   have h1 : ∀ ξ : Fin n → ℝ, Complex.exp (((∑ i, ξ i * c i : ℝ) : ℂ) * Complex.I) = ∏ i, Complex.exp ((c i : ℂ) * (ξ i : ℂ) * Complex.I) := fun ξ => by
     rw [← Complex.exp_sum]; congr 1; push_cast; rw [Finset.sum_mul]
@@ -34,6 +37,7 @@ lemma gn_char {n : ℕ} (c : Fin n → ℝ) : ∫ ξ, Complex.exp (((∑ i, ξ i
 lemma lin_meas {n : ℕ} (c : Fin n → ℝ) : Measurable fun ξ : Fin n → ℝ => ∑ i, ξ i * c i :=
   Finset.measurable_sum _ fun i _ => (measurable_pi_apply i).mul_const _
 
+/-- 线性组合的分布。 -/
 lemma gn_law {n : ℕ} (c : Fin n → ℝ) : (gn n).map (fun ξ => ∑ i, ξ i * c i) = gaussianReal 0 (∑ i, c i ^ 2).toNNReal := by
   have := Measure.isProbabilityMeasure_map (μ := gn n) (lin_meas c).aemeasurable
   refine Measure.ext_of_charFun (funext fun t => ?_)
@@ -48,6 +52,7 @@ lemma gn_law {n : ℕ} (c : Fin n → ℝ) : (gn n).map (fun ξ => ∑ i, ξ i *
   rw [Real.coe_toNNReal _ h0]
   push_cast; ring
 
+/-- 一阶绝对矩。 -/
 lemma gn_abs {n : ℕ} (c : Fin n → ℝ) : ∫⁻ ξ, ENNReal.ofReal |∑ i, ξ i * c i| ∂(gn n) ≤ ENNReal.ofReal ((1 + ∑ i, c i ^ 2) / 2) := by
   have h0 : 0 ≤ ∑ i, c i ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
   set V : ℝ≥0 := (∑ i, c i ^ 2).toNNReal with hV
@@ -66,7 +71,7 @@ lemma gn_abs {n : ℕ} (c : Fin n → ℝ) : ∫⁻ ξ, ENNReal.ofReal |∑ i, �
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
--- Hilbert representation of a Gaussian characteristic functional.
+/-- 高斯测度存在的数据。 -/
 structure GD (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
     (H : Type*) [NormedAddCommGroup H] [InnerProductSpace ℝ H] where
   v : 𝓢(E, ℝ) →ₗ[ℝ] H
@@ -93,7 +98,7 @@ structure GD (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Finit
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] [TopologicalSpace.SeparableSpace H]
 
--- Tempered distribution obtained by pairing with a fixed Hilbert vector.
+/-- `f ↦ ⟪e, v f⟫` 是缓增分布。 -/
 noncomputable def GD.cv (G : GD E H) (e : H) : Field E :=
   (⟨(innerₛₗ ℝ e).comp G.v, by
     refine continuous_of_continuousAt_zero ((innerₛₗ ℝ e).comp G.v) ?_
@@ -103,6 +108,7 @@ noncomputable def GD.cv (G : GD E H) (e : H) : Field E :=
     rw [ContinuousAt, map_zero]
     exact squeeze_zero_norm (fun f => (norm_inner_le_norm e (G.v f)).trans (mul_le_mul_of_nonneg_left (G.v_bd f) (norm_nonneg _))) h4⟩ : 𝓢(E, ℝ) →L[ℝ] ℝ)
 
+/-- **高斯测度的存在（Minlos）。** -/
 theorem GD.exists_gauss (G : GD E H) : ∃ μ : Measure (Field E), IsProbabilityMeasure μ ∧
     ∀ f : 𝓢(E, ℝ), ∫ φ : Field E, Complex.exp (φ f * Complex.I) ∂μ = Complex.exp (-((‖G.v f‖ ^ 2 : ℝ) : ℂ) / 2) := by
   obtain ⟨b, hb⟩ := Flow.FC.ex_frame H
@@ -123,7 +129,7 @@ theorem GD.exists_gauss (G : GD E H) : ∃ μ : Measure (Field E), IsProbability
   have m2 : ∀ n, Measurable (Function.uncurry (Ψ₂ n)) := fun n => Finset.measurable_sum _ fun i _ => ((measurable_pi_apply i).comp measurable_fst).mul ((G.um₂ _).comp measurable_snd)
   have hq := G.hq
   have hC := G.C0
-
+  -- 可积性
   have iw : Integrable fun y : E => (1 + ‖y‖) ^ (-G.q) := integrable_one_add_norm hq
   have hb1 : ∀ (i : ℕ) (u : E → H), (∀ y, ‖u y‖ ≤ G.c₀) → ∀ y, |⟪b i, u y⟫| ≤ ‖b i‖ * G.c₀ := fun i u hu y =>
     (abs_real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_left (hu y) (norm_nonneg _))
@@ -137,7 +143,7 @@ theorem GD.exists_gauss (G : GD E H) : ∃ μ : Measure (Field E), IsProbability
       rw [Real.norm_eq_abs, abs_mul]
       calc _ ≤ ‖b i‖ * G.c₀ * (G.C * P E G.m f * (1 + ‖y‖) ^ (-G.q)) := mul_le_mul (hb1 i _ G.ub₂ y) (G.Db₂ f y) (abs_nonneg _) ((abs_nonneg _).trans (hb1 i _ G.ub₂ y))
         _ = _ := by ring)
-
+  -- 表示
   have hrep : ∀ n ξ f, |Φ n ξ f| ≤ ∫ y, |(|Ψ₁ n ξ y| + |Ψ₂ n ξ y|)| * |(|G.D₁ f y| + |G.D₂ f y|)| := fun n ξ f => by
     have j1 : ∀ i : Fin n, Integrable fun y => ξ i * (⟪b i, G.u₁ y⟫ * G.D₁ f y + ⟪b i, G.u₂ y⟫ * G.D₂ f y) := fun i => ((i1 i f).add (i2 i f)).const_mul _
     have e1 : Φ n ξ f = ∫ y, (Ψ₁ n ξ y * G.D₁ f y + Ψ₂ n ξ y * G.D₂ f y) := by
@@ -168,7 +174,7 @@ theorem GD.exists_gauss (G : GD E H) : ∃ μ : Measure (Field E), IsProbability
     rw [abs_mul, abs_mul]
     have := abs_nonneg (Ψ₁ n ξ y); have := abs_nonneg (Ψ₂ n ξ y); have := abs_nonneg (G.D₁ f y); have := abs_nonneg (G.D₂ f y)
     nlinarith [mul_nonneg (abs_nonneg (Ψ₁ n ξ y)) (abs_nonneg (G.D₂ f y)), mul_nonneg (abs_nonneg (Ψ₂ n ξ y)) (abs_nonneg (G.D₁ f y))]
-
+  -- 矩
   have hmom : ∀ n y, ∫⁻ ξ, ENNReal.ofReal |(|Ψ₁ n ξ y| + |Ψ₂ n ξ y|)| ∂(gn n) ≤ ENNReal.ofReal ((1 + G.c₀ ^ 2) * (1 + ‖y‖) ^ (0 : ℝ)) := fun n y => by
     have a0 : ∀ (u : E → H), (∀ y, ‖u y‖ ≤ G.c₀) → ∫⁻ ξ, ENNReal.ofReal |∑ i : Fin n, ξ i * ⟪b i, u y⟫| ∂(gn n) ≤ ENNReal.ofReal ((1 + G.c₀ ^ 2) / 2) := fun u hu =>
       (gn_abs fun i : Fin n => ⟪b i, u y⟫).trans (ENNReal.ofReal_le_ofReal (by

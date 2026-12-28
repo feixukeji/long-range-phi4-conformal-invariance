@@ -1,4 +1,6 @@
-/- Comparison of two renormalization steps. See `ucw`. -/
+/-
+引理 14.2(b)：`V_{F₀}`、`g'`、`μ'`、`w'` 的两组之差。
+-/
 import ConformalPhi4.PairCoef
 
 open Finset MeasureTheory Filter Topology
@@ -42,6 +44,7 @@ namespace Dat
 
 variable [MeasurableAdd₂ 𝔽] [MeasurableSMul₂ ℝ 𝔽]
 
+/-- **`V_{F₀}(l)` 的两组之差。** -/
 theorem uE0 (hL : 0 < L) (hB2 : E.B2) (hp : p.Ok E K_S) : ∃ M : ℝ, 0 ≤ M ∧ ∀ (q : Dat E T p) (l : Blk),
     Cl q.δ M (E0 T q.P (q.ζ true) q.U (q.D true) l) (E0 T q.P (q.ζ false) q.U (q.D false) l) := by
   obtain ⟨a0, a2, a4, _⟩ := uAl (T := T) hL hB2 hp
@@ -49,7 +52,7 @@ theorem uE0 (hL : 0 < L) (hB2 : E.B2) (hp : p.Ok E K_S) : ∃ M : ℝ, 0 ≤ M �
   have t := (uct (T := T) hp).comp fun i : DX E T p => i.1.1
   have c3 : UC (fun i : DX E T p => i.1.1.δ) (fun _ => (3 : ℝ)) fun _ => 3 := UC.const hδ 3
   obtain ⟨M, hM0, hM⟩ := ((a0.add (t.mul a2)).add ((c3.mul (t.pow hδ 2)).mul a4)).nn hδ
-
+  -- `F_Q` 的常数项
   obtain ⟨Mc, hMc⟩ := ucs (T := T) hp 4
   have hδ' : ∀ i : Dat E T p × (Finset Blk × Blk), 0 ≤ i.1.δ := fun i => i.1.δn
   have u1 : UC (fun i : Dat E T p × (Finset Blk × Blk) => i.1.δ) (fun i => ∫ x in cb i.2.2, E.csec (i.1.D true) 4 i.2.1 x)
@@ -84,6 +87,7 @@ theorem uE0 (hL : 0 < L) (hB2 : E.B2) (hp : p.Ok E K_S) : ∃ M : ℝ, 0 ≤ M �
 lemma vp_zero (q : Dat E T p) (b : Bool) (k : ℕ) {x : E3} (hx : 1 ≤ ‖x‖) : E.vp (q.D b) k x = 0 := by
   rw [vp, q.h.supp b x hx, sub_self]
 
+/-- `∫ v^{(p)}` 的两组之差。 -/
 theorem uvI (hp : p.Ok E K_S) (k : ℕ) : UC (fun q : Dat E T p => q.δ) (fun q => ∫ x, E.vp (q.D true) k x)
     fun q => ∫ x, E.vp (q.D false) k x := by
   obtain ⟨M, hM⟩ := uvp (T := T) hp k
@@ -98,6 +102,7 @@ theorem uvI (hp : p.Ok E K_S) (k : ℕ) : UC (fun q : Dat E T p => q.δ) (fun q 
     (fun q => (vp_meas q true k).aestronglyMeasurable) (fun q => (vp_meas q false k).aestronglyMeasurable)
     ⟨M, fun q => Eventually.of_forall fun y => hM (q, y)⟩
 
+/-- **`g'` 与 `μ'` 的两组之差。** -/
 theorem ugμ (hL : 0 < L) (hB2 : E.B2) (hp : p.Ok E K_S) :
     UC (fun q : Dat E T p => q.δ) (fun q => gn T q.P (q.ζ true) q.U (q.D true))
       (fun q => gn T q.P (q.ζ false) q.U (q.D false)) ∧
@@ -123,6 +128,7 @@ theorem ugμ (hL : 0 < L) (hB2 : E.B2) (hp : p.Ok E K_S) :
   exact ⟨(g.sub (((c 36).mul (uvI hp 2)).mul (g.pow δn 2))).sub A4,
     ((((c _).mul μ).sub (((c 48).mul (uvI hp 3)).mul (g.pow δn 2))).sub A2).sub (((c 6).mul t).mul A4)⟩
 
+/-- `w_L` 的界。 -/
 lemma wL_le (hL : 0 < L) {w : E3 → ℝ} {B s : ℝ} (hB : 0 ≤ B) (hw : ∀ x ≠ 0, |w x| ≤ B * ‖x‖ ^ (-s)) (d : ℝ) {x : E3} (hx : x ≠ 0) :
     |(L : ℝ) ^ d * w ((L : ℝ) • x)| ≤ (L : ℝ) ^ (d - s) * B * ‖x‖ ^ (-s) := by
   have hLp : (0 : ℝ) < L := by exact_mod_cast hL
@@ -135,6 +141,7 @@ lemma wL_le (hL : 0 < L) {w : E3 → ℝ} {B s : ℝ} (hB : 0 ≤ B) (hw : ∀ x
 lemma one_le_rp {x : E3} (hx : x ≠ 0) (h1 : ‖x‖ < 1) {s : ℝ} (hs : 0 ≤ s) : 1 ≤ ‖x‖ ^ (-s) :=
   Real.one_le_rpow_of_pos_of_le_one_of_nonpos (norm_pos_iff.2 hx) h1.le (by linarith)
 
+/-- **`w' = v + w_L`：在 `𝒲` 中有界，两组之差 `O(δ)`。** -/
 theorem ucw (hL : 0 < L) (hp : p.Ok E K_S) : ∃ B' : ℝ, 0 ≤ B' ∧ ∀ q : Dat E T p,
     (∀ b, (E.cwn q.U (q.D b)).Ok B') ∧ (E.cwn q.U (q.D true)).Nr (E.cwn q.U (q.D false)) (B' * q.δ) := by
   have hB := hp.B0

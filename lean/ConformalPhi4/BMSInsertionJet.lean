@@ -1,7 +1,7 @@
-/- Insertion jet in the renormalization group. See `field_insert`. -/
 import ConformalPhi4.BMSInsertionRegion
 import ConformalPhi4.InsTaylor
 
+/-! B23 的四次衰减与插入代价。 -/
 open Finset MeasureTheory
 open scoped ENNReal Pointwise
 namespace ConformalPhi4.BMS

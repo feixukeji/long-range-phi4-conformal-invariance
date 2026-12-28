@@ -1,4 +1,10 @@
-/- Comparison of two renormalization steps. See `gμ`. -/
+/-
+引理 14.2(b) 的前提：同一个 `u = (g, μ, w, R)`、两组协方差，各自满足 [2] 的估计（附录 B），
+两组协方差与涨落场按引理 14.1(d) 相差 `δ = O(L^{-2k})`。
+
+协方差的界与差对一切 `x` 要求，因为 `v^{(p)}` 用到 `C(Lx)`。`|C(x)| ≤ C(0)` 由正定性；差与二阶的界由
+`C_k - C` 是光滑函数与 `C` 的卷积之差得到，常数归入 `B`。参数的存在性见 `Eps142.lean`。
+-/
 import ConformalPhi4.PairK
 import ConformalPhi4.PairExt
 import ConformalPhi4.Clip
@@ -18,7 +24,8 @@ section
 
 variable {𝔽 : Type*} [AddCommGroup 𝔽] [Module ℝ 𝔽] [MeasurableSpace 𝔽] {L : ℕ} {F : Fld 𝔽 L}
 
--- Uniform parameters for the two coupled steps.
+/-- 界中的常数：`B` 是协方差与 `w` 的界，`g₀ ≤ g ≤ A`，`kQ`、`cP`、`r` 是 `Q e^{-V}`、`P`、`R` 的界，
+`Rr` 是 B11 中 `z(X)` 的半径，`ω₄`、`ω₁` 是抽取系数的界，`S` 是 Sobolev 常数。 -/
 structure Par where
   n : ℕ
   B : ℝ
@@ -32,7 +39,7 @@ structure Par where
   S : ℝ
   κR : ℝ
 
--- Scalar inequalities on the comparison constants.
+/-- 常数的条件（只含数，不含数据）；`K_S` 是附录 B 的 B2(ii) 给出的常数。 -/
 structure Par.Ok (p : Par) (E : FSp F) (K_S : ℝ) : Prop where
   n4 : 4 ≤ p.n
   B0 : 0 ≤ p.B
@@ -49,21 +56,21 @@ structure Par.Ok (p : Par) (E : FSp F) (K_S : ℝ) : Prop where
   sob : ∀ x φ, F.p x φ ^ 2 ≤ K_S * (1 + F.Q x φ + E.q x φ)
   fsm : Fsm E p.g₀ p.Rr (Dg L) K_S p.ω₄ p.ω₁
 
--- Analytic and geometric hypotheses for the step comparison.
+/-- **引理 14.2(b) 的前提。** `b = false` 是 `u` 的映射 `f`，`b = true` 是第 `k` 步的映射 `f_{(k)}`。 -/
 structure StepHyp (E : FSp F) (T : Crd E) (p : Par) (r : Finset Blk → ℝ) {Ω : Type} [MeasurableSpace Ω]
     (P : Measure Ω) (ζ : Bool → Ω → 𝔽) (U : Ust 𝔽) (D : Bool → Cov) (δ : ℝ) : Prop where
-
+  -- 协方差与 `w`（附录 B 的 (C1)–(C5)、`w ∈ 𝒲`）
   ok : ∀ b, CW.Ok ⟨(D b).C, U.w1, U.w2, U.w3⟩ p.B
   Cpm : ∀ b, Measurable (D b).Cp
   Cp_le : ∀ b x, |(D b).Cp x| ≤ p.B
   Cp_sub : ∀ b x, |(D b).Cp 0 - (D b).Cp x| ≤ p.B * ‖x‖ ^ 2
-
+  /-- `C = Γ + (C⁺)_{L⁻¹}`，`Γ` 的程 `≤ L` -/
   supp : ∀ b x, 1 ≤ ‖x‖ → (L : ℝ) ^ (2 * E.dφ) * (D b).C ((L : ℝ) • x) = (D b).Cp x
-
+  -- 耦合常数的范围（B3 的前提，与 B12 对 `g'`、`μ'` 的估计）
   good0 : ∀ b, Good p.g₀ p.A U.g U.μ ((D b).C 0)
   goodt : ∀ b, Good p.g₀ p.A U.g U.μ (E.ct (D b))
   good1 : ∀ b, Good p.g₀ p.A (gn T P (ζ b) U (D b)) (μn T P (ζ b) U (D b)) ((D b).Cp 0)
-
+  -- B5(i)、B4、B3、B11 的前提、`|V_{F₀}| ≤ ln 2`
   hQ : ∀ b X, F.BdN p.n X (E.QV 0 X ⟨(D b).C, U.w1, U.w2, U.w3⟩ U.g U.μ) p.kQ
   hP : ∀ b (x : Blk), x.lev = 0 → ∀ ζ₀, F.BW p.n {x} (Pfun (fun x => E.loc x (cV U.g U.μ ((D b).C 0)))
     (fun x => E.loc x (cV U.g U.μ (E.ct (D b)))) ζ₀ x) fun φ => p.cP * F.Gh x ζ₀ φ
@@ -73,18 +80,18 @@ structure StepHyp (E : FSp F) (T : Crd E) (p : Par) (r : Finset Blk → ℝ) {Ω
     Jn p.n (fun s : ℝ => Complex.exp (E.expo l U.g U.μ (E.ct (D b)) (E.aQ U (D b)) (aR T P (ζ b) U (D b)) z
       (φ + s • f))) 0 ≤ 4 * F.G l φ
   hE0 : ∀ b (l : Blk), |E0 T P (ζ b) U (D b) l| ≤ Real.log 2
-
+  -- 抽取系数的界：(A.11) 与 `|v| ≤ C_L`
   hω : ∀ b (l : Blk), l.lev = 1 → ∀ W ∈ sm L l, (∀ y ∈ cb l, |E.aQ U (D b) W y 0| ≤ p.ω₄) ∧
     ∀ x ∈ kids L {l}, |aR T P (ζ b) U (D b) W x 0| ≤ p.ω₄ ∧ |aR T P (ζ b) U (D b) W x 2| ≤ p.ω₁ ∧
       |aR T P (ζ b) U (D b) W x 3| ≤ p.ω₁ ∧ |aR T P (ζ b) U (D b) W x 4| ≤ p.ω₁
-
+  -- `‖R‖⁺`
   r0 : ∀ X, 0 ≤ r X
   rp : ∀ X, ¬ IsPoly L 0 X → U.R X = 0 ∧ r X = 0
   Rnice : ∀ X, F.NiceN (p.n + 1) X (U.R X)
   Rbd : ∀ X, F.BdP p.n X (U.R X) (r X)
   rsum : ∀ Λ : Finset Blk, (∀ x ∈ Λ, x.lev = 0) → ∀ y,
     ∑ X ∈ Λ.powerset.filter (fun X => y ∈ X), ((L : ℝ) ^ 5) ^ X.card * r X ≤ p.κR
-
+  -- 引理 14.1(d)
   cou : CouHyp F 0 P ζ p.S δ
   nC : ∀ x, |(D true).C x - (D false).C x| ≤ p.B * δ
   nCs : ∀ x, |((D true).C 0 - (D true).C x) - ((D false).C 0 - (D false).C x)| ≤ p.B * δ * ‖x‖ ^ 2
@@ -98,6 +105,7 @@ lemma Good.A0 {g₀ A g μ c : ℝ} (hg₀ : 0 < g₀) (h : Good g₀ A g μ c) 
   have h1 := h.lo; have h2 := h.hi
   exact ⟨by linarith, by rw [abs_of_nonneg (by linarith)]; exact h2⟩
 
+/-- `V`、`Ṽ`、`V'` 的系数之差，`g`、`μ`、`c` 各差 `O(δ)`。 -/
 lemma near_of {g μ c g' μ' c' δ M : ℝ} (hδ : 0 ≤ δ) (hg : Cl δ M g g') (hμ : Cl δ M μ μ') (hc : Cl δ M c c') :
     Near ((M + 100 * (M ^ 2 + M ^ 3)) * δ) g μ c g' μ' c' := by
   have hM := hg.nn
@@ -132,6 +140,7 @@ lemma clCp (hp : p.Ok E K_S) (hδ : 0 ≤ δ) (x : E3) : Cl δ (1 + p.B) ((D tru
   ⟨(h.Cp_le true x).trans (by linarith), (h.Cp_le false x).trans (by linarith),
     (h.nCp x).trans (mul_le_mul_of_nonneg_right (by linarith) hδ)⟩
 
+/-- `g` 与 `μ` 的界。 -/
 lemma gμ (hp : p.Ok E K_S) : |U.g| ≤ p.B ∧ |U.μ| ≤ p.B + 6 * p.B * p.B := by
   obtain ⟨h1, h2⟩ := Good.A0 hp.g0 (h.good0 false)
   have h3 := h2.trans hp.AB

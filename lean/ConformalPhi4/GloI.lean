@@ -1,4 +1,6 @@
-/- Global energy bounds for the infrared limit. See `near_vec`. -/
+/-
+引理 15.12：最粗的场的导数对应的向量的分解与各部分的范数。
+-/
 import ConformalPhi4.GloH
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -25,13 +27,14 @@ lemma nrm_le {f : ℝ × E3 → ℝ} (hf : MemLp f 2 (volume : Measure (ℝ × E
 
 variable (D : CD) (hrad : Rad (D.g : E3 → ℝ)) (hΔ : 4 * D.Δ ≤ 3)
 
--- Integral of the summable spatial decay profile.
+/-- `∫ (1+|x|)^{-3.01}`。 -/
 noncomputable def I3 : ℝ := ∫ x : E3, (1 + ‖x‖) ^ (-(301 / 100 : ℝ))
 
 lemma I3_int : Integrable (fun x : E3 => (1 + ‖x‖) ^ (-(301 / 100 : ℝ))) volume := integrable_one_add_norm (by rw [fr3]; norm_num)
 
 lemma I3_nonneg : 0 ≤ I3 := integral_nonneg fun x => by positivity
 
+/-- 换元。 -/
 lemma I3_scl {T : ℝ} (hT : 0 < T) (x₀ : E3) : Integrable (fun y : E3 => (1 + T⁻¹ * ‖y - x₀‖) ^ (-(301 / 100 : ℝ))) volume ∧ ∫ y : E3, (1 + T⁻¹ * ‖y - x₀‖) ^ (-(301 / 100 : ℝ)) = T ^ 3 * I3 := by
   have e : ∀ y : E3, (1 + T⁻¹ * ‖y - x₀‖) ^ (-(301 / 100 : ℝ)) = (fun x : E3 => (1 + ‖T⁻¹ • x‖) ^ (-(301 / 100 : ℝ))) (y - x₀) := fun y => by
     simp only [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hT.le)]
@@ -40,6 +43,7 @@ lemma I3_scl {T : ℝ} (hT : 0 < T) (x₀ : E3) : Integrable (fun y : E3 => (1 +
   rw [integral_sub_right_eq_self (fun x : E3 => (1 + ‖T⁻¹ • x‖) ^ (-(301 / 100 : ℝ))) x₀, Measure.integral_comp_smul volume (fun x : E3 => (1 + ‖x‖) ^ (-(301 / 100 : ℝ))) T⁻¹, fr3,
     abs_of_pos (by positivity), smul_eq_mul, inv_pow, inv_inv]; rfl
 
+/-- 远处的检验函数的方差。 -/
 lemma far_vec {C L t d : ℝ} (hC : 0 ≤ C) (hL : 1 ≤ L) (ht : 1 ≤ t) (hd : t ≤ d) (hΔ : 4 * D.Δ ≤ 3) (hΔ1 : 7 / 10 ≤ D.Δ) {x₀ : E3} {h : Sm} (h1 : ∀ y : E3, |(h : E3 → ℝ) y| ≤ C * t ^ (D.Δ - 3) * qT (L * t) x₀ y)
     (h2 : ∀ y : E3, ‖y - x₀‖ < d / 2 → (h : E3 → ℝ) y = 0) :
     Integrable (h : E3 → ℝ) volume ∧ ∫⁻ p, ENNReal.ofReal (D.Fv (h : E3 → ℝ) p ^ 2) ≤ ENNReal.ofReal (D.cV * C ^ 2 * (64 * L ^ 9 * (I3 + I3 ^ 2)) * (t / d) ^ (438 / 100 : ℝ)) := by
@@ -82,7 +86,7 @@ lemma far_vec {C L t d : ℝ} (hC : 0 ≤ C) (hL : 1 ≤ L) (ht : 1 ≤ t) (hd :
   have hG0 : 0 ≤ ∫ y, |(h : E3 → ℝ) y| := integral_nonneg fun _ => abs_nonneg _
   have h3' : 0 < 3 - 2 * D.Δ := by linarith [D.hΔ']
   have hcV : 0 ≤ D.cV := by unfold cV; positivity
-
+  -- 比例
   set s := t / d with hs
   have hs0 : 0 < s := by positivity
   have hs1 : s ≤ 1 := (div_le_one hd0).2 hd
@@ -142,6 +146,7 @@ lemma far_vec {C L t d : ℝ} (hC : 0 ≤ C) (hL : 1 ≤ L) (ht : 1 ≤ t) (hd :
   calc _ ≤ D.cV * (C ^ 2 * (64 * L ^ 9 * I3) * s ^ (438 / 100 : ℝ) + C ^ 2 * (64 * L ^ 9 * I3 ^ 2) * s ^ (438 / 100 : ℝ)) := mul_le_mul_of_nonneg_left (add_le_add (T1'.trans T1) (T2'.trans T2)) hcV
     _ = _ := by ring
 
+/-- 近处的检验函数的方差。 -/
 lemma near_vec {C t : ℝ} (hC : 0 ≤ C) (ht : 1 ≤ t) {x₀ : E3} {g : Sm} (hg : Cs g) (h1 : ∀ y : E3, |(g : E3 → ℝ) y| ≤ C * t ^ (D.Δ - 3) * vp t x₀ y) :
     ‖D.Fs hg‖ ^ 2 ≤ D.cV * C ^ 2 * (I4 + I4 ^ 2) := by
   have ht0 : 0 < t := by linarith

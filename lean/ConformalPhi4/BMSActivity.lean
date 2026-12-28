@@ -1,7 +1,8 @@
-/- Activity in the renormalization group. See `smooth_restriction_bd`. -/
 import ConformalPhi4.BMSField
 import ConformalPhi4.BMSJet
 import ConformalPhi4.BMSKernel
+
+/-! B0 的活动度、调节子和聚合物范数，以及与光滑场喷射的比较。 -/
 
 open Set MeasureTheory Filter Topology Finset
 open scoped ENNReal
@@ -32,14 +33,14 @@ private theorem trace_smul (c : ℝ) (φ : Field σ hσ X) (x : X) (a : {a // a 
     exact ⟨continuousOn_const.mul hφ.1, (hφ.2.const_smul c).trans (Lp.coeFn_smul _ _).symm⟩
   · exact congrArg (c * ·) ((fieldHasTraces φ).2 u v b z hu hv)
 
--- Trace evaluation as a continuous linear map.
+/-- 闭块上的连续迹，作为场的线性函数。 -/
 noncomputable def traceL (x : X) (a : {a // a ∈ mi 2}) :
     Field σ hσ X →ₗ[ℝ] C(↥(cube x.val.pos), ℝ) where
   toFun φ := ⟨fun y => (fieldTrace φ) x a y, ((fieldHasTraces φ).1 x a ).1.domRestrict⟩
   map_add' φ ψ := ContinuousMap.ext fun y => trace_add φ ψ x a y.property
   map_smul' c φ := ContinuousMap.ext fun y => trace_smul c φ x a y.property
 
--- Maximum C² norm over the closed blocks.
+/-- B0 的方向范数，取所有块、阶数至多二的所有多重指标的最大值。 -/
 noncomputable def directionNorm (σ : ℕ) (hσ : 2 ≤ σ) (X : Finset Blk) :
     Seminorm ℝ (Field σ hσ X) :=
   (univ : Finset (X × {a // a ∈ mi 2})).sup fun xa =>
@@ -56,7 +57,7 @@ theorem directionNorm_restrict_le (φ : Sm) {M : ℝ} (hM : 0 ≤ M)
   rw [trace_restrictSmooth φ x a y.property]
   exact (le_C2 φ (mem_mi.1 a.property) y.property).trans (h x x.property)
 
--- Differentiable activity with jets continuous in the direction norm.
+/-- B0 的活动度及全部方向导数按 C² 方向范数的连续性。 -/
 structure Activity (σ : ℕ) (hσ : 2 ≤ σ) (X : Finset Blk) where
   toFun : Field σ hσ X → ℂ
   smooth : ContDiff ℝ 9 toFun
@@ -67,56 +68,57 @@ structure Activity (σ : ℕ) (hσ : 2 ≤ σ) (X : Finset Blk) where
 
 instance : CoeFun (Activity σ hσ X) (fun _ => Field σ hσ X → ℂ) := ⟨Activity.toFun⟩
 
--- Weighted sum of the first nine derivatives including the value.
+/-- B0 的逐场九阶范数。 -/
 noncomputable def fieldJet (h : ℝ) (K : Field σ hσ X → ℂ) (φ : Field σ hσ X) : ℝ≥0∞ :=
   activityJet (directionNorm σ hσ X) h K φ
 
--- Squared Sobolev seminorm excluding order zero.
+/-- 非零阶 Sobolev 项。 -/
 noncomputable def gradientEnergy (φ : Field σ hσ X) : ℝ :=
   ∑ x : X, ∑ a : {a // a ∈ mi σ}, if a.val = 0 then 0 else ‖(φ.val.ofLp x).ofLp a‖ ^ 2
 
--- Integral of the squared field.
+/-- 零阶 Sobolev 项。 -/
 noncomputable def massEnergy (φ : Field σ hσ X) : ℝ :=
   ∑ x : X, ‖(φ.val.ofLp x).ofLp (zeroIndex σ)‖ ^ 2
 
--- Exponential regulator for positive derivatives.
+/-- B0 的大场调节子。 -/
 noncomputable def largeReg (κ : ℝ) (φ : Field σ hσ X) : ℝ :=
   Real.exp (κ * gradientEnergy φ)
 
--- Fluctuation regulator including the constant mode.
+/-- B0 的涨落调节子。 -/
 noncomputable def fluctReg (κ α : ℝ) (ζ : Field σ hσ X) : ℝ :=
   largeReg κ ζ * Real.exp (α * massEnergy ζ)
 
--- Joint regulator for fluctuation and background.
+/-- B0 的联合调节子。 -/
 noncomputable def jointReg (κ α : ℝ) (ζ φ : Field σ hσ X) : ℝ :=
   largeReg κ (ζ + φ) * largeReg κ φ * fluctReg κ α ζ
 
--- Regulated supremum of the field jet.
+/-- B0 的带调节子活动度范数。 -/
 noncomputable def fieldNorm (h κ : ℝ) (K : Field σ hσ X → ℂ) : ℝ≥0∞ :=
   ⨆ φ, fieldJet h K φ / ENNReal.ofReal (largeReg κ φ)
 
--- Jet at zero background.
+/-- B0 的零场范数。 -/
 noncomputable def zeroFieldNorm (h : ℝ) (K : Field σ hσ X → ℂ) : ℝ≥0∞ := fieldJet h K 0
 
--- Regulated jet with two field arguments.
+/-- B0 的双场范数。所有导数对外场取。 -/
 noncomputable def jointNorm (h κ α : ℝ) (K : Field σ hσ X → Field σ hσ X → ℂ) : ℝ≥0∞ :=
   ⨆ ζ, ⨆ φ, fieldJet h (K ζ) φ / ENNReal.ofReal (jointReg κ α ζ φ)
 
--- Fluctuation supremum at zero background.
+/-- B0 的双场零外场范数。 -/
 noncomputable def fluctNorm (h κ α : ℝ) (K : Field σ hσ X → Field σ hσ X → ℂ) : ℝ≥0∞ :=
   ⨆ ζ, zeroFieldNorm h (K ζ) / ENNReal.ofReal (fluctReg κ α ζ)
 
--- Size weight for one polymer.
+/-- B0 的 A_p 权重。 -/
 noncomputable def polymerWeight (L : ℕ) (p : ℝ) (X : Finset Blk) : ℝ≥0∞ :=
   ENNReal.ofReal (2 ^ (p * X.card) * (L : ℝ) ^ (5 * X.card))
 
--- Supremum over roots of the weighted sums of activities.
+/-- 每个固定块上对含该块的聚合物求和，再对块取上确界。 -/
 noncomputable def polymerNorm (L lev : ℕ) (p : ℝ) (n : Finset Blk → ℝ≥0∞) : ℝ≥0∞ := by
   classical
   exact ⨆ x : {x : Blk // x.lev = lev},
     ∑' X : {X : Finset Blk // IsPoly L lev X ∧ x.val ∈ X},
       polymerWeight L p X.val * n X.val
 
+/-- 非负聚合物权指数时，带权全局范数控制任一单聚合物范数。 -/
 theorem le_polymerNorm {L lev : ℕ} {p : ℝ} (hL : 1 ≤ L) (hp : 0 ≤ p)
     {X : Finset Blk} (hX : IsPoly L lev X) (n : Finset Blk → ℝ≥0∞) :
     n X ≤ polymerNorm L lev p n := by
@@ -138,6 +140,7 @@ theorem le_polymerNorm {L lev : ℕ} {p : ℝ} (hL : 1 ≤ L) (hp : 0 ≤ p)
       exact le_iSup (fun l : {l : Blk // l.lev = lev} =>
         ∑' Y : {Y : Finset Blk // IsPoly L lev Y ∧ l.val ∈ Y}, polymerWeight L p Y.val * n Y.val) y
 
+/-- 完整九阶范数控制光滑限制的六阶方向喷射。 -/
 theorem smooth_restriction_jet {K : Activity σ hσ X} {h : ℝ} (hh : 0 < h)
     (φ f : Sm) (hf : ∀ x ∈ X, C2 x.pos f ≤ h) :
     ENNReal.ofReal (JetK.J (fun t : ℝ =>
@@ -198,6 +201,7 @@ theorem jointReg_level (P : CPar) {L j : ℕ} (hL : Odd L) (hσ : 2 ≤ P.σ)
   rw [hm]
   abel
 
+/-- 逐场喷射由带调节子的单聚合物范数控制。 -/
 theorem fieldJet_le_fieldNorm_mul (h κ : ℝ) (K : Field σ hσ X → ℂ) (φ : Field σ hσ X) :
     fieldJet h K φ ≤ fieldNorm h κ K * ENNReal.ofReal (largeReg κ φ) := by
   have hg : ENNReal.ofReal (largeReg κ φ) ≠ 0 :=
@@ -221,6 +225,7 @@ theorem restrictSmooth_level_loc (P : CPar) {L j : ℕ} (hσ : 2 ≤ P.σ)
   rw [hφ, hψ, ← hX x.val x.property]
   exact lv_eq P L (he x.val x.property) a.val y (cb_sub_cube hy)
 
+/-- 在规范坐标光滑场上的单聚合物界，供 Fld.Bd 使用。 -/
 theorem smooth_restriction_bd (P : CPar) {L j : ℕ} (hL : Odd L)
     (hσ : 2 ≤ P.σ) (hX : ∀ x ∈ X, x.lev = j) {K : Activity P.σ hσ X}
     {a : Sm → ℝ} (ha : Measurable a)

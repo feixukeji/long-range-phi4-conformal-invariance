@@ -1,13 +1,12 @@
-/- Orbit kernels in the renormalization group. See `Orbit.finiteKernel`. -/
 import ConformalPhi4.BMSOrbitEstT
 
+/-! 从零核出发的每个有限层，未加权代表本质有界。这里的界无需对层数一致。 -/
 open MeasureTheory MeasureTheory.Measure
 open scoped ENNReal
 namespace ConformalPhi4.BMS
 open Flow Flow.FC Tiling Classical
 noncomputable section
 
--- Integrable kernel representatives on bounded sets.
 def FiniteKernel (w : WeightedKernels) : Prop :=
   ∀ p, ∃ C : ℝ, ∀ᵐ x : R3, ‖w.data p x‖ ≤ ‖x‖ ^ kernelExponent p * C
 

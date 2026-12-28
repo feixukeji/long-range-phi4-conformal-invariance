@@ -1,12 +1,11 @@
-/- Energy cost in the renormalization group. See `exists_SMw`. -/
 import ConformalPhi4.BMSRegCost
 
+/-! 正则门限、幅度门限、几何项与 ε 小量四部分分别控制 κκ。 -/
 open MeasureTheory Filter Topology
 namespace ConformalPhi4.BMS
 open Flow Flow.FC Tiling ConformalPhi4.Lattice Reveal Reveal.Alg CD Cpt
 noncomputable section
 
--- Terms of the local energy estimate vanishing with epsilon.
 private def smallCost (L A lo c d r p e : ℝ) :=
   (12 * e^(1/8:ℝ) + 16 * (A*e) * c^4 + 2*(A*e) + (A^2/lo*e + A*e) +
     2*(A*e)*(d*r^4) + 2*(A*e)*d*p)*L^6
@@ -31,7 +30,6 @@ variable {ρ : Mollifier R3} {N : NoiseBasis ρ} {P : Plan N} {e : ℝ}
 namespace Thresholds
 variable (B : Thresholds P)
 
--- Smallness condition for absorbing those terms.
 def SmallCost (e : ℝ) := smallCost P.L P.coeff N.lo B.cost1 (cost4 P) B.r
       (pTail (nw 8) P.floorLam B.r) e ≤ 1/16
 

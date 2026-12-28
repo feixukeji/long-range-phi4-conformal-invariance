@@ -1,4 +1,6 @@
-/- Weights of the potential. See `Vw_sum`. -/
+/-
+带红外权 `θ` 的单位块势能 `∫_x θ(y) V(φ(y)) dy`。
+-/
 import ConformalPhi4.FamF
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -14,7 +16,7 @@ namespace FC
 
 open Tiling ConformalPhi4.Lattice Reveal Reveal.Alg CD Cpt Cluster
 
--- Local interaction density.
+/-- 势能密度。 -/
 def qf (g μ c t : ℝ) : ℝ := g * t ^ 4 + (μ - 6 * g * c) * t ^ 2 + (3 * g * c ^ 2 - μ * c)
 
 lemma qf_cont (g μ c : ℝ) : Continuous (qf g μ c) := by unfold qf; fun_prop
@@ -44,7 +46,7 @@ lemma qf_up (h : Good g₀ A₀ g μ c) (r : ℝ) : qf g μ c r ≤ 2 * A₀ * (
 
 variable (P : CPar) {L : ℕ} (hL : Odd L) {θ : E3 → ℝ} {M : ℝ}
 
--- Potential integrated against the spatial weight.
+/-- 带权的势能。 -/
 noncomputable def Vw (θ : E3 → ℝ) (g μ c : ℝ) (x : Blk) (φ : Sm) : ℝ := (fsp P L hL).loc x (fun y i => θ y * FSp.cV g μ c y i) φ
 
 lemma Vw_nice (hθ : Continuous θ) (h0 : ∀ y, 0 ≤ θ y) (hM : ∀ y, θ y ≤ M) (hg : 0 < g₀) (h : Good g₀ A₀ g μ c) (x : Blk) : (fld P L hL).Nice {x} (Vw P hL θ g μ c x) := by
@@ -66,6 +68,7 @@ lemma evj0 {x : Blk} (hx : x.lev = 0) (y : E3) (φ : Sm) : (fsp P L hL).evj x.le
 lemma Vw_int (hθ : Continuous θ) (x : Blk) (φ : Sm) : IntegrableOn (fun y => θ y * qf g μ c ((fsp P L hL).evj x.lev y φ)) (cb x) volume :=
   ct_cb (hθ.mul ((qf_cont g μ c).comp (evj_ct hL x.lev φ))) x
 
+/-- 下界。 -/
 lemma Vw_lo (hθ : Continuous θ) (h0 : ∀ y, 0 ≤ θ y) (hM : ∀ y, θ y ≤ M) (hg : 0 < g₀) (h : Good g₀ A₀ g μ c) (x : Blk) (φ : Sm) :
     -(M * (A₀ ^ 2 / (2 * g₀) + A₀)) ≤ Vw P hL θ g μ c x φ := by
   have hA := h.A_nonneg
@@ -83,6 +86,7 @@ lemma cb_sub_Cq {x : Blk} (hx : x.lev = 0) : cb x ⊆ FC.Cq 1 x := fun y hy k =>
   have e : ctr 1 x k = x.pos k := by simp [ctr]
   rw [e, hx, pow_zero, abs_le]; constructor <;> linarith
 
+/-- 上界。 -/
 lemma Vw_up (hθ : Continuous θ) (h0 : ∀ y, 0 ≤ θ y) (hM : ∀ y, θ y ≤ M) (h : Good g₀ A₀ g μ c) {x : Blk} (hx : x.lev = 0) (φ : Sm) :
     Vw P hL θ g μ c x φ ≤ M * (2 * A₀) * (1 + Md.q4 x φ) := by
   have hA := h.A_nonneg
@@ -102,6 +106,7 @@ lemma Vw_up (hθ : Continuous θ) (h0 : ∀ y, 0 ≤ θ y) (hM : ∀ y, θ y ≤
   have h2 : 0 ≤ 2 * A₀ * (1 + (φ : E3 → ℝ) y ^ 4) := by positivity
   exact (mul_le_mul_of_nonneg_left (qf_up h _) (h0 y)).trans (mul_le_mul_of_nonneg_right (hM y) h2)
 
+/-- 权为 1 处是体的势能。 -/
 lemma Vw_one {x : Blk} (h1 : ∀ y ∈ cb x, θ y = 1) : Vw P hL θ g μ c x = (fsp P L hL).loc x (FSp.cV g μ c) := by
   funext φ
   rw [Vw_val, loc_val]
@@ -109,6 +114,7 @@ lemma Vw_one {x : Blk} (h1 : ∀ y ∈ cb x, θ y = 1) : Vw P hL θ g μ c x = (
   beta_reduce
   rw [h1 y hy, one_mul]; rfl
 
+/-- 对方块求和。 -/
 lemma Vw_sum (hθ : Continuous θ) {R : ℕ} (hs : ∀ y, (R : ℝ) < ‖y‖ → θ y = 0) (φ : Sm) :
     ∑ x ∈ Bxk R, Vw P hL θ g μ c x φ = ∫ y, θ y * qf g μ c ((φ : E3 → ℝ) y) := by
   have hd : (Bxk R : Set Blk).Pairwise fun x x' => Disjoint (cb x) (cb x') := fun x hx x' hx' hne => by

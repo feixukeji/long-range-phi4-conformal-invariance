@@ -1,11 +1,12 @@
-/- Verification of the covariance and flow hypotheses. See `noiseCovariance_zero_eq_sm`. -/
 import ConformalPhi4.PremiseCovarianceModel
+
+/-! Identification of the zeroth Wick covariance as the ultraviolet smoothing of C₋∞. -/
 
 open MeasureTheory Set
 
 namespace ConformalPhi4.Flow.FC
 
--- Full covariance of the reference field before smoothing.
+/-- The full unsmoothed covariance, written as a scale integral of the reference shell. -/
 noncomputable def fullUnsmoothedCovariance (D : CD) (x : E3) : ℝ :=
   ∫ τ in Ioi (0 : ℝ), τ ^ (-(2 * D.Δ) - 1) * Cov141.cv volume D.g (τ⁻¹ • x)
 
@@ -31,6 +32,7 @@ private theorem bounded_compact_cov (u : E3 → ℝ) (hu : Continuous u)
   · rw [hs z (lt_of_not_ge hz), abs_zero]
     exact le_max_right _ _
 
+/-- The actual zeroth covariance is C₋∞ convolved with the ultraviolet autocorrelation. -/
 theorem noiseCovariance_zero_eq_sm (D : CD) (L : ℕ) (x : E3) :
     noiseCovariance D L 0 x = Cov141.sm volume (Cov141.cv volume D.ρ) 1 (fullUnsmoothedCovariance D) x := by
   let u := Cov141.cv volume (D.g : E3 → ℝ)

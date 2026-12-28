@@ -1,4 +1,6 @@
-/- Shifts of the field. See `part_bd`. -/
+/-
+引理 15.12：未揭示的噪声对 `g` 的响应 `s = Σ_{c ∉ 𝔈} t_c`，它在终块上的界。
+-/
 import ConformalPhi4.EnR
 import ConformalPhi4.MdlCov
 import ConformalPhi4.RieszW
@@ -23,15 +25,16 @@ variable (D : CD)
 
 lemma sm_m (g : Sm) : Measurable (g : E3 → ℝ) := (sm_cont g).measurable
 
--- Noise vector induced by the test.
+/-- `F_g` 作为 `L²` 的元，`g` 光滑紧支。 -/
 noncomputable def Fs {g : Sm} (hg : Cs g) : HW := D.Fw (sm_m g) (sm_i hg)
 
--- Contribution of a single cell to the field translation.
+/-- 胞腔 `c` 对 `g` 的响应。 -/
 noncomputable def tc (L : ℕ) {g : Sm} (hg : Cs g) (c : Blk) : Sm := (D.GG L c).K.tst (vA (cel L c) (cel_meas c) (D.Fs hg))
 
 lemma Fk_int {g : Sm} (hg : Cs g) (l : List (Fin 3)) (x : E3) : Integrable (fun p => D.Fv (g : E3 → ℝ) p * D.kS l x p) (volume : Measure (ℝ × E3)) :=
   (D.Fv_mem (sm_m g) (sm_i hg)).integrable_mul (D.kS_mem l x)
 
+/-- 响应的导数。 -/
 lemma tc_val {L : ℕ} (hL : 0 < L) {g : Sm} (hg : Cs g) (c : Blk) (l : List (Fin 3)) (x : E3) :
     (pw l (D.tc L hg c) : E3 → ℝ) x = ∫ p in cel L c, D.Fv (g : E3 → ℝ) p * D.kS l x p := by
   rw [tc, Kr.pw_tst, Kr.tst_apply, D.ker_kv hL c l x, vA_inner2, vA_inner]
@@ -39,6 +42,7 @@ lemma tc_val {L : ℕ} (hL : 0 < L) {g : Sm} (hg : Cs g) (c : Blk) (l : List (Fi
   filter_upwards [(D.Fv_mem (sm_m g) (sm_i hg)).coeFn_toLp, (D.kS_mem l x).coeFn_toLp] with p h1 h2 _
   rw [Fs, Fw, h1, kv, h2]
 
+/-- `τ` 固定时的响应。 -/
 lemma slice_val {g : Sm} (hg : Cs g) (l : List (Fin 3)) (x : E3) {τ : ℝ} (hτ : 0 < τ) :
     ∫ y, D.Fv (g : E3 → ℝ) (τ, y) * D.kS l x (τ, y) = (cvl (D.S τ) (cvl (D.S τ) (pw l g)) : E3 → ℝ) x := by
   have h1 : ∀ y, D.Fv (g : E3 → ℝ) (τ, y) = (cvl (D.S τ) g : E3 → ℝ) y := fun y => by
@@ -57,6 +61,7 @@ lemma slice_val {g : Sm} (hg : Cs g) (l : List (Fin 3)) (x : E3) {τ : ℝ} (hτ
 
 lemma S_n1' {τ : ℝ} (hτ : 0 < τ) : n1 (D.S τ) ≤ D.cN1 * τ ^ (1 - D.Δ) := D.S_n1 hτ
 
+/-- 两次卷积的界。 -/
 lemma slice_bd {f : Sm} {x : E3} {τ B : ℝ} (hτ : 0 < τ) (hB0 : 0 ≤ B) (hB : ∀ y : E3, ‖y - x‖ ≤ τ / 2 + 1 / 8 → |(f : E3 → ℝ) y| ≤ B) :
     |(cvl (D.S τ) (cvl (D.S τ) f) : E3 → ℝ) x| ≤ D.cN1 ^ 2 * τ ^ (2 - 2 * D.Δ) * B := by
   have hN := D.S_n1' hτ
@@ -75,7 +80,9 @@ lemma slice_bd {f : Sm} {x : E3} {τ B : ℝ} (hτ : 0 < τ) (hB0 : 0 ≤ B) (hB
   calc _ ≤ (D.cN1 * τ ^ (1 - D.Δ)) * ((D.cN1 * τ ^ (1 - D.Δ)) * B) := mul_le_mul hN' (mul_le_mul_of_nonneg_right hN hB0) (mul_nonneg (n1_nonneg _) hB0) h0
     _ = _ := by rw [e]; ring
 
--- Integrated scaling factor below the current layer.
+/-! ### 整层的响应 -/
+
+/-- `∫_0^{L^j} τ^{2-2Δ} dτ`。 -/
 noncomputable def Vj (L j : ℕ) : ℝ := if j = 0 then 0 else ((L : ℝ) ^ j) ^ (3 - 2 * D.Δ) / (3 - 2 * D.Δ)
 
 lemma e3 : 0 < 3 - 2 * D.Δ := by have := D.hΔ'; linarith
@@ -107,6 +114,7 @@ lemma sum_Vj {L : ℕ} (hL : 0 < L) (n : ℕ) : ∑ j ∈ Finset.range n, ∫ τ
 
 lemma lev_meas (L j : ℕ) : MeasurableSet (Tl L j ×ˢ (univ : Set E3)) := (Tl_meas j).prod MeasurableSet.univ
 
+/-- 整层的响应。 -/
 lemma full_bd {L : ℕ} (hL : 0 < L) {g : Sm} (hg : Cs g) (l : List (Fin 3)) (x : E3) (j : ℕ) {B : ℝ} (hB0 : 0 ≤ B)
     (hB : ∀ y : E3, ‖y - x‖ ≤ (L : ℝ) ^ (j + 1) / 2 + 1 / 8 → |(pw l g : E3 → ℝ) y| ≤ B) :
     |∫ p in Tl L j ×ˢ (univ : Set E3), D.Fv (g : E3 → ℝ) p * D.kS l x p| ≤ D.cN1 ^ 2 * B * ∫ τ in Tl L j, τ ^ (2 - 2 * D.Δ) := by
@@ -125,13 +133,14 @@ lemma full_bd {L : ℕ} (hL : 0 < L) {g : Sm} (hg : Cs g) (l : List (Fin 3)) (x 
   refine (D.slice_bd h0 hB0 fun y hy => hB y (hy.trans ?_)).trans (le_of_eq (by ring))
   have := Tl_le hL hτ; linarith
 
--- Constant for a partially retained layer.
+/-- 部分的层的常数。 -/
 noncomputable def cPl (L : ℕ) (l : List (Fin 3)) : ℝ := D.cN1 * D.cS l * (L : ℝ) ^ 5 * (1 + 1 / (3 - 2 * D.Δ))
 
 lemma cPl_nonneg (L : ℕ) (l : List (Fin 3)) : 0 ≤ D.cPl L l := by
   have h1 := D.cN1_nonneg; have h2 := D.cS_nonneg l; have h3 := D.e3
   unfold cPl; positivity
 
+/-- `|F_g(τ, y)|` 的界。 -/
 lemma Fv_loc {g : Sm} {τ B : ℝ} {y : E3} (hτ : 0 < τ) (hB : ∀ y' : E3, ‖y' - y‖ ≤ τ / 4 + 1 / 16 → |(g : E3 → ℝ) y'| ≤ B) (hB0 : 0 ≤ B) :
     |D.Fv (g : E3 → ℝ) (τ, y)| ≤ D.cN1 * τ ^ (1 - D.Δ) * B := by
   have h1 : D.Fv (g : E3 → ℝ) (τ, y) = (cvl (D.S τ) g : E3 → ℝ) y := by
@@ -147,6 +156,7 @@ lemma Fv_loc {g : Sm} {τ B : ℝ} {y : E3} (hτ : 0 < τ) (hB : ∀ y' : E3, �
   refine hz (D.S_supp hτ ?_ [])
   rw [show y - z - y = -z by abel, norm_neg] at h; exact not_le.1 h
 
+/-- 层 `j` 的一部分的响应。 -/
 lemma part_bd {L : ℕ} (hL : 0 < L) {g : Sm} (hg : Cs g) (l : List (Fin 3)) (x : E3) (j : ℕ) {B : ℝ} (hB0 : 0 ≤ B)
     (hB : ∀ y : E3, ‖y - x‖ ≤ (L : ℝ) ^ (j + 1) / 2 + 1 / 8 → |(g : E3 → ℝ) y| ≤ B) {U : Set (ℝ × E3)} (hU : MeasurableSet U) (hUs : U ⊆ Tl L j ×ˢ univ) :
     |∫ p in U, D.Fv (g : E3 → ℝ) p * D.kS l x p| ≤ D.cPl L l * ((L : ℝ) ^ j) ^ (3 - 2 * D.Δ - l.length) * B := by
@@ -155,10 +165,10 @@ lemma part_bd {L : ℕ} (hL : 0 < L) {g : Sm} (hg : Cs g) (l : List (Fin 3)) (x 
   have he := D.e3
   have hc1 := D.cN1_nonneg; have hc2 := D.cS_nonneg l
   have hI := (D.Fk_int hg l x).integrableOn (s := Tl L j ×ˢ (univ : Set E3))
-
+  -- 先换成绝对值在整层上的积分
   have h1 : |∫ p in U, D.Fv (g : E3 → ℝ) p * D.kS l x p| ≤ ∫ p in Tl L j ×ˢ (univ : Set E3), ‖D.Fv (g : E3 → ℝ) p * D.kS l x p‖ :=
     (norm_integral_le_integral_norm _).trans (setIntegral_mono_set hI.norm (ae_of_all _ fun _ => norm_nonneg _) (ae_of_all _ hUs))
-
+  -- 每个 `τ`
   have h2 : ∀ τ ∈ Tl L j, ∀ s : ℝ, 0 ≤ s → (∀ z : E3, |(pw l (D.S τ) : E3 → ℝ) z| ≤ s) →
       ∫ y, ‖D.Fv (g : E3 → ℝ) (τ, y) * D.kS l x (τ, y)‖ ≤ D.cN1 * τ ^ (1 - D.Δ) * B * s * (τ / 2 + 1 / 8) ^ 3 := fun τ hτ s hs hsup => by
     have h0 := Tl_pos hL hτ

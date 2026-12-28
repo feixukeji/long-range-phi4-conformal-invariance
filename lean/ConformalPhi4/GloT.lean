@@ -1,4 +1,6 @@
-/- Global energy bounds for the infrared limit. See `four_t`. -/
+/-
+由概率的尾得到四次矩的尾。
+-/
 import ConformalPhi4.GloS
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -14,8 +16,9 @@ namespace FC
 
 open Tiling ConformalPhi4.Lattice Reveal Reveal.Alg CD Cpt Cluster
 
+/-- `(x+1)^6 e^{-a x²/2}` 有界。 -/
 lemma poly_g {a : ℝ} (ha : 0 < a) : ∃ C : ℝ, 0 < C ∧ ∀ x : ℝ, 0 ≤ x → (x + 1) ^ 6 * Real.exp (-(a * x ^ 2 / 2)) ≤ C := by
-
+  -- `e^{y} ≥ y^3/6`
   refine ⟨64 + 64 * (48 / a ^ 3), by positivity, fun x hx => ?_⟩
   have h1 : 0 < Real.exp (-(a * x ^ 2 / 2)) := Real.exp_pos _
   have h2 : Real.exp (-(a * x ^ 2 / 2)) ≤ 1 := Real.exp_le_one_iff.2 (by have : 0 ≤ a * x ^ 2 / 2 := by positivity
@@ -37,7 +40,7 @@ lemma poly_g {a : ℝ} (ha : 0 < a) : ∃ C : ℝ, 0 < C ∧ ∀ x : ℝ, 0 ≤ 
     _ = 64 * Real.exp (-(a * x ^ 2 / 2)) + 64 * (x ^ 6 * Real.exp (-(a * x ^ 2 / 2))) := by ring
     _ ≤ _ := by linarith
 
--- Uniform coefficient in the initial Gaussian tail control.
+/-- 上面的常数。 -/
 noncomputable def Cg6 {a : ℝ} (ha : 0 < a) : ℝ := (poly_g ha).choose
 
 lemma Cg6_pos {a : ℝ} (ha : 0 < a) : 0 < Cg6 ha := (poly_g ha).choose_spec.1
@@ -49,6 +52,7 @@ section
 
 variable {m : Md} {v : VB m.s} {O : m.Om → ℝ} {T p : ℝ}
 
+/-- 大值部分的四次矩：Gauss 尾。 -/
 theorem four_g (hO : Ob O) {a K : ℝ} (ha : 0 < a) (hK : 0 ≤ K) (h : ∀ T, 0 ≤ T → pA v {u | T < O u} ≤ K * Real.exp (-(a * T ^ 2))) {M : ℝ} (hM : 0 ≤ M) :
     ∫⁻ u in {u | M < O u}, ENNReal.ofReal (O u ^ 4) * m.WW₀ v u ∂m.P ≤ ENNReal.ofReal (2 * Cg6 ha * K * Real.exp (-(a * M ^ 2 / 2)) * Zc v) := by
   obtain ⟨hC, hpg⟩ := (poly_g ha).choose_spec
@@ -58,7 +62,7 @@ theorem four_g (hO : Ob O) {a K : ℝ} (ha : 0 < a) (hK : 0 ≤ K) (h : ∀ T, 0
   have hW := (m.WW₀_gw v).meas
   have h1 : ∀ u ∈ {u | M < O u}, ENNReal.ofReal (O u ^ 4) * m.WW₀ v u ≤ ∑' n : ℕ, ({u | M + n < O u}.indicator (fun u => ENNReal.ofReal ((M + n + 1) ^ 4) * m.WW₀ v u) u) := fun u hu => by
     have hu' : M < O u := hu
-
+    -- 取 n 使 M+n < O ≤ M+n+1
     obtain ⟨n, hn1, hn2⟩ : ∃ n : ℕ, M + n < O u ∧ O u ≤ M + n + 1 := by
       have h2 : ∃ k : ℕ, O u ≤ M + k + 1 := by
         obtain ⟨k, hk⟩ := exists_nat_ge (O u); exact ⟨k, by linarith⟩
@@ -125,6 +129,7 @@ theorem four_g (hO : Ob O) {a K : ℝ} (ha : 0 < a) (hK : 0 ≤ K) (h : ∀ T, 0
   calc _ ≤ Cg6 ha * K * Real.exp (-(a * M ^ 2 / 2)) * Zc v * 2 := mul_le_mul_of_nonneg_left hs2 hK'
     _ = _ := by ring
 
+/-- 四次矩的尾：`T` 与 `M` 之间用概率，`M` 以上用 Gauss 尾。 -/
 theorem four_t (hO : Ob O) {a K : ℝ} (ha : 0 < a) (hK : 0 ≤ K) (h : ∀ T, 0 ≤ T → pA v {u | T < O u} ≤ K * Real.exp (-(a * T ^ 2))) {M : ℝ} (hM : 0 ≤ M) (T : ℝ) :
     ∫⁻ u in {u | T < O u}, ENNReal.ofReal (O u ^ 4) * m.WW₀ v u ∂m.P ≤ ENNReal.ofReal ((M ^ 4 * pA v {u | T < O u} + 2 * Cg6 ha * K * Real.exp (-(a * M ^ 2 / 2))) * Zc v) := by
   have hC : 0 < Cg6 ha := (poly_g ha).choose_spec.1

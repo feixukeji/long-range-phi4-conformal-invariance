@@ -1,4 +1,6 @@
-/- Comparison of two renormalization steps. See `R_PS`. -/
+/-
+引理 14.2(b)：`K = Q e^{-V} + R` 与 `P` 的成对的界，权是 `∏ H_x`。
+-/
 import ConformalPhi4.PairReg
 import ConformalPhi4.OneStep
 
@@ -34,9 +36,11 @@ lemma mono_tau (hτ : 0 < τ') (hle : τ' ≤ τ) (h : F.PS n τ X c W) : F.PS n
 
 end Fld.PS
 
+/-! ### 权 -/
+
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {ζ : Bool → Ω → 𝔽} {S δ η : ℝ}
 
--- Product of the polynomial factors entering the comparison bound.
+/-- 多项式因子之积。 -/
 noncomputable def Lam (F : Fld 𝔽 L) (ζ : Bool → Ω → 𝔽) (S η : ℝ) (m : ℕ) (X : Finset Blk) (ω : Ω) : ℝ :=
   ∏ x ∈ X, (1 + η * sx F ζ S x ω) ^ m
 
@@ -75,6 +79,7 @@ lemma prod_le_Hw (hη : 0 ≤ η) (m : ℕ) (X : Finset Blk) (ω : Ω) (φ : �
     have h2 := F.one_le_Gh x (ζ true ω) φ
     linarith) (one_le_Lam hη m X ω)
 
+/-- **两场之差被权吸收。** -/
 lemma dif_le (h : CouHyp F 0 P ζ S δ) (hδ : 0 ≤ δ) (hδ1 : δ ≤ 1) (hS : 0 ≤ S) (hη : 0 < η) (hη1 : η ≤ 1) {e m : ℕ}
     (he : e + 1 ≤ m) {X : Finset Blk} (hX : ∀ x ∈ X, x.lev = 0) (ω : Ω) :
     (δ + F.PX X (ζ true ω - ζ false ω)) * (1 + F.PX X (ζ true ω - ζ false ω)) ^ e ≤
@@ -104,6 +109,7 @@ lemma dif_le (h : CouHyp F 0 P ζ S δ) (hδ : 0 ≤ δ) (hδ1 : δ ≤ 1) (hS :
 
 variable [MeasurableAdd₂ 𝔽]
 
+/-- 差的界加单个的界给出成对的界。 -/
 lemma PS_of {k C : ℝ} (hk : 0 < k) (hC : 0 ≤ C) (h : CouHyp F 0 P ζ S δ) (hδ : 0 ≤ δ) (hδ1 : δ ≤ 1) (hS : 0 ≤ S)
     (hη : 0 < η) (hη1 : η ≤ 1) {e m : ℕ} (he : e + 1 ≤ m) {X : Finset Blk} (hX : ∀ x ∈ X, x.lev = 0) (ω : Ω)
     {a : 𝔽 × Bool → ℝ} {Y : 𝔽 → ℝ} (hY : ∀ φ, 0 ≤ Y φ)
@@ -138,10 +144,12 @@ lemma PS_of {k C : ℝ} (hk : 0 < k) (hC : 0 ≤ C) (h : CouHyp F 0 P ζ S δ) (
     _ = 2 * C * η⁻¹ ^ m * δ * τ * (Z * Lam F ζ S η m X ω) := by ring
     _ ≤ k * (Z * Lam F ζ S η m X ω) := mul_le_mul_of_nonneg_right h5 h6
 
+/-- 单个的界。 -/
 lemma single_shift {X : Finset Blk} {a : 𝔽 → ℝ} {k : ℝ} (hk : 0 ≤ k) (h : F.BdN n X a k) (b : Bool) (ω : Ω) :
     F.BW n X (fun φ => a (ζ b ω + φ)) fun φ => k * ∏ x ∈ X, (F.Gh x (ζ false ω) φ + F.Gh x (ζ true ω) φ) :=
   (Fld.BW.shift h (ζ b ω)).mono fun φ => mul_le_mul_of_nonneg_left (G_le_Hw b X ω φ) hk
 
+/-- **`R` 的成对的界。** -/
 theorem R_PS [MeasurableSMul₂ ℝ 𝔽] (h : CouHyp F 0 P ζ S δ) (hδ : 0 ≤ δ) (hδ1 : δ ≤ 1) (hS : 0 ≤ S) (hη : 0 < η)
     (hη1 : η ≤ 1) {m : ℕ} (hm : 1 ≤ m) {X : Finset Blk} (hX : ∀ x ∈ X, x.lev = 0) (ω : Ω) {R : 𝔽 → ℝ} {r : ℝ}
     (hr : 0 ≤ r) (hR : F.NiceN (n + 1) X R) (hb : F.BdP n X R r) {τ : ℝ} (hτ : 0 < τ)

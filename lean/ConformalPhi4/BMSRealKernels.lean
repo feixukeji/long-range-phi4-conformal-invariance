@@ -1,12 +1,13 @@
-/- Real kernels in the renormalization group. See `kernelDilation_real`. -/
 import ConformalPhi4.BMSKernel
+
+/-! The real B13 kernel space and its B5 dilation. -/
 
 open MeasureTheory MeasureTheory.Measure Set
 open scoped ENNReal
 
 namespace ConformalPhi4.BMS
 
--- Reality condition on the weighted kernel classes.
+/-- A weighted kernel is real when its stored equivalence classes are real almost everywhere. -/
 def RealKernelData (d : KernelData) : Prop := ∀ p, ∀ᵐ x : R3 ∂volume, (d p x).im = 0
 
 theorem WeightedKernels.real_rep_iff (w : WeightedKernels) :
@@ -24,7 +25,7 @@ theorem WeightedKernels.real_rep_iff (w : WeightedKernels) :
       simp only [mul_zero, zero_mul, add_zero]
     · rw [WeightedKernels.rep, indicator_of_notMem hx, Complex.zero_im]
 
--- Real subspace of the reflection-invariant supported kernels.
+/-- The closed-algebra operations used by the real critical flow preserve real kernels. -/
 noncomputable def realKernelSpace : Submodule ℝ kernelSpace where
   carrier := {w | RealKernelData w.val}
   zero_mem' := by
@@ -73,7 +74,7 @@ theorem kernelDilation_real {L : ℝ} (hL : 1 ≤ L) (Δ : ℝ) {w : kernelSpace
     Complex.ofReal_im, hr]
   simp only [mul_zero, zero_mul, add_zero]
 
--- Kernel dilation restricted to real data.
+/-- B5 dilation restricts to the real kernel subspace. -/
 noncomputable def realKernelDilation {L : ℝ} (hL : 1 ≤ L) (Δ : ℝ) :
     realKernelSpace →ₗ[ℝ] realKernelSpace :=
   (kernelDilation hL Δ).restrict (fun _ hw => kernelDilation_real hL Δ hw)

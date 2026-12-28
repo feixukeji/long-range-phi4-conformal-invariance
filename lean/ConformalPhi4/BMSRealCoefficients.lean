@@ -1,5 +1,6 @@
-/- Real coefficients in the renormalization group. See `extractF₁_ofReal`. -/
 import ConformalPhi4.BMSConcreteStep
+
+/-! A11 的复抽取系数与实坐标的极化定义一致。 -/
 
 open Finset MeasureTheory MeasureTheory.Measure
 open scoped ComplexConjugate
@@ -26,6 +27,7 @@ private theorem iteratedDeriv_ofReal_re (f : ℝ → ℝ) (m : ℕ) (s : ℝ) :
 
 variable {Ω : Type*} [MeasurableSpace Ω] {L : ℕ} {σ : ℕ} {hσ : 2 ≤ σ}
 
+/-- A11 的涨落喷射在实限制上转成 OneStep.rj。 -/
 theorem extractionJet_ofReal (P : Measure Ω) (ζ : Ω → Sm) (U : Ust Sm)
     {X : Finset Blk} (R : Field σ hσ X → ℂ)
     (hR : ∀ φ : Sm, R (restrictSmooth σ hσ X φ) = (U.R X φ : ℂ))
@@ -50,6 +52,7 @@ theorem extractionJet_ofReal (P : Measure Ω) (ζ : Ω → Sm) (U : Ust Sm)
   rw [hline]
   exact (iteratedDeriv_ofReal_re (fun t => FSp.Rsh P ζ U X (t • f)) m 0).symm
 
+/-- 六项 A11 抽取系数与 OneStep 的四个实系数定义一致。 -/
 theorem extractR_ofReal (P : CPar) (hL : Odd L) (M : Measure Ω) (ζ : Ω → Sm)
     (U : Ust Sm) (D : Cov) {X : Finset Blk} (R : Field σ hσ X → ℂ)
     (hR : ∀ φ : Sm, R (restrictSmooth σ hσ X φ) = (U.R X φ : ℂ)) :
@@ -80,6 +83,7 @@ theorem extractR_ofReal (P : CPar) (hL : Odd L) (M : Measure Ω) (ζ : Ω → Sm
     ring_nf
   all_goals simp
 
+/-- A11 的真空抽取项在实限制上就是 OneStep.F0。 -/
 theorem extractF₀_ofReal (P : CPar) (hL : Odd L) (M : Measure Ω) (ζ : Ω → Sm)
     (U : Ust Sm) (D : Cov) (R : ∀ X : Finset Blk, Field σ hσ X → ℂ)
     (hR : ∀ X (φ : Sm), R X (restrictSmooth σ hσ X φ) = (U.R X φ : ℂ))
@@ -99,6 +103,7 @@ theorem extractF₀_ofReal (P : CPar) (hL : Odd L) (M : Measure Ω) (ζ : Ω →
   simp only [wickConstant, Matrix.cons_val]
   rfl
 
+/-- A11 的复耦合更新在实输入上就是 OneStep 的两个实耦合。 -/
 theorem nextCouplings_ofReal {Ω : Type*} [MeasurableSpace Ω] {L : ℕ}
     (P : CPar) (hσ : 2 ≤ P.σ) (hL : Odd L) (M : Measure Ω) (ζ : Ω → Sm)
     (U : Ust Sm) (D : Cov) (R : ∀ X : Finset Blk, Field P.σ hσ X → ℂ)
@@ -112,6 +117,7 @@ theorem nextCouplings_ofReal {Ω : Type*} [MeasurableSpace Ω] {L : ℕ}
   push_cast
   rfl
 
+/-- 在覆盖区域内，逐块拼合的规范场等于光滑场的规范求值。 -/
 theorem fieldValue_restrictSmooth_eq (P : CPar) {L j : ℕ} (hL : Odd L)
     (hσ : 2 ≤ P.σ) {X : Finset Blk} (hlev : ∀ x ∈ X, x.lev = j)
     {x : Blk} (hx : x ∈ X) {y : E3} (hy : y ∈ cb x) (φ : Sm) :
@@ -129,6 +135,7 @@ theorem fieldValue_restrictSmooth_eq (P : CPar) {L j : ℕ} (hL : Odd L)
       (fun h => hbx (Subtype.ext h))) hb hy
   · simp
 
+/-- B0 的二阶活动度乘 Wick 权，在实核的任意等价类代表上对应 OneStep。 -/
 theorem localQV_ofReal (P : CPar) {L j : ℕ} (hL : Odd L) (hσ : 2 ≤ P.σ)
     (X : Finset Blk) (c : CW) (w : WeightedKernels)
     (h₁ : w.rep 0 =ᵐ[volume] fun z => (c.w1 (WithLp.ofLp z) : ℂ))
@@ -177,6 +184,7 @@ private theorem blockPartial_smooth {s : Sm} {l : Blk} {y : E3} (ν : Fin 3) (hy
     blockPartial (restrictSmooth σ hσ {l} s) ν y = (pd ν s : E3 → ℝ) y := by
   rw [blockPartial, trace_restrictSmooth _ _ _ hy, pa_single]
 
+/-- The coarse Q extraction is the coarse block term in OneStep.Fx. -/
 theorem extractQ_ofReal (P : CPar) (hσ : 2 ≤ P.σ) (hL : Odd L) (U : Ust Sm) (D : Cov)
     (W : Finset Blk) {l : Blk} (hl : l.lev = 1) (φ : Sm) :
     extractQ L P.dφ D ((fsp P L hL).gL U : ℂ) W (restrictSmooth P.σ hσ {l} (lv P L 1 φ)) =
@@ -224,7 +232,7 @@ private theorem loc_constant_sum (P : CPar) (hL : Odd L) {α : Type*} (s : Finse
     fun_prop
 
 open Classical in
-
+/-- The fine R extraction agrees with the sum of fine block terms in OneStep.Fx. -/
 theorem localExtractR_ofReal (P : CPar) (hσ : 2 ≤ P.σ) (hL : Odd L)
     (W : Finset Blk) (a : Finset Blk → Fin 6 → ℝ) {l : Blk} (hl : l.lev = 1) (φ : Sm) :
     localExtractR L P.dφ W (fun X i => (a X i : ℂ)) (restrictSmooth P.σ hσ {l} (lv P L 1 φ)) =
@@ -275,6 +283,7 @@ theorem localExtractR_ofReal (P : CPar) (hσ : 2 ≤ P.σ) (hL : Odd L)
       exact Finset.sum_congr heq fun x hx => hterm x ((Bulk.kids_one hL hl).1 (mem_filter.1 hx).1) X
     _ = _ := by simp only [sum_filter]; rw [Finset.sum_comm]
 
+/-- A11 的场依赖抽取项等于 OneStep.Fx 减去真空项。 -/
 theorem extractF₁_ofReal (P : CPar) (hL : Odd L) (M : Measure Ω) (ζ : Ω → Sm)
     (U : Ust Sm) (D : Cov) (R : ∀ X : Finset Blk, Field σ hσ X → ℂ)
     (hσP : P.σ = σ)

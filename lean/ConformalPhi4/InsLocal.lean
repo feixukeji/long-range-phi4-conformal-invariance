@@ -1,4 +1,9 @@
-/- Transport of a local insertion. See `dc_local`. -/
+/-
+**局部性**：两个水平族 `Om`、`Om'` 在锚块附近都是体时，插入的流 `w_i` 与提出的常数 `a_i` 相同。
+
+* `wS_local`：`Z` 在两族中都是体的，则 `w_{i+1}(Z)` 相同；
+* `dc_local`：锚块的第 `i+2` 层祖先在两族中都活跃，则 `a_i` 相同。
+-/
 import ConformalPhi4.InsContract
 
 open Finset MeasureTheory ProbabilityTheory Filter Topology
@@ -55,6 +60,7 @@ lemma yv_eq {Om Om' : ℕ → Finset (Fin 3 → ℤ)} (h : Levels L Om) (h' : Le
     obtain ⟨h5, h6⟩ := yv_up h' h0' h2
     rw [h3, h5, yv_eq h h' h0 h0' i h4 h6]
 
+/-- 含锚块的小聚合物，连同它的闭包的邻域，都在深处。 -/
 lemma small_deep {Om : ℕ → Finset (Fin 3 → ℤ)} (h : Levels L Om) {i : ℕ} {X : Finset Blk} {y : Blk}
     (hX : ∀ x ∈ X, x.lev = i) (hc : Conn (Tch L) X) (h8 : X.card ≤ 8) (hyX : y ∈ X)
     (hy : up (L := L) (up (L := L) y) ∈ act Om (i + 2)) :
@@ -94,6 +100,7 @@ variable {B : Bulk F} {Om Om' : ℕ → Finset (Fin 3 → ℤ)} {V0 V0' : Blk �
 
 attribute [local irreducible] Dg
 
+/-- 两族中的涨落场在公共的体处相同。 -/
 lemma cells_two (h : Levels L Om) (h' : Levels L Om') {Z : Finset Blk} (hb : Bk Om (i + 1) Z)
     (hb' : Bk Om' (i + 1) Z) {x : Blk} (hx : up (L := L) x ∈ Z) (ω : (B.N i).Ω) :
     F.p x ((B.N i).fs (B.cells Om i) ω - (B.N i).fs (B.cells Om' i) ω) = 0 := by
@@ -107,6 +114,7 @@ lemma cells_two (h : Levels L Om) (h' : Levels L Om') {Z : Finset Blk} (hb : Bk 
     _ ≤ F.p x (u - v) + F.p x (u' - v) := map_sub_le_add _ _ _
     _ = 0 := by rw [h1, h2, add_zero]
 
+/-- 含 `l` 的小集。 -/
 lemma sm_eq (h : Levels L Om) (i : ℕ) {l : Blk} (hl : l ∈ act Om (i + 1))
     (hs : nb {l} ⊆ act Om (i + 1)) :
     (SmA L ((mg L Om i).image (cls L Om i))).filter (fun W => l ∈ W) = sm L l := by
@@ -115,6 +123,7 @@ lemma sm_eq (h : Levels L Om) (i : ℕ) {l : Blk} (hl : l ∈ act Om (i + 1))
   obtain ⟨h2, h3, h4⟩ := mem_SmA.1 (mem_filter.1 hW).1
   exact mem_SmA.2 ⟨h2.trans (by rw [image_mg h i]; exact hs), h3, h4⟩
 
+/-- `𝓛 w` 的局部性。 -/
 lemma LL_local (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hκ : 0 ≤ κ₀) (hcP : 0 ≤ cP) (hR : 2 < R)
     (h : Levels L Om) (h' : Levels L Om') (h0 : x₀ ∈ act Om 0) (h0' : x₀ ∈ act Om' 0)
     (hy : yv L Om x₀ (i + 1) ∈ act Om (i + 1)) (hy' : yv L Om' x₀ (i + 1) ∈ act Om' (i + 1))
@@ -215,6 +224,7 @@ lemma LL_local (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hκ : 0 ≤ κ₀) (hcP 
     rw [z0_ne _ h4, z0_ne _ h4, vn, vn, if_pos (hZN hl), if_pos (hZN' hl)]
   · rw [cst, cst, if_pos (hZN hl), if_pos (hZN' hl)]
 
+/-- 单位活动度的局部性。 -/
 lemma unitF_local (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hκ : 0 ≤ κ₀) (hcP : 0 ≤ cP) (hR : 2 < R)
     (h : Levels L Om) (h' : Levels L Om') {Z₀ Z : Finset Blk} (hi : 1 ≤ i)
     (hb : Bk Om i Z) (hb' : Bk Om' i Z) (φ : 𝔽) :
@@ -249,11 +259,13 @@ lemma unitF_local (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hκ : 0 ≤ κ₀) (h
       · rw [if_neg hYc, Kv_conn h i Y hYc]; rfl
   rw [side Om V0 h hb, side Om' V0' h' hb']
 
+/-- 单位活动度的支集。 -/
 lemma unitF_sub {Z₀ Z : Finset Blk} (h1 : ¬ Z₀ ⊆ Z) (φ : 𝔽) : B.unitF Om V0 i Z₀ Z φ = 0 := by
   rw [unitF, unitA]
   refine sum_eq_zero fun 𝒜 h𝒜 => absurd ?_ h1
   rw [← (mem_filter.1 h𝒜).2]; exact subset_union_left
 
+/-- 提出的常数的局部性。 -/
 lemma aX_local (h : Levels L Om) (h' : Levels L Om') {X : Finset Blk}
     (hb : Bk Om (i + 1) (X.image (up (L := L)))) (hb' : Bk Om' (i + 1) (X.image (up (L := L))))
     (hw : w X = w' X) (hn : F.Nice X (w X)) : B.aX Om i w X = B.aX Om' i w' X := by
@@ -264,6 +276,7 @@ lemma aX_local (h : Levels L Om) (h' : Levels L Om') {X : Finset Blk}
   rw [add_sub_add_right_eq_sub]
   exact cells_two h h' hb hb' (mem_image_of_mem _ hx) ω
 
+/-- **插入的流的局部性。** -/
 theorem wS_local (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hκ : 0 ≤ κ₀) (hcP : 0 ≤ cP) (hR : 2 < R)
     (h : Levels L Om) (h' : Levels L Om') (h0 : x₀ ∈ act Om 0) (h0' : x₀ ∈ act Om' 0)
     (hy : yv L Om x₀ (i + 1) ∈ act Om (i + 1)) (hy' : yv L Om' x₀ (i + 1) ∈ act Om' (i + 1))
@@ -313,6 +326,7 @@ theorem wS_local (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hκ : 0 ≤ κ₀) (hc
     aX_local h h' ((nb_mono h2).trans hb) ((nb_mono h2).trans hb')
       (hw X h4 (bk_mg h h5) (bk_mg h' h5')) (hn X h4 (h5.trans fun x hx => mg_act hx))]
 
+/-- **提出的常数与水平族无关。** -/
 theorem dc_local (h : Levels L Om) (h' : Levels L Om') (h0 : x₀ ∈ act Om 0) (h0' : x₀ ∈ act Om' 0)
     (hy : yv L Om x₀ (i + 2) ∈ act Om (i + 2)) (hy' : yv L Om' x₀ (i + 2) ∈ act Om' (i + 2))
     (hw : ∀ Y, yv L Om x₀ i ∈ Y → Bk Om i Y → Bk Om' i Y → w Y = w' Y)

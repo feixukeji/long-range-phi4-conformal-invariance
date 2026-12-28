@@ -1,4 +1,6 @@
-/- The comparison measure in the entropy bound. See `Ok.g_sum`. -/
+/-
+引理 15.9(a)：补偿的能量，`Σ_d |g_d|² ≤ C (Σ_c ω_c² + Σ_P b_P²)`，`c` 取遍过渡区中不正则的已揭示胞腔。
+-/
 import ConformalPhi4.CompetZero
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -14,6 +16,7 @@ namespace FC
 
 open Tiling ConformalPhi4.Lattice Reveal Reveal.Alg CD
 
+/-- Schur 判别法。 -/
 lemma schur {ι κ : Type*} (D : Finset ι) (C : Finset κ) (x β γ : ι → κ → ℝ) (a : κ → ℝ) {M₁ M₂ : ℝ} (hM : 0 ≤ M₁)
     (hβ : ∀ d ∈ D, ∀ c ∈ C, 0 ≤ β d c) (hγ : ∀ d ∈ D, ∀ c ∈ C, 0 ≤ γ d c) (hx : ∀ d ∈ D, ∀ c ∈ C, x d c ^ 2 ≤ β d c * (γ d c * a c ^ 2))
     (h1 : ∀ d ∈ D, ∑ c ∈ C, β d c ≤ M₁) (h2 : ∀ c ∈ C, ∑ d ∈ D, γ d c ≤ M₂) :
@@ -45,6 +48,7 @@ section
 variable {N : ℕ} {w ϱ Ce : ℝ} {bQ : Blk → ℝ} (O : X.Ok N w ϱ Ce bQ)
 variable {S : Strat A.C} {σ : A.C → Yc}
 
+/-- 逐层求和，一般形式。 -/
 lemma sum_by_lev (E : Finset A.C) (f : ℕ → ℝ) (hf : ∀ i, 0 ≤ f i) (n : ℕ → ℝ) (I : Finset ℕ) (hI : ∀ c ∈ E, c.1.lev ∈ I)
     (hn : ∀ i ∈ I, (((E.filter fun c => c.1.lev = i).card : ℕ) : ℝ) ≤ n i) : ∑ c ∈ E, f c.1.lev ≤ ∑ i ∈ I, n i * f i := by
   rw [← Finset.sum_fiberwise_of_maps_to hI]
@@ -52,6 +56,7 @@ lemma sum_by_lev (E : Finset A.C) (f : ℕ → ℝ) (hf : ∀ i, 0 ≤ f i) (n :
   rw [Finset.sum_congr rfl fun c hc => by rw [(Finset.mem_filter.1 hc).2], Finset.sum_const, nsmul_eq_mul]
   exact mul_le_mul_of_nonneg_right (hn i hi) (hf i)
 
+/-- 某层中，中心离 `z` 不远的胞腔的个数。 -/
 lemma cnt_near (E : Finset A.C) (i : ℕ) (z : E3) {d n : ℝ} (hd : 0 ≤ d) (h : ∀ c ∈ E, c.1.lev = i ∧ ∀ k, |(ctr A.L c.1 k : ℝ) - z k| ≤ d)
     (hn : 2 * d + (A.L : ℝ) ^ i ≤ n * (A.L : ℝ) ^ i) : ((E.card : ℕ) : ℝ) ≤ n ^ 3 := by
   have hL := Lpos (A := A)
@@ -83,7 +88,7 @@ lemma it_srcQ {P : Blk} {q : ℕ} (hq : q < A.J + 1) {y : E3} (h : (X.D.it A.L (
   rw [Pi.sub_apply, Real.norm_eq_abs, abs_sub_comm] at h4
   exact (abs_sub_le _ (z k) _).trans (by linarith)
 
--- Gain per correcting layer.
+/-- `κ = K L^{-2}`。 -/
 noncomputable def kap (X : Cpt A T) : ℝ := X.D.Kρ * (A.L : ℝ)⁻¹ ^ 2
 
 lemma kap_nonneg : 0 ≤ X.kap := by unfold kap; have := X.D.Kρ_ge; positivity
@@ -103,9 +108,8 @@ lemma Ok.kap_num : 2 * X.kap ^ 2 * (A.L : ℝ) ^ 3 ≤ 1 / 2 := by
   have e : 2 * (X.D.Kρ * (A.L : ℝ)⁻¹ ^ 2) ^ 2 * (A.L : ℝ) ^ 3 = 2 * X.D.Kρ ^ 2 / A.L := by field_simp
   rw [e, div_le_iff₀ hL]; linarith
 
--- Cost for an irregular cell.
+/-- 常数。 -/
 noncomputable def Hg (X : Cpt A T) : ℝ := 216 * n1 X.D.ρ / X.D.ig
--- Cost for a top block.
 noncomputable def HQ (X : Cpt A T) (Ce : ℝ) : ℝ := 576 * n1 X.D.ρ * Ce * (A.L : ℝ) ^ 2 / X.D.ig
 
 include O in
@@ -119,7 +123,7 @@ lemma Ok.g1_le (d c : A.C) (y : Yc) : ‖X.g1 d c y‖ ≤ if X.Rg c.1 ∧ 1 ≤
   have h0 := X.D.om_nonneg (L := A.L) (N + 2) c.1 y.1
   unfold g1
   split_ifs with h1 h2 h2
-  ·
+  · -- 主要情形
     set q := c.1.lev - (d.1.lev + 1) with hq
     have e : c.1.lev - 1 - d.1.lev = q := by omega
     have hud : (0 : ℝ) < (A.L : ℝ) ^ d.1.lev := by positivity
@@ -148,7 +152,7 @@ lemma Ok.g1_le (d c : A.C) (y : Yc) : ‖X.g1 d c y‖ ≤ if X.Rg c.1 ∧ 1 ≤
     calc _ = X.Hg * X.kap ^ q * X.D.om A.L (N + 2) c.1 y.1 * (((A.L : ℝ) ^ d.1.lev) ^ X.D.Δ * uu A.L c.1 ^ (-X.D.Δ)) := by unfold Hg; field_simp; ring
       _ ≤ X.Hg * X.kap ^ q * X.D.om A.L (N + 2) c.1 y.1 * 1 := mul_le_mul_of_nonneg_left h7 (by unfold Hg; positivity)
       _ = _ := mul_one _
-  ·
+  · -- 为零
     refine le_of_eq (norm_eq_zero.2 ?_)
     refine vec_zero _ _ _ fun z hz => ?_
     by_contra h3
@@ -203,8 +207,10 @@ lemma Ok.g2_le (d : A.C) {P : Blk} (hP : P ∈ T.Cs) : ‖X.g2 d P‖ ≤ if X.F
   · rw [norm_zero]; have := kap_nonneg (X := X); unfold HQ; positivity
   · rw [norm_zero]
 
-include O in
+/-! ### 计数 -/
 
+include O in
+/-- 给定 `d`，更粗的某层中碰到它的源 `≤ L³` 个。 -/
 lemma Ok.cnt_c (E : Finset A.C) (d : A.C) (i : ℕ) :
     (((E.filter fun c => d.1.lev < c.1.lev ∧ (Qh A.L d.1 ∩ Sq A.L c.1).Nonempty).filter fun c => c.1.lev = i).card : ℝ) ≤ (A.L : ℝ) ^ 3 := by
   have hL := Lpos (A := A)
@@ -221,7 +227,7 @@ lemma Ok.cnt_c (E : Finset A.C) (d : A.C) (i : ℕ) :
   exact (abs_sub_le _ (z k) _).trans (by simp only [ct]; linarith)
 
 include O in
-
+/-- 给定 `c`，更细的第 `j` 层中碰到它的胞腔的个数。 -/
 lemma Ok.cnt_d (E : Finset A.C) (c : A.C) (j : ℕ) (hj : j < c.1.lev) :
     (((E.filter fun d => d.1.lev < c.1.lev ∧ (Qh A.L d.1 ∩ Sq A.L c.1).Nonempty).filter fun d => d.1.lev = j).card : ℝ) ≤ ((A.L : ℝ) ^ (c.1.lev - j + 1)) ^ 3 := by
   have hL := Lpos (A := A)
@@ -242,6 +248,7 @@ lemma Ok.cnt_d (E : Finset A.C) (c : A.C) (j : ℕ) (hj : j < c.1.lev) :
     have h4 : (2 * A.r + 1) * M + 2 ≤ M * A.L := by nlinarith
     nlinarith
 
+/-- 给定 `d`，碰到它的 `L^J`-块的个数。 -/
 lemma cnt_P (d : A.C) : (((T.Cs.filter fun P => (Qh A.L d.1 ∩ Nb A P).Nonempty).card : ℕ) : ℝ) ≤ (3 * (A.L : ℝ)) ^ 3 := by
   have hL := L180 (A := A)
   have hq : (0 : ℝ) < (A.L : ℝ) ^ A.J := by positivity
@@ -265,6 +272,7 @@ lemma cnt_P (d : A.C) : (((T.Cs.filter fun P => (Qh A.L d.1 ∩ Nb A P).Nonempty
   have e : 2 * ((A.L + 3 / 2) * (A.L : ℝ) ^ A.J) / (A.L : ℝ) ^ A.J = 2 * A.L + 3 := by field_simp
   rw [e]; linarith
 
+/-- 给定 `P`，第 `j` 层中碰到它的胞腔的个数。 -/
 lemma cnt_dP (E : Finset A.C) {P : Blk} (hP : P ∈ T.Cs) (j : ℕ) (hj : j ≤ A.J) :
     (((E.filter fun d => (Qh A.L d.1 ∩ Nb A P).Nonempty).filter fun d => d.1.lev = j).card : ℝ) ≤ (3 * (A.L : ℝ) * (A.L : ℝ) ^ (A.J - j)) ^ 3 := by
   have hL := Lpos (A := A)
@@ -285,11 +293,13 @@ lemma cnt_dP (E : Finset A.C) {P : Blk} (hP : P ∈ T.Cs) (j : ℕ) (hj : j ≤ 
     have h4 : 2 * M + 2 * M * A.L + 2 ≤ 3 * A.L * M := by nlinarith
     nlinarith
 
--- Combined bound on the energy of the shifts.
+/-! ### 求和 -/
+
+/-- 补偿的能量的常数。 -/
 noncomputable def CGg (X : Cpt A T) (Ce : ℝ) : ℝ := 2 * (4 * (A.L : ℝ) ^ 9 * X.Hg ^ 2 + (3 * (A.L : ℝ)) ^ 3 * (54 * (A.L : ℝ) ^ 3) * X.HQ Ce ^ 2)
 
 include O in
-
+/-- **引理 15.9(a)。** -/
 theorem Ok.g_sum (hS : S.nxt = A.nxt) : ∑ d ∈ Ef S σ, ‖X.gv (pre S σ d) σ d‖ ^ 2 ≤
     X.CGg Ce * (∑ c ∈ (Ef S σ).filter (fun c => X.Rg c.1 ∧ 1 ≤ A.p c.1 (σ c)), X.D.om A.L (N + 2) c.1 (σ c).1 ^ 2 +
       ∑ P ∈ T.Cs.filter (fun P => X.FQ P ≠ 0 ∧ 1 ≤ T.pQ P), bQ P ^ 2) := by
@@ -300,7 +310,7 @@ theorem Ok.g_sum (hS : S.nxt = A.nxt) : ∑ d ∈ Ef S σ, ‖X.gv (pre S σ d) 
   set E := Ef S σ with hE
   set E' := E.filter (fun c => X.Rg c.1 ∧ 1 ≤ A.p c.1 (σ c)) with hE'
   set P' := T.Cs.filter (fun P => X.FQ P ≠ 0 ∧ 1 ≤ T.pQ P) with hP'
-
+  -- 三角不等式
   have h1 : ∀ d ∈ E, ‖X.gv (pre S σ d) σ d‖ ^ 2 ≤ 2 * (∑ c ∈ E', ‖X.g1 d c (σ c)‖) ^ 2 + 2 * (∑ P ∈ P', ‖X.g2 d P‖) ^ 2 := fun d hd => by
     have h2 : ‖X.gv (pre S σ d) σ d‖ ≤ ∑ c ∈ E', ‖X.g1 d c (σ c)‖ + ∑ P ∈ P', ‖X.g2 d P‖ := by
       rw [gv, norm_neg, X.g1_pre hS hd]
@@ -325,7 +335,7 @@ theorem Ok.g_sum (hS : S.nxt = A.nxt) : ∑ d ∈ Ef S σ, ‖X.gv (pre S σ d) 
     nlinarith [sq_nonneg (∑ c ∈ E', ‖X.g1 d c (σ c)‖ - ∑ P ∈ P', ‖X.g2 d P‖)]
   refine (Finset.sum_le_sum h1).trans ?_
   rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
-
+  -- 胞腔
   have s1 : ∑ d ∈ E, (∑ c ∈ E', ‖X.g1 d c (σ c)‖) ^ 2 ≤ 2 * (A.L : ℝ) ^ 3 * (2 * (A.L : ℝ) ^ 6 * X.Hg ^ 2) * ∑ c ∈ E', X.D.om A.L (N + 2) c.1 (σ c).1 ^ 2 := by
     set Nd : A.C → A.C → Prop := fun d c => d.1.lev < c.1.lev ∧ (Qh A.L d.1 ∩ Sq A.L c.1).Nonempty with hNd
     refine schur E E' _ (fun d c => if Nd d c then (2 : ℝ)⁻¹ ^ (c.1.lev - 1 - d.1.lev) else 0)
@@ -370,7 +380,7 @@ theorem Ok.g_sum (hS : S.nxt = A.nxt) : ∑ d ∈ Ef S σ, ‖X.gv (pre S σ d) 
       have h4 := geo_rev (by positivity) hkn c.1.lev
       calc _ ≤ (A.L : ℝ) ^ 6 * X.Hg ^ 2 * 2 := by gcongr
         _ = _ := by ring
-
+  -- 最粗的场
   have s2 : ∑ d ∈ E, (∑ P ∈ P', ‖X.g2 d P‖) ^ 2 ≤ (3 * (A.L : ℝ)) ^ 3 * (54 * (A.L : ℝ) ^ 3 * X.HQ Ce ^ 2) * ∑ P ∈ P', bQ P ^ 2 := by
     refine schur E P' _ (fun d P => if (Qh A.L d.1 ∩ Nb A P).Nonempty then 1 else 0)
       (fun d P => if (Qh A.L d.1 ∩ Nb A P).Nonempty then X.HQ Ce ^ 2 * (X.kap ^ 2) ^ (A.J - d.1.lev) else 0) bQ (by positivity)

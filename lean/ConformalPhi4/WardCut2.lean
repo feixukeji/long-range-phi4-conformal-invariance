@@ -1,4 +1,6 @@
-/- The special conformal Ward identity. See `ibpB`. -/
+/-
+Ward 恒等式，第二部分：对 `X_x = ξ(x)·∂φ(x) + τ(x) φ(x)` 分部积分，再对 `x` 积分、对称化。
+-/
 import ConformalPhi4.WardCut
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -14,6 +16,7 @@ open Flow.FC
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
 
+/-- 参数的积分算子保持 `UM`。 -/
 lemma UM.int {h : Ω → E3 → ℝ} (hh : UM P h) {W : E3 → E3 → ℝ} (hW : Measurable (Function.uncurry W)) {w : E3 → ℝ}
     (hw : BC w) (hle : ∀ x y, |W x y| ≤ w y) : UM P fun ω x => ∫ y, W x y * h ω y := by
   have hm : Measurable fun q : Ω × E3 => ∫ y, W q.2 y * h q.1 y := by
@@ -77,16 +80,16 @@ lemma UM.int {h : Ω → E3 → ℝ} (hh : UM P h) {W : E3 → E3 → ℝ} (hW :
         gcongr with y; exact hC y
     _ = _ := by rw [setLIntegral_const]
 
--- Reflected translate of a test.
+/-- `y ↦ f(x - y)`。 -/
 def refl (x : E3) (f : Sm) : Sm :=
   ⟨fun y => (f : E3 → ℝ) (x - y), show ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (fun y => (f : E3 → ℝ) (x - y)) from
     (sm f).comp (contDiff_const.sub contDiff_id)⟩
 
--- Covariance with the infinitesimal field variation in the first slot.
+/-- `K(x, ·) = E[X_x φ(·)]`。 -/
 noncomputable def KK (ξ : Fin 3 → E3 → ℝ) (τ : E3 → ℝ) (C₀ : Sm) (x : E3) : Sm :=
   ∑ ν, ξ ν x • refl x (pd ν C₀) + τ x • refl x C₀
 
--- Infinitesimal variation of the Gaussian field.
+/-- `X_x = ξ(x)·∂φ(x) + τ(x) φ(x)`。 -/
 noncomputable def XX (ξ : Fin 3 → E3 → ℝ) (τ : E3 → ℝ) (ψ : Sm) (x : E3) : ℝ :=
   ∑ ν, ξ ν x * (pd ν ψ : E3 → ℝ) x + τ x * (ψ : E3 → ℝ) x
 
@@ -159,6 +162,7 @@ lemma X_cov (x y : E3) : ∫ ω, XX ξ τ (φ ω) x * (φ ω : E3 → ℝ) y ∂
 lemma X_meas_at (hξ : ∀ ν, Measurable (ξ ν)) (hτ : Measurable τ) (x : E3) : Measurable fun ω => XX ξ τ (φ ω) x :=
   (X_meas h hξ hτ).comp (measurable_id.prodMk measurable_const)
 
+/-- `E[X_x G] = E[G (K_x(j) - V'(φ; K_x))]`。 -/
 lemma ibpA (hξ : ∀ ν, BC (ξ ν)) (hτ : BC τ) (hj : BC j) (hχ : BC χ) (hχ0 : ∀ y, 0 ≤ χ y) (hg : 0 < g)
     (hV : UM P fun ω x => V1 χ g μ c (φ ω) (KK ξ τ C₀ x)) (x : E3) :
     ∫ ω, XX ξ τ (φ ω) x * Gf j χ g μ c (φ ω) ∂P =
@@ -174,6 +178,7 @@ lemma ibpA (hξ : ∀ ν, BC (ξ ν)) (hτ : BC τ) (hj : BC j) (hχ : BC χ) (h
       exact ⟨C, fun _ => hC x⟩
     exact (hG.mul ((UM.const _).sub this)).integrable x
 
+/-- `E[X_x v'(φ(x)) G]`。 -/
 lemma ibpB (hξ : ∀ ν, BC (ξ ν)) (hτ : BC τ) (hj : BC j) (hχ : BC χ) (hχ0 : ∀ y, 0 ≤ χ y) (hg : 0 < g)
     (hV : UM P fun ω x => V1 χ g μ c (φ ω) (KK ξ τ C₀ x)) (x : E3) :
     ∫ ω, XX ξ τ (φ ω) x * (Gf j χ g μ c (φ ω) * v1 g μ c ((φ ω : E3 → ℝ) x)) ∂P =

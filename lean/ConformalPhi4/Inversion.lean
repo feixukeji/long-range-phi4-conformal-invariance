@@ -1,4 +1,10 @@
-/- Conformal inversion. See `J_translation_J`. -/
+/-
+第 6.3 节的代数部分：关于单位球面的反演 `J`，以及两条恒等式
+  (1)  J (J (x + e) - e) + e = R_e (J x)            （|e| = 1）
+  (2)  J (J w + a) = |a|⁻² R_a (J (w + J a)) + J a    （a ≠ 0）
+其中 `R_a` 是关于 `a` 的正交补的反射。
+(1) 把反演写成“平移 ∘ 特殊共形 ∘ 平移 ∘ 反射”，(2) 用于 Möbius 群的标准形。
+-/
 import Mathlib.Geometry.Euclidean.Inversion.Calculus
 
 open scoped RealInnerProductSpace
@@ -9,7 +15,7 @@ namespace ConformalPhi4
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
--- Euclidean inversion in the unit sphere.
+/-- 反演 `J x = x / |x|²`（`J 0 = 0` 是约定值）。 -/
 noncomputable def J (x : E) : E := (‖x‖ ^ 2)⁻¹ • x
 
 @[simp] lemma J_zero : J (0 : E) = 0 := by simp [J]
@@ -56,7 +62,7 @@ lemma J_smul (r : ℝ) (x : E) : J (r • x) = r⁻¹ • J x := by
 lemma J_map (A : E ≃ₗᵢ[ℝ] E) (x : E) : J (A x) = A (J x) := by
   simp [J]
 
--- Reflection in the hyperplane orthogonal to the vector.
+/-- 关于 `a` 的正交补的反射，`R_a u = u - 2⟨a,u⟩/|a|² a`。 -/
 noncomputable def refl (a : E) : E ≃ₗᵢ[ℝ] E := (ℝ ∙ a)ᗮ.reflection
 
 lemma refl_apply (a u : E) : refl a u = u - (2 * (⟪a, u⟫ / ‖a‖ ^ 2)) • a := by
@@ -65,6 +71,7 @@ lemma refl_apply (a u : E) : refl a u = u - (2 * (⟪a, u⟫ / ‖a‖ ^ 2)) •
   rw [two_smul, ← add_smul, ← two_mul]
   abel
 
+/-- `|y - |y|² e|² = |y|² |y - e|²`，其中 `|e| = 1`。 -/
 lemma norm_sq_sub_smul (y e : E) (he : ‖e‖ = 1) :
     ‖y - (‖y‖ ^ 2) • e‖ ^ 2 = ‖y‖ ^ 2 * ‖y - e‖ ^ 2 := by
   rw [norm_sub_sq_real, norm_sub_sq_real, inner_smul_right, norm_smul, he]
@@ -76,6 +83,7 @@ lemma J_sub_eq (y e : E) (hy : y ≠ 0) :
   have h : ‖y‖ ^ 2 ≠ 0 := pow_ne_zero _ (norm_ne_zero_iff.2 hy)
   rw [smul_sub, smul_smul, inv_mul_cancel₀ h, one_smul, J]
 
+/-- `|J (x+e) - e| = |x| / |x+e|`。 -/
 lemma norm_J_add_sub (x e : E) (he : ‖e‖ = 1) (hy : x + e ≠ 0) :
     ‖J (x + e) - e‖ = ‖x‖ / ‖x + e‖ := by
   have hN : ‖x + e‖ ≠ 0 := norm_ne_zero_iff.2 hy
@@ -85,6 +93,7 @@ lemma norm_J_add_sub (x e : E) (he : ‖e‖ = 1) (hy : x + e ≠ 0) :
     field_simp
   exact (sq_eq_sq₀ (norm_nonneg _) (by positivity)).1 h2
 
+/-- 恒等式 (1)：`J (J (x + e) - e) + e = R_e (J x)`。 -/
 lemma J_conj_translation (x e : E) (he : ‖e‖ = 1) (hx : x ≠ 0) (hy : x + e ≠ 0) :
     J (J (x + e) - e) + e = refl e (J x) := by
   have hN : ‖x + e‖ ^ 2 ≠ 0 := pow_ne_zero _ (norm_ne_zero_iff.2 hy)
@@ -101,6 +110,7 @@ lemma J_conj_translation (x e : E) (he : ‖e‖ = 1) (hx : x ≠ 0) (hy : x + e
   nth_rewrite 4 [this]
   module
 
+/-- 恒等式 (2)：`J (J w + a) = |a|⁻² R_a (J (w + J a)) + J a`，`w ≠ 0`，`a ≠ 0`，`w + J a ≠ 0`。 -/
 lemma J_translation_J (w a : E) (hw : w ≠ 0) (ha : a ≠ 0) (hu : w + J a ≠ 0) :
     J (J w + a) = (‖a‖ ^ 2)⁻¹ • refl a (J (w + J a)) + J a := by
   have hW : ‖w‖ ^ 2 ≠ 0 := pow_ne_zero _ (norm_ne_zero_iff.2 hw)

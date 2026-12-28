@@ -1,4 +1,15 @@
-/- Conditional entropy on a Gaussian cell. See `GCell.one_cell_cost`. -/
+/-
+§15.2 的一个胞腔的不等式。
+
+文稿用 Föllmer 漂移与 Girsanov 定理。这里改用条件相对熵：对一个胞腔的噪声 `ξ`，条件分布 `f γ`，
+`h = ∫ f ln f dγ`。竞争者取 `a ξ + b η + g`，`a² + b² = 1`，`η ~ γ` 是独立的高斯噪声，`g` 是
+Cameron–Martin 方向的平移。
+
+* `dv`：Gibbs 变分不等式（Donsker–Varadhan）。
+* `GCell`：高斯胞腔：旋转不变与 Cameron–Martin 公式。
+* `one_cell`：`-ln ∫ e^{-U} dγ ≤ E[U(aξ + bη + g)] + 2h + |g|²`。
+* `one_cell₀`：`a = 0` 时代价只有 `|g|²/2`。
+-/
 import Mathlib.Probability.Distributions.Gaussian.Real
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
@@ -21,9 +32,10 @@ section dv
 
 variable {Y : Type*} [MeasurableSpace Y] {γ : Measure Y} [IsProbabilityMeasure γ]
 
--- Relative entropy of a density against the free law.
+/-- 相对熵 `∫ f ln f dγ`。 -/
 noncomputable def ent (γ : Measure Y) (f : Y → ℝ) : ℝ := ∫ y, f y * Real.log (f y) ∂γ
 
+/-- **Gibbs 变分不等式。** -/
 theorem dv {f Ψ : Y → ℝ} (h0 : ∀ y, 0 < f y) (hi : Integrable f γ) (h1 : ∫ y, f y ∂γ = 1)
     (hΨ : Integrable (fun y => f y * Ψ y) γ) (hf : Integrable (fun y => f y * Real.log (f y)) γ)
     (he : Integrable (fun y => Real.exp (-Ψ y)) γ) :
@@ -58,6 +70,7 @@ lemma ent_nonneg {f : Y → ℝ} (h0 : ∀ y, 0 < f y) (hi : Integrable f γ) (h
   rw [integral_sub' hi (integrable_const 1), h1] at this
   simpa [ent] using this
 
+/-- 有界密度的 `f ln f` 可积。 -/
 lemma flog_int {f : Y → ℝ} (hm : Measurable f) (h0 : ∀ y, 0 < f y) {M : ℝ} (hM : ∀ y, f y ≤ M) :
     Integrable (fun y => f y * Real.log (f y)) γ := by
   refine Integrable.of_bound (C := 1 + M * |Real.log M|) (hm.mul hm.log).aestronglyMeasurable (ae_of_all _ fun y => ?_)
@@ -74,6 +87,7 @@ lemma flog_int {f : Y → ℝ} (hm : Measurable f) (h0 : ∀ y, 0 < f y) {M : �
         _ ≤ _ := mul_le_mul_of_nonneg_right (hM y) (abs_nonneg _)
     linarith
 
+/-- 期望由相对熵与指数矩控制：`E_f F ≤ h + ln E_γ e^F`。 -/
 theorem ent_bd {f F : Y → ℝ} (h0 : ∀ y, 0 < f y) (hi : Integrable f γ) (h1 : ∫ y, f y ∂γ = 1)
     (hF : Integrable (fun y => f y * F y) γ) (hf : Integrable (fun y => f y * Real.log (f y)) γ)
     (he : Integrable (fun y => Real.exp (F y)) γ) :
@@ -84,22 +98,22 @@ theorem ent_bd {f F : Y → ℝ} (h0 : ∀ y, 0 < f y) (hi : Integrable f γ) (h
 
 end dv
 
--- Gaussian cell and its space of admissible shifts.
+/-- 高斯胞腔：噪声空间 `X`，高斯测度 `γ`，Cameron–Martin 空间 `H`。 -/
 structure GCell (X H : Type*) [MeasurableSpace X] [AddCommGroup X] [Module ℝ X] [Norm H] where
   γ : Measure X
   prob : IsProbabilityMeasure γ
-
+  /-- 平移的方向 -/
   emb : H → X
-
+  /-- `⟨g, ξ⟩` -/
   lin : H → X → ℝ
   lin_meas : ∀ g, Measurable (lin g)
-
+  /-- 旋转不变 -/
   rot : ∀ a b : ℝ, a ^ 2 + b ^ 2 = 1 → (γ.prod γ).map (fun p => a • p.1 + b • p.2) = γ
-
+  /-- Cameron–Martin 公式 -/
   cm : ∀ (g : H) (F : X → ℝ≥0∞), Measurable F →
     ∫⁻ x, F (x + emb g) ∂γ = ∫⁻ x, F x * ENNReal.ofReal (Real.exp (lin g x - ‖g‖ ^ 2 / 2)) ∂γ
   lin_add : ∀ g, ∀ᵐ x ∂γ, lin g (x + emb g) = lin g x + ‖g‖ ^ 2
-
+  /-- `⟨g, ξ⟩` 是方差为 `|g|²` 的中心高斯变量 -/
   gau : ∀ g (t : ℝ), Integrable (fun x => Real.exp (t * lin g x)) γ ∧
     ∫ x, Real.exp (t * lin g x) ∂γ = Real.exp (t ^ 2 * ‖g‖ ^ 2 / 2)
   mean : ∀ g, Integrable (lin g) γ ∧ ∫ x, lin g x ∂γ = 0
@@ -111,6 +125,7 @@ namespace GCell
 variable {X H : Type*} [MeasurableSpace X] [AddCommGroup X] [Module ℝ X] [Norm H] [MeasurableAdd₂ X]
   [MeasurableConstSMul ℝ X] (G : GCell X H)
 
+/-- 平移后的配分函数：`∫ e^{-U(x+g) - ⟨g,x⟩ - |g|²/2} dγ = ∫ e^{-U} dγ`。 -/
 lemma cm_exp (g : H) {U : X → ℝ} (hU : Measurable U) :
     ∫⁻ x, ENNReal.ofReal (Real.exp (-(U (x + G.emb g) + (G.lin g x + ‖g‖ ^ 2 / 2)))) ∂G.γ =
       ∫⁻ x, ENNReal.ofReal (Real.exp (-U x)) ∂G.γ := by
@@ -127,6 +142,7 @@ lemma cm_exp (g : H) {U : X → ℝ} (hU : Measurable U) :
 
 variable {G}
 
+/-- 一个胞腔的不等式，实值形式。 -/
 theorem one_cell_real {f U : X → ℝ} (hfm : Measurable f) (h0 : ∀ x, 0 < f x) {M : ℝ} (hM : ∀ x, f x ≤ M)
     (h1 : ∫ x, f x ∂G.γ = 1) (hU : Measurable U) (hU0 : ∀ x, 0 ≤ U x) {a b : ℝ} (hab : a ^ 2 + b ^ 2 = 1) (g : H)
     (hI : Integrable (fun p : X × X => f p.1 * U (a • p.1 + b • p.2 + G.emb g)) (G.γ.prod G.γ)) :
@@ -140,7 +156,7 @@ theorem one_cell_real {f U : X → ℝ} (hfm : Measurable f) (h0 : ∀ x, 0 < f 
   have hrm : Measurable r := (measurable_fst.const_smul a).add (measurable_snd.const_smul b)
   have hmp : MeasurePreserving r (G.γ.prod G.γ) G.γ := ⟨hrm, G.rot a b hab⟩
   have hf1 : MeasurePreserving (Prod.fst : X × X → X) (G.γ.prod G.γ) G.γ := measurePreserving_fst
-
+  -- 乘积空间上的密度
   have k0 : ∀ p : X × X, 0 < f p.1 := fun p => h0 _
   have k1 : Integrable (fun p : X × X => f p.1) (G.γ.prod G.γ) := hf1.integrable_comp_of_integrable hfi
   have k2 : ∫ p : X × X, f p.1 ∂(G.γ.prod G.γ) = 1 := by
@@ -149,7 +165,7 @@ theorem one_cell_real {f U : X → ℝ} (hfm : Measurable f) (h0 : ∀ x, 0 < f 
     hf1.integrable_comp_of_integrable hflog
   have k4 : ent (G.γ.prod G.γ) (fun p : X × X => f p.1) = ent G.γ f :=
     mp_int hf1 (hfm.mul hfm.log)
-
+  -- 线性项
   have l1 : Integrable (fun p : X × X => G.lin g (r p)) (G.γ.prod G.γ) := hmp.integrable_comp_of_integrable (G.mean g).1
   have l2 : Integrable (fun p : X × X => f p.1 * G.lin g (r p)) (G.γ.prod G.γ) :=
     l1.bdd_mul (c := M) (hfm.comp measurable_fst).aestronglyMeasurable (ae_of_all _ fun p => by
@@ -162,7 +178,7 @@ theorem one_cell_real {f U : X → ℝ} (hfm : Measurable f) (h0 : ∀ x, 0 < f 
     rw [← g1.2]; exact mp_int hmp hl.exp
   have l5 := ent_bd k0 k1 k2 l2 k3 l3
   rw [l4, Real.log_exp, k4] at l5
-
+  -- 变分不等式
   set Ψ : X × X → ℝ := fun p => U (r p + G.emb g) + (G.lin g (r p) + ‖g‖ ^ 2 / 2) with hΨ
   have hUm : Measurable fun x => U (x + G.emb g) := hU.comp (measurable_id.add_const _)
   have hem : Measurable fun x => Real.exp (-(U (x + G.emb g) + (G.lin g x + ‖g‖ ^ 2 / 2))) := by fun_prop
@@ -197,6 +213,7 @@ theorem one_cell_real {f U : X → ℝ} (hfm : Measurable f) (h0 : ∀ x, 0 < f 
   rw [n3, n4, k4] at key
   linarith
 
+/-- `a = 0` 的情形：代价只有平移的一半。 -/
 theorem one_cell_real₀ {U : X → ℝ} (hU : Measurable U) (hU0 : ∀ x, 0 ≤ U x) (g : H)
     (hI : Integrable (fun x => U (x + G.emb g)) G.γ) :
     -Real.log (∫ x, Real.exp (-U x) ∂G.γ) ≤ ∫ x, U (x + G.emb g) ∂G.γ + ‖g‖ ^ 2 / 2 := by
@@ -231,6 +248,7 @@ lemma neglog_nonneg {U : X → ℝ} (hU : Measurable U) (hU0 : ∀ x, 0 ≤ U x)
       (ae_of_all _ fun x => Real.exp_le_one_iff.2 (neg_nonpos.2 (hU0 x)))
   simpa using this
 
+/-- **一个胞腔的不等式**，取值于 `[0, ∞]`。 -/
 theorem one_cell {f U : X → ℝ} (hfm : Measurable f) (h0 : ∀ x, 0 < f x) {M : ℝ} (hM : ∀ x, f x ≤ M)
     (h1 : ∫ x, f x ∂G.γ = 1) (hU : Measurable U) (hU0 : ∀ x, 0 ≤ U x) {a b : ℝ} (hab : a ^ 2 + b ^ 2 = 1) (g : H) :
     ENNReal.ofReal (-Real.log (∫ x, Real.exp (-U x) ∂G.γ)) ≤
@@ -284,6 +302,7 @@ theorem one_cell₀ {f U : X → ℝ} (hfm : Measurable f) (h0 : ∀ x, 0 < f x)
     ← ENNReal.ofReal_add (integral_nonneg fun _ => hU0 _) (by positivity)]
   exact ENNReal.ofReal_le_ofReal (one_cell_real₀ hU hU0 g hI)
 
+/-- 不作改动时代价就是相对熵。 -/
 theorem one_cell₁ {f U : X → ℝ} (hfm : Measurable f) (h0 : ∀ x, 0 < f x) {M : ℝ} (hM : ∀ x, f x ≤ M)
     (h1 : ∫ x, f x ∂G.γ = 1) (hU : Measurable U) (hU0 : ∀ x, 0 ≤ U x) :
     ENNReal.ofReal (-Real.log (∫ x, Real.exp (-U x) ∂G.γ)) ≤
@@ -305,7 +324,7 @@ theorem one_cell₁ {f U : X → ℝ} (hfm : Measurable f) (h0 : ∀ x, 0 < f x)
 
 end GCell
 
--- Conditional entropy cost of the chosen replacement.
+/-- 一个胞腔的代价：`a` 是保留的比例，`t = |g|` 是平移的大小，`h` 是原来的相对熵。 -/
 noncomputable def costf (a t h : ℝ) : ℝ :=
   if a = 1 ∧ t = 0 then h else if a = 0 then t ^ 2 / 2 else 2 * h + t ^ 2
 
@@ -315,7 +334,7 @@ lemma costf_nonneg {a t h : ℝ} (hh : 0 ≤ h) : 0 ≤ costf a t h := by
 lemma costf_le {a t h : ℝ} (hh : 0 ≤ h) : costf a t h ≤ 2 * h + t ^ 2 := by
   unfold costf; split_ifs <;> nlinarith [sq_nonneg t]
 
--- Entropy comparison for the mixture of a conditional Gaussian coordinate and an independent spare coordinate.
+/-- 三种情形合起来。 -/
 theorem GCell.one_cell_cost {X H : Type*} [MeasurableSpace X] [AddCommGroup X] [Module ℝ X] [Norm H] [MeasurableAdd₂ X]
     [MeasurableConstSMul ℝ X] {G : GCell X H} {f U : X → ℝ} (hfm : Measurable f) (h0 : ∀ x, 0 < f x) {M : ℝ}
     (hM : ∀ x, f x ≤ M) (h1 : ∫ x, f x ∂G.γ = 1) (hU : Measurable U) (hU0 : ∀ x, 0 ≤ U x) {a b : ℝ}

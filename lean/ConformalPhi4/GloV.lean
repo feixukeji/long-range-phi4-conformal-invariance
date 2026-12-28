@@ -1,4 +1,6 @@
-/- Global energy bounds for the infrared limit. See `bs_bd`. -/
+/-
+较小的尺度 `t ≤ L^J` 上，`L^J` 尺度的最粗的场的范数的二阶矩。
+-/
 import ConformalPhi4.GloU
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -25,8 +27,7 @@ section
 variable {m : Md} {v : VB m.s} {J : ℕ} {Ds : Finset Pos} {𝒲 : m.Om → ℝ≥0∞} (G : m.GW v 𝒲) {η : ℝ} {mw : ℕ} {r r' : ℤ} {S S₄ T₄ τ : ℝ} {h : HΔ m.s} {d : ℝ} {k q : ℕ}
 
 variable (J 𝒲) in
-
--- Weighted square of a derivative in units of the smaller scale.
+/-- 一点处的导数的平方乘权，单位 `t`。 -/
 noncomputable def ptG (t : ℝ) (α : List (Fin 3)) (u : m.Om) (y : E3) : ℝ≥0∞ := ENNReal.ofReal ((m.s.D.lm t α * (pw α (m.bJ J u) : E3 → ℝ) y) ^ 2) * 𝒲 u
 
 include G in
@@ -38,7 +39,7 @@ lemma ptG_meas1 (t : ℝ) (α : List (Fin 3)) (y : E3) : Measurable fun u => ptG
   (((((ev_meas_at y).comp ((pw_meas α).comp (m.bJ_meas J)))).const_mul _).pow_const 2).ennreal_ofReal.mul G.meas
 
 include G in
-
+/-- 由各点的二阶矩得到范数的二阶矩。 -/
 theorem bn_of_pt {t : ℝ} (ht0 : 0 < t) (z : E3) {A : ℝ} (hA : 0 ≤ A) (h : ∀ x ∈ bx2 t z, ∀ α : List (Fin 3), α.length ≤ m.s.N + 5 → ∫⁻ u, ptG J 𝒲 t α u x ∂m.P ≤ ENNReal.ofReal (A * ZZ 𝒲)) :
     ∫⁻ u, ENNReal.ofReal (bn m.s.D.Δ (m.s.N + 2) t z (m.bJ J u) ^ 2) * 𝒲 u ∂m.P ≤ ENNReal.ofReal (c0 m.s * A * ZZ 𝒲) := by
   obtain ⟨hC0, hC⟩ := (bn_sob m.s.D (m.s.N + 2)).choose_spec
@@ -64,8 +65,7 @@ theorem bn_of_pt {t : ℝ} (ht0 : 0 < t) (z : E3) {A : ℝ} (hA : 0 ≤ A) (h : 
   rw [c0, ← hCd]; field_simp
 
 variable (v mw) in
-
--- Constant in the local coarse field estimate.
+/-- 常数。 -/
 noncomputable def k7' (h : HΔ m.s) : ℝ := (1 + c0 m.s * k2' v mw h) + (2 * k3' v mw h + 1)
 
 lemma k7_nonneg (h : HΔ m.s) : 0 ≤ k7' v mw h := by
@@ -73,7 +73,7 @@ lemma k7_nonneg (h : HΔ m.s) : 0 ≤ k7' v mw h := by
   unfold k7'; positivity
 
 include G in
-
+/-- **`L^J` 尺度的最粗的场在较小的尺度上的范数。** -/
 theorem bs_bd (T : m.Tls J Ds 𝒲 (ww m J mw) η r T₄ τ) (C : Cnd m v J Ds η mw h d r r' k q) (hRg : (r : ℝ) + 2 * (m.s.L : ℝ) ^ J < m.Rg)
     {t : ℝ} (ht : 0 < t) (htJ : t ≤ (m.s.L : ℝ) ^ J) {z : E3} {r'' : ℤ} (hz : ∀ i, |z i| ≤ r'') (hr'' : r'' + mar m J mw k d ≤ r') :
     ∫⁻ u, ENNReal.ofReal (bn m.s.D.Δ (m.s.N + 2) t z (m.bJ J u) ^ 2) * 𝒲 u ∂m.P ≤ ENNReal.ofReal (k7' v mw h * Φb v J Ds 𝒲 T₄ τ d k q * ZZ 𝒲) := by
@@ -103,7 +103,7 @@ theorem bs_bd (T : m.Tls J Ds 𝒲 (ww m J mw) η r T₄ τ) (C : Cnd m v J Ds �
   have hPT : 0 ≤ PTd v J Ds 𝒲 h (m.s.N + 5) d κ V := by
     have := NBd_nonneg (m := m) (v := v) (J := J) (Ds := Ds) (Cg := Cdec m.s h (m.s.N + 5) / Mc' m.s h (m.s.N + 5)) (K := 2 * δδ v 𝒲) hκ.le hV0
     unfold PTd; positivity
-
+  -- 常数
   have hbd : c0 m.s * PTd v J Ds 𝒲 h (m.s.N + 5) d κ V ≤ k7' v mw h * Φ := by
     rw [hVd, PTd_lin, VBd_lin]
     have hκ4 := κs_le (v := v) (J := J) (Ds := Ds) (mw := mw) h
@@ -115,7 +115,7 @@ theorem bs_bd (T : m.Tls J Ds 𝒲 (ww m J mw) η r T₄ τ) (C : Cnd m v J Ds �
     have h3 : k3' v mw h * Φ + (k3' v mw h * Φ + τ) ≤ (2 * k3' v mw h + 1) * Φ := by linarith
     have h4 : 0 ≤ (2 * k3' v mw h + 1) * Φ := by positivity
     linarith
-
+  -- 边距
   have hrr : r' ≤ r := C.rr
   have hmr : ((r'' : ℤ) : ℝ) + (d + 5 * (m.s.L : ℝ) ^ J + (r1 (m.lo J Ds) + k * Dw (m.lo J Ds) mw : ℕ)) ≤ r' := by
     have h1 : ((r'' + mar m J mw k d : ℤ) : ℝ) ≤ r' := by exact_mod_cast hr''

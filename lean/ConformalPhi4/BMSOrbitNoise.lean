@@ -1,7 +1,8 @@
-/- Orbit noise in the renormalization group. See `full_K`. -/
 import ConformalPhi4.BMSOrbitStep
 import ConformalPhi4.BMSGaussianSymmetry
 import ConformalPhi4.BMSRegulatorScale
+
+/-! 临界轨道用的全场律及其在任意有限胞腔覆盖上的逐样本限制。 -/
 
 open MeasureTheory Finset
 namespace ConformalPhi4.BMS
@@ -31,9 +32,7 @@ theorem smooth_eq_on_block (x : Blk) {φ ψ : Sm}
 namespace Orbit
 variable {ρ : Mollifier R3} {N : NoiseBasis ρ} {P : Plan N} {e : ℝ} (O : Orbit P e)
 
--- Noise induced by the cell basis.
 abbrev noise := Nz O.S.D O.S.par P.odd P.L180
--- Full collection of cells at one layer.
 abbrev full := normalizedNzFull O.S.D O.S.par P.odd P.L180
 
 theorem law_eq (i : ℕ) : O.law i = (O.noise i).P.map (O.full i) := by

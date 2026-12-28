@@ -1,4 +1,12 @@
-/- Local polynomial extraction. See `GX6_bd`. -/
+/-
+**引理 9.7(b)**（`h` 范数）：以锚块为中心的偶的插入，提取 `1, φ², φ∂φ, φ⁴` 之后主项的收缩。
+
+设锚块 `y = y_i` 是新块 `l = up y` 的中心子块，插入 `w` 是偶的，则
+  `𝓛⁰w(Z) = 1_{Z = {l}} · (∑_{X 小} p_X) · e^{-Ṽ(l)} / e^{E₀(l)} + 𝓑w(Z)`，
+`p_X = c₀ + c₂ e² + ∑_μ c_{2μ} e d_μ + c₄ e⁴`（`e`、`d_μ` 是场在中心的值与一阶导数），系数以常数乘 `ω(X)` 为界，
+  `‖𝓑w‖ ≤ (θ_w + C₉₇ K₆ λ²δ²) ‖w‖`，`λ = L^{-Δ}`，`δ = K/L`，即 `λ²δ² = K² L^{-(7-ε)/2}`；
+`C₉₇` 是绝对常数，`K₆` 与 `L`、`ε` 无关，`θ_w = (e⁴ 2^{D(L)})^{217}/M₁` 在 `M₁` 大时任意小。
+-/
 import ConformalPhi4.Ext6
 import ConformalPhi4.InsContract
 
@@ -18,10 +26,13 @@ section
 variable {𝔽 : Type*} [AddCommGroup 𝔽] [Module ℝ 𝔽] [MeasurableSpace 𝔽] [MeasurableAdd₂ 𝔽]
   [MeasurableNeg 𝔽] {L : ℕ} {F : Fld 𝔽 L}
 
+/-! ### 涨落场的对称性 -/
+
 namespace Noise
 
 variable {i : ℕ} (N : Noise F i)
 
+/-- 胞腔之和的分布是对称的。 -/
 lemma fs_symm (S : Finset N.C) : N.P.map (fun ω => -N.fs S ω) = N.P.map (N.fs S) := by
   induction S using Finset.induction_on with
   | empty =>
@@ -53,6 +64,7 @@ lemma fs_symm (S : Finset N.C) : N.P.map (fun ω => -N.fs S ω) = N.P.map (N.fs 
       funext ω; simp only [Function.comp_apply]; abel
     rw [h2]; exact h1
 
+/-- 偶的活动度积分后仍是偶的。 -/
 lemma kS_even {S : Finset N.C} {a : 𝔽 → ℝ} (hm : Measurable a) (ha : ∀ φ, a (-φ) = a φ) (φ : 𝔽) :
     kS N S a (-φ) = kS N S a φ := by
   have mW := N.fs_meas S
@@ -67,7 +79,9 @@ lemma kS_even {S : Finset N.C} {a : 𝔽 → ℝ} (hm : Measurable a) (ha : ∀ 
 
 end Noise
 
--- Scaling conditions for the affine probes.
+/-! ### 标架的标度 -/
+
+/-- 标架在 `X` 上的标度条件：`e f`、`d f`、余项分别带因子 `λ`、`λδ`、`λδ²`。 -/
 structure Frame.Sc {y : Blk} (Fr : Frame F y) (X : Finset Blk) (l : Blk) (lam δ : ℝ) : Prop where
   one_le : ∀ x ∈ X, F.p x Fr.one ≤ 1
   ξ_le : ∀ x ∈ X, ∀ ν, F.p x (Fr.ξ ν) ≤ 15
@@ -83,6 +97,9 @@ lemma Frame.Sc.dec {y : Blk} {Fr : Frame F y} {X : Finset Blk} {l : Blk} {lam δ
     fun x hx => (h.d_sc x hx f).trans (mul_le_mul_of_nonneg_left hf (by positivity)),
     fun x hx => (h.r_sc x hx f).trans (mul_le_mul_of_nonneg_left hf (by positivity))⟩
 
+/-! ### 几何 -/
+
+/-- 以中心子块为锚的小集在一个新块之内。 -/
 lemma up_mid (hodd : Odd L) (hL : 180 ≤ L) {i : ℕ} {X : Finset Blk} {y : Blk}
     (hX : ∀ x ∈ X, x.lev = i) (hc : Conn (Tch L) X) (h8 : X.card ≤ 8) (hyX : y ∈ X)
     (hmid : ∀ k, y.pos k = L * (up (L := L) y).pos k) {x : Blk} (hx : x ∈ X) :
@@ -109,7 +126,7 @@ lemma up_mid (hodd : Odd L) (hL : 180 ≤ L) {i : ℕ} {X : Finset Blk} {y : Blk
   have := Int.abs_lt_one_iff.1 h5
   omega
 
--- Additional bounds for an even Taylor projection.
+/-- 引理 9.7(b) 的附加前提：势是偶的；B3 用于新块去掉小集，并带多项式权。`K₆` 与 `L`、`ε` 无关。 -/
 structure Bulk.Est6 (B : Bulk F) (K₆ : ℝ) : Prop where
   K₆_nonneg : 0 ≤ K₆
   even : ∀ x φ, B.Vt x (-φ) = B.Vt x φ
@@ -121,25 +138,25 @@ namespace Bulk
 
 variable (B : Bulk F) (Om : ℕ → Finset (Fin 3 → ℤ)) (V0 : Blk → 𝔽 → ℝ) (x₀ : Blk)
 
--- Exponential with the averaged ordering covariance.
+/-- `e^{-Ṽ(X)}`。 -/
 noncomputable def eVt (X : Finset Blk) (φ : 𝔽) : ℝ := ∏ x ∈ X, Real.exp (-B.Vt x φ)
 
--- Local polynomial extracted from one marked polymer.
+/-- 从 `w(X)` 提出的多项式 `p_X`。 -/
 noncomputable def pX {y : Blk} (Fr : Frame F y) (i : ℕ) (w : Finset Blk → 𝔽 → ℝ) (X : Finset Blk) : 𝔽 → ℝ :=
   Fr.pol (kS (B.N i) (B.cells Om i) (w X)) (B.eVt X)
 
--- Contracting part of the principal contribution.
+/-- 主项的收缩部分。 -/
 noncomputable def GX6 {y : Blk} (Fr : Frame F y) (i : ℕ) (w : Finset Blk → 𝔽 → ℝ) (l : Blk) (X : Finset Blk)
     (φ : 𝔽) : ℝ :=
   (Real.exp (B.E0 l))⁻¹ * (Fr.J6 (kS (B.N i) (B.cells Om i) (w X)) (B.eVt X) φ *
     Real.exp (-∑ x ∈ kids L {l} \ X, B.Vt x φ))
 
--- Sum of the retained local monomials.
+/-- 主项的相关部分：`(∑_X p_X) e^{-Ṽ(l) - E₀(l)}`，支在一个新块 `l` 上。 -/
 noncomputable def relP {y : Blk} (Fr : Frame F y) (i : ℕ) (w : Finset Blk → 𝔽 → ℝ) (Z : Finset Blk) (φ : 𝔽) : ℝ :=
   if Z = {up (L := L) y} then (∑ X ∈ Sg L Om x₀ i, B.pX Om Fr i w X φ) *
     ((Real.exp (B.E0 (up (L := L) y)))⁻¹ * Real.exp (-∑ x ∈ kids L {up (L := L) y}, B.Vt x φ)) else 0
 
--- Remainder after the relevant terms are removed.
+/-- 主项的不相关部分 `𝓑w`。 -/
 noncomputable def Brest {y : Blk} (Fr : Frame F y) (i : ℕ) (w : Finset Blk → 𝔽 → ℝ) (Z : Finset Blk) (φ : 𝔽) : ℝ :=
   B.LL0 Om V0 x₀ i w Z φ - B.relP Om x₀ Fr i w Z φ
 
@@ -182,6 +199,7 @@ lemma kS_half1 (hT : B.EstT lam K₀) {l : Blk} (hX : X ⊆ mg L Om i) (hXl : X.
     _ ≤ A * (2 ^ 8 * Real.exp (F.Q l φ / 2)) := by gcongr
     _ = _ := by ring
 
+/-- `p_X` 的系数的界。 -/
 theorem pX_coef (hE : B.Est κ₀ cP R) (hT : B.EstT lam K₀) {l : Blk} (hX : X ⊆ mg L Om i)
     (hXl : X.image (up (L := L)) = {l}) (h8 : X.card ≤ 8) (hS : Fr.Sc X l lam δ) (hw : F.Bd X (w X) A)
     (hA : 0 ≤ A) :
@@ -198,6 +216,7 @@ theorem pX_coef (hE : B.Est κ₀ cP R) (hT : B.EstT lam K₀) {l : Blk} (hX : X
   exact ⟨h1.trans (le_of_eq (by ring)), h2.trans (le_of_eq (by ring)),
     fun ν => (h3 ν).trans (le_of_eq (by ring)), h4.trans (le_of_eq (by ring))⟩
 
+/-- 好的主项的分解。 -/
 lemma tX_good6 (h : Levels L Om) {l : Blk} (hX : X ⊆ mg L Om i) (hXl : X.image (up (L := L)) = {l}) (φ : 𝔽) :
     B.tX Om V0 i w X {l} φ = B.pX Om Fr i w X φ *
       ((Real.exp (B.E0 l))⁻¹ * Real.exp (-∑ x ∈ kids L {l}, B.Vt x φ)) + B.GX6 Om Fr i w l X φ := by
@@ -218,11 +237,12 @@ lemma tX_good6 (h : Levels L Om) {l : Blk} (hX : X ⊆ mg L Om i) (hXl : X.image
   have h4 : 𝔼 (B.N i) (KS (B.N i) (B.cells Om i) w φ X) = kS (B.N i) (B.cells Om i) (w X) φ := rfl
   rw [tX, hu, h1, h2, h4, h3, GX6, Frame.J6, pX]; ring
 
--- Constant in the Taylor contraction bound.
+/-- 收缩估计中的绝对常数。 -/
 noncomputable def C97 : ℝ := 2 ^ 76 * C6
 
 lemma C97_nonneg : 0 ≤ C97 := by unfold C97 C6; positivity
 
+/-- **单个小集的收缩**，因子 `λ²δ²`。 -/
 theorem GX6_bd (h : Levels L Om) (hE : B.Est κ₀ cP R) (hT : B.EstT lam K₀) (h6 : B.Est6 K₆)
     (hδ : 0 < δ) (hδ1 : δ ≤ 1) (hlδ : lam ^ 2 ≤ δ) (hyX : y ∈ X) (hX : X ⊆ mg L Om i)
     (hXl : X.image (up (L := L)) = {up (L := L) y}) (h8 : X.card ≤ 8)

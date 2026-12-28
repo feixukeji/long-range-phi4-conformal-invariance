@@ -1,4 +1,11 @@
-/- The comparison measure in the entropy bound. See `rep`. -/
+/-
+引理 15.8 的核：第 `j ≥ 1` 层的噪声 `v(τ, y) = β_j 1_{(L^j, 2L^j]}(τ) f(y)` 产生的场是 `α_j * f`，
+
+* `α_j` 光滑、偶、积分为 1，支在 `‖x‖ ≤ L^j` 中，`∫ |α_j| ≤ ∫ |ρ|`；
+* `rep`：逐个胞腔的向量 `vec c f` 之和给出 `α_j * f`；
+* `vec_norm`：`‖vec c f‖ ≤ (2/∫𝗀) L^{jΔ} sup_{Q_c} |f|`；
+* `app_err`：`|α * f - f| ≤ 9 κ r² sup |∂²f|`。
+-/
 import ConformalPhi4.CellKer
 
 open MeasureTheory Filter Topology Set
@@ -14,6 +21,7 @@ namespace FC
 
 open Tiling ConformalPhi4.Lattice
 
+/-- 偶核的二阶误差。 -/
 theorem app_err {α f : Sm} (hα : Cs α) (he : ∀ x : E3, (α : E3 → ℝ) (-x) = (α : E3 → ℝ) x) (h1 : ∫ x : E3, (α : E3 → ℝ) x = 1)
     {r κ M : ℝ} (hs : ∀ x : E3, r < ‖x‖ → (α : E3 → ℝ) x = 0) (hκ : CD.n1 α ≤ κ) (hr : 0 ≤ r)
     (hM : ∀ ν ν' y, |(pd ν' (pd ν f) : E3 → ℝ) y| ≤ M) (x : E3) :
@@ -69,7 +77,7 @@ namespace CD
 
 variable (D : CD) {L : ℕ}
 
--- Short length interval inside one layer.
+/-- `τ` 的范围 `(L^j, 2 L^j]`。 -/
 def T2 (L j : ℕ) : Set ℝ := Ioc ((L : ℝ) ^ j) (2 * (L : ℝ) ^ j)
 
 lemma T2_meas (j : ℕ) : MeasurableSet (T2 L j) := measurableSet_Ioc
@@ -83,13 +91,13 @@ lemma T2_sub (hL : 2 ≤ L) {j : ℕ} (hj : 1 ≤ j) : T2 L j ⊆ Tl L j := fun 
 
 lemma T2_pos (hL : 0 < L) {j : ℕ} {τ : ℝ} (h : τ ∈ T2 L j) : 0 < τ := lt_trans (by positivity) h.1
 
--- Integral of the scaling power over the short interval.
+/-- `∫_{T2} τ^{1-Δ}`。 -/
 noncomputable def mT (L j : ℕ) : ℝ := ∫ τ in T2 L j, τ ^ (1 - D.Δ)
 
--- Integral of the reference bump.
+/-- `∫ 𝗀`。 -/
 noncomputable def ig : ℝ := ∫ x : E3, (D.g : E3 → ℝ) x
 
--- Normalization of the correcting noise.
+/-- `β_j`。 -/
 noncomputable def bet (L j : ℕ) : ℝ := (D.mT L j * D.ig)⁻¹
 
 lemma pw_int {a b s : ℝ} (ha : 0 < a) : IntegrableOn (fun τ : ℝ => τ ^ s) (Ioc a b) := by
@@ -137,13 +145,13 @@ lemma bet_le (hL : 0 < L) (j : ℕ) : D.bet L j ≤ 2 / D.ig * ((L : ℝ) ^ j) ^
         mul_le_mul_of_nonneg_right (inv_anti₀ (by positivity) h1) (by positivity)
     _ = _ := by field_simp
 
-open Classical in
+/-! ### 核 `α_j` -/
 
--- Shell kernel depending only on length.
+open Classical in
+/-- 只有 `τ` 的函数族。 -/
 noncomputable def S2 (L j : ℕ) (τ : ℝ) : Sm := if τ ∈ T2 L j then D.S τ else 0
 
 open Classical in
--- Dominating function for the short shell.
 noncomputable def g2 (L j : ℕ) (l : List (Fin 3)) (τ : ℝ) : ℝ := if τ ∈ T2 L j then D.mb L l j τ else 0
 
 lemma pw_S2 (j : ℕ) (l : List (Fin 3)) (τ : ℝ) (x : E3) :
@@ -187,7 +195,7 @@ lemma S2_supp (hL : 2 ≤ L) {j : ℕ} (hj : 1 ≤ j) (τ : ℝ) {x : E3} (hx : 
     linarith
   · rw [indicator_of_notMem h]
 
--- Averaged smoothing kernel.
+/-- `α_j` 的核。 -/
 noncomputable def ker2 (hL : 2 ≤ L) {j : ℕ} (hj : 1 ≤ j) : Kr (Lp ℝ 2 (volume : Measure ℝ)) :=
   (D.dm2 hL hj).ker (R := Metric.closedBall (0 : E3) ((L : ℝ) ^ j)) (isCompact_closedBall _ _) fun τ x hx =>
     D.S2_supp hL hj τ (by rwa [Metric.mem_closedBall, dist_zero_right, not_le] at hx)
@@ -195,7 +203,7 @@ noncomputable def ker2 (hL : 2 ≤ L) {j : ℕ} (hj : 1 ≤ j) : Kr (Lp ℝ 2 (v
 lemma b2_mem (j : ℕ) : MemLp ((T2 L j).indicator fun _ => D.bet L j) 2 (volume : Measure ℝ) :=
   memLp_indicator_const 2 (T2_meas j) _ (Or.inr (by unfold T2; rw [Real.volume_Ioc]; exact ENNReal.ofReal_ne_top))
 
--- Normalized convolution kernel at the chosen layer.
+/-- **`α_j`。** -/
 noncomputable def al (hL : 2 ≤ L) {j : ℕ} (hj : 1 ≤ j) : Sm := (D.ker2 hL hj).tst (D.b2_mem (L := L) j).toLp
 
 lemma al_apply (hL : 2 ≤ L) {j : ℕ} (hj : 1 ≤ j) (x : E3) :
@@ -232,6 +240,8 @@ lemma S_even (τ : ℝ) (x : E3) : (D.S τ : E3 → ℝ) (-x) = (D.S τ : E3 →
 
 lemma al_even (hL : 2 ≤ L) {j : ℕ} (hj : 1 ≤ j) (x : E3) : (D.al hL hj : E3 → ℝ) (-x) = (D.al hL hj : E3 → ℝ) x := by
   rw [al_apply, al_apply]; simp only [S_even]
+
+/-! ### 积分 -/
 
 lemma S_joint : Measurable fun q : ℝ × E3 => (D.S q.1 : E3 → ℝ) q.2 := by
   have h := D.pw_S_meas [] 0
@@ -292,6 +302,7 @@ lemma S_n1 {τ : ℝ} (hτ : 0 < τ) : n1 (D.S τ) ≤ n1 D.ρ * D.ig * τ ^ (1 
   refine (mul_le_mul_of_nonneg_left (n1_cvl D.ρc (D.gt_cpt hτ)) (Real.rpow_pos_of_pos hτ _).le).trans (le_of_eq ?_)
   rw [D.n1_gt hτ, n1_g]; ring
 
+/-- `(τ, x) ↦ S τ (x)` 在 `T2 × ℝ³` 上可积。 -/
 lemma S_int (hL : 2 ≤ L) (j : ℕ) : Integrable (fun q : ℝ × E3 => (D.S q.1 : E3 → ℝ) q.2) ((volume.restrict (T2 L j)).prod volume) := by
   rw [integrable_prod_iff D.S_joint.aestronglyMeasurable]
   constructor
@@ -307,6 +318,7 @@ lemma S_int (hL : 2 ≤ L) (j : ℕ) : Integrable (fun q : ℝ × E3 => (D.S q.1
 lemma bet_mul (hL : 0 < L) (j : ℕ) : D.bet L j * (D.mT L j * D.ig) = 1 :=
   inv_mul_cancel₀ (mul_pos (D.mT_pos hL j) D.g1).ne'
 
+/-- `∫ α_j = 1`。 -/
 theorem al_one (hL : 2 ≤ L) {j : ℕ} (hj : 1 ≤ j) : ∫ x : E3, (D.al hL hj : E3 → ℝ) x = 1 := by
   simp only [al_apply]
   rw [integral_const_mul]
@@ -315,6 +327,7 @@ theorem al_one (hL : 2 ≤ L) {j : ℕ} (hj : 1 ≤ j) : ∫ x : E3, (D.al hL hj
     integral_mul_const]
   exact D.bet_mul (by omega) j
 
+/-- `∫ |α_j| ≤ ∫ |ρ|`。 -/
 theorem al_n1 (hL : 2 ≤ L) {j : ℕ} (hj : 1 ≤ j) : n1 (D.al hL hj) ≤ n1 D.ρ := by
   have hb := D.bet_pos (L := L) (by omega) j
   have hS := (D.S_int hL j).norm
@@ -335,9 +348,10 @@ theorem al_n1 (hL : 2 ≤ L) {j : ℕ} (hj : 1 ≤ j) : n1 (D.al hL hj) ≤ n1 D
   calc D.bet L j * (n1 D.ρ * D.ig * ∫ τ in T2 L j, τ ^ (1 - D.Δ)) = n1 D.ρ * (D.bet L j * (D.mT L j * D.ig)) := by unfold mT; ring
     _ = _ := by rw [h4, mul_one]
 
-open Classical in
+/-! ### 用胞腔的噪声表示 -/
 
--- Cell function producing the prescribed shift.
+open Classical in
+/-- 胞腔上的函数 `β_j 1_{T2 × Q_c} f(y)`。 -/
 noncomputable def vf (L : ℕ) (c : Blk) (f : E3 → ℝ) (p : ℝ × E3) : ℝ := if p.1 ∈ T2 L c.lev ∧ p.2 ∈ Qh L c then D.bet L c.lev * f p.2 else 0
 
 lemma vf_eq (c : Blk) (f : E3 → ℝ) : D.vf L c f = (T2 L c.lev ×ˢ Qh L c).indicator fun p => D.bet L c.lev * f p.2 := by
@@ -365,9 +379,10 @@ lemma vf_mem (hL : 0 < L) (c : Blk) {f : E3 → ℝ} (hf : Continuous f) : MemLp
     exact mul_le_mul_of_nonneg_left (hB p.2 fun k hk => Ico_subset_Icc_self ((Set.mem_prod.1 h).2 k hk)) (abs_nonneg _)
   · rw [indicator_of_notMem h, indicator_of_notMem h]
 
--- Hilbert space vector representing that shift.
+/-- 向量。 -/
 noncomputable def vec (hL : 0 < L) (c : Blk) (f : Sm) : HW := (D.vf_mem hL c (sm_cont f)).toLp
 
+/-- 向量的范数。 -/
 theorem vec_norm (hL : 0 < L) (c : Blk) (f : Sm) {B : ℝ} (hB0 : 0 ≤ B) (hB : ∀ y ∈ Qh L c, |(f : E3 → ℝ) y| ≤ B) :
     ‖D.vec hL c f‖ ≤ 2 / D.ig * ((L : ℝ) ^ c.lev) ^ D.Δ * B := by
   have hm : MeasurableSet (T2 L c.lev ×ˢ Qh L c) := (T2_meas _).prod (Qh_meas _)
@@ -397,6 +412,7 @@ theorem vec_norm (hL : 0 < L) (c : Blk) (f : Sm) {B : ℝ} (hB0 : 0 ≤ B) (hB :
     _ = 2 / D.ig * (u ^ (D.Δ - 2) * u ^ 2) * B := by ring
     _ = _ := by rw [h4]
 
+/-- 内积。 -/
 lemma vec_inner (hL : 2 ≤ L) (c : Blk) (hc : 1 ≤ c.lev) (f : Sm) (x : E3) :
     ⟪D.vec (by omega : 0 < L) c f, (D.ker (by omega : 0 < L) c).k x⟫ =
       D.bet L c.lev * ∫ p in T2 L c.lev ×ˢ Qh L c, (f : E3 → ℝ) p.2 * (D.S p.1 : E3 → ℝ) (x - p.2) := by
@@ -412,6 +428,7 @@ lemma vec_inner (hL : 2 ≤ L) (c : Blk) (hc : 1 ≤ c.lev) (f : Sm) (x : E3) :
     rw [real_inner_eq_re_inner ℝ]; simp [mul_comm]; ring
   · simp only [indicator_of_notMem h]; simp
 
+/-- 半开方体铺满空间，互不相交。 -/
 lemma Qh_disj {c c' : Blk} (hl : c.lev = c'.lev) (hL : 0 < L) (hne : c ≠ c') : Disjoint (Qh L c) (Qh L c') := by
   rw [Set.disjoint_left]
   intro y hy hy'
@@ -431,7 +448,7 @@ lemma Qh_disj {c c' : Blk} (hl : c.lev = c'.lev) (hL : 0 < L) (hne : c ≠ c') :
   have h10 : a' k < a k + 1 := by exact_mod_cast h8
   omega
 
--- Cell containing the specified spatial point.
+/-- 含 `y` 的胞腔。 -/
 noncomputable def cof (L j : ℕ) (y : E3) : Blk := ⟨j, fun k => ⌊y k / (L : ℝ) ^ j + 1 / 2⌋⟩
 
 lemma cof_mem (hL : 0 < L) (j : ℕ) (y : E3) : y ∈ Qh L (cof L j y) := fun k _ => by
@@ -446,12 +463,13 @@ lemma cof_mem (hL : 0 < L) (j : ℕ) (y : E3) : y ∈ Qh L (cof L j y) := fun k 
   · calc y k = (L : ℝ) ^ j * (y k / (L : ℝ) ^ j) := e.symm
       _ < _ := mul_lt_mul_of_pos_left (by linarith) hq
 
+/-- **引理 15.8 的代数部分**：逐个胞腔的向量之和给出 `α_j * f`。 -/
 theorem rep (hL : 2 ≤ L) {j : ℕ} (hj : 1 ≤ j) {f : Sm} (hf : Cs f) (T : Finset Blk) (hT : ∀ c ∈ T, c.lev = j)
     (hc : ∀ y, (f : E3 → ℝ) y ≠ 0 → cof L j y ∈ T) (x : E3) :
     ∑ c ∈ T, ⟪D.vec (by omega : 0 < L) c f, (D.ker (by omega : 0 < L) c).k x⟫ = (cvl (D.al hL hj) f : E3 → ℝ) x := by
   have hL0 : 0 < L := by omega
   set F : ℝ × E3 → ℝ := fun p => (f : E3 → ℝ) p.2 * (D.S p.1 : E3 → ℝ) (x - p.2) with hF
-
+  -- 可积
   have hFi : Integrable F ((volume.restrict (T2 L j)).prod volume) := by
     obtain ⟨B, _, hB⟩ := ex_sup hf
     have h1 : Integrable (fun q : ℝ × E3 => (D.S q.1 : E3 → ℝ) (x - q.2)) ((volume.restrict (T2 L j)).prod volume) := by

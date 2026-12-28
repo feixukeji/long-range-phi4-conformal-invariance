@@ -1,14 +1,11 @@
-/- Budget scalar in the renormalization group. See `budget`. -/
 import ConformalPhi4.BMSBudget
 
+/-! 选择 BK 的常数。K 不依赖 L，C 可以依赖 L，二者都不依赖 ε。 -/
 namespace ConformalPhi4.BMS
 noncomputable section
 
--- Bound on the scalar recursion error.
 def errCoeff (hi K₀ K₁ : ℝ) := (1 + 6 * K₁) * (K₀ * hi ^ rB)
--- Uniform coefficient in the orbit estimates.
 def orbitK (hi K₀ K₁ : ℝ) := errCoeff hi K₀ K₁ + 1
--- Orbit error bound including the shell perturbation.
 def orbitC (hi K₀ K₁ D : ℝ) :=
   max (errCoeff hi K₀ K₁ + 4 * D * (2*hi)^2) (4 * errCoeff hi K₀ K₁ + 32 * D * hi)
 

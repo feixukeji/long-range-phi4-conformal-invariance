@@ -1,4 +1,6 @@
-/- Local energy estimates. See `Vq_exp`. -/
+/-
+对固定的最粗的场：`V` 的粗界，以及推论 15.11 的右边写成显式的量。
+-/
 import ConformalPhi4.EnR
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -19,6 +21,7 @@ section
 
 variable {s : SD} {v : VB s} {b : Sm} {W : ((s.alg b).C → Yc) → ℝ≥0∞} {z : Pos} {ρ₀ ρ ρ' : ℕ}
 
+/-- 自由能的下界，不提截断函数。 -/
 lemma Fr_lo (S : SM v) (hout : ∀ k, 2 * (|z k| + ρ + 1) ≤ s.ρ₀) (K : SD.Cut s) (σ : (s.alg b).C → Yc) :
     v.g₀ / 2 * ee b K (InR s.L z ρ) σ ≤ F0 b K (v.W0 b) σ + Cb v := by
   have hz : ‖(fun k => (z k : ℝ) : E3)‖ ≤ s.Mc := by
@@ -39,6 +42,7 @@ lemma Fr_lo (S : SM v) (hout : ∀ k, 2 * (|z k| + ρ + 1) ≤ s.ρ₀) (K : SD.
   rw [ee_K (K := K') (K' := K), Ef_K (K := K') (K' := K)] at h
   exact h
 
+/-- 坏块数的粗界。 -/
 lemma xR_crude (hout : ∀ k, 2 * (|z k| + ρ + 1) ≤ s.ρ₀) (K : SD.Cut s) (σ : (s.alg b).C → Yc) : (xR (St b K) σ z ρ : ℝ) ≤ s.J * (s.ρ₀ : ℝ) ^ 3 := by
   have h0 : 0 ≤ s.ρ₀ := by have := hout 0; have := abs_nonneg (z 0); omega
   have h1 : ∀ j ∈ Finset.Icc 1 s.J, ((XB (St b K) σ z ρ j).card : ℝ) ≤ (s.ρ₀ : ℝ) ^ 3 := fun j _ => by
@@ -58,9 +62,10 @@ lemma xR_crude (hout : ∀ k, 2 * (|z k| + ρ + 1) ≤ s.ρ₀) (K : SD.Cut s) (
   refine (Finset.sum_le_card_nsmul _ _ _ h1).trans (le_of_eq ?_)
   rw [Nat.card_Icc, nsmul_eq_mul]; congr 1
 
--- Constant in the crude bound.
+/-- 粗界的常数。 -/
 noncomputable def Cr (v : VB s) : ℝ := Cb v + s.J * (s.ρ₀ : ℝ) ^ 3
 
+/-- **粗界。** -/
 theorem Vq_crude (hW : Wt W) (hle : ∀ σ, W σ ≤ v.W0 b σ) (S : SM v) (hout : ∀ k, 2 * (|z k| + ρ + 1) ≤ s.ρ₀) :
     Vq v b W z ρ ≤ Z0 b W * Fr W ∅ 0 + Cr v * Z0 b W := by
   have := νW_fin b hW
@@ -81,8 +86,7 @@ theorem Vq_crude (hW : Wt W) (hle : ∀ σ, W σ ≤ v.W0 b σ) (S : SM v) (hout
   linarith
 
 variable (b W z) in
-
--- Tail contribution summed over all eligible cells.
+/-- 噪声的尾项，对全部胞腔求和。 -/
 noncomputable def TA (w η : ℝ) (ρ : ℕ) : ℝ := ∑ c ∈ Finset.univ.filter (fun c : (s.alg b).C => InR s.L z ρ c.1), ∫ σ, f4t b w η c (σ c) ∂(νW b W)
 
 lemma f4t_ν (hW : Wt W) (w η : ℝ) (c : (s.alg b).C) : Integrable (fun σ => f4t b w η c (σ c)) (νW b W) :=
@@ -94,7 +98,7 @@ lemma Tt_TA (hW : Wt W) {w η : ℝ} (hw : 0 ≤ w) (h : ρ ≤ ρ') : Tt b W z 
   refine Finset.sum_le_sum_of_subset_of_nonneg (fun c hc => ?_) fun c _ _ => f4t_nonneg hw _ _
   exact Finset.mem_filter.2 ⟨Finset.mem_univ _, InR_mono h (Finset.mem_filter.1 hc).2⟩
 
--- Geometric sum of the contraction factors.
+/-- `1/(1-θ)`。 -/
 noncomputable def Θv (v : VB s) : ℝ := (1 - θv v)⁻¹
 
 lemma Θv_pos (v : VB s) : 0 < Θv v := inv_pos.2 (by linarith [θv_lt v])
@@ -104,6 +108,7 @@ lemma geo_le (v : VB s) (n : ℕ) : ∑ i ∈ Finset.range n, θv v ^ i ≤ Θv 
   have := (summable_geometric_of_lt_one h0.le h1).sum_le_tsum (Finset.range n) fun i _ => by positivity
   rwa [tsum_geometric_of_lt_one h0.le h1] at this
 
+/-- **推论 15.11 的显式形式。** -/
 theorem Vq_exp (hW : Wt W) (hle : ∀ σ, W σ ≤ v.W0 b σ) (S : SM v) {η : ℝ} {mw : ℕ} (M : SMw v η mw) (n ρ₀ : ℕ) (hout : ∀ k, 2 * (|z k| + (ρ₀ + n * Dw s mw : ℕ) + 1) ≤ s.ρ₀) :
     Vq v b W z ρ₀ ≤ θv v ^ n * (Z0 b W * Fr W ∅ 0) + (θv v ^ n * Cr v + 2 * ∑ i ∈ Finset.range n, θv v ^ i * nJ s (ρ₀ + (i + 1) * Dw s mw) + Θv v * Dt s) * Z0 b W +
       (∑ i ∈ Finset.range n, θv v ^ i * Bt v b z (ρ₀ + (i + 1) * Dw s mw)) * Z0 b W + Θv v * (Z0 b W * (Fr W ∅ 0 - Fr (v.W0 b) ∅ 0)) +

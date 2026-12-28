@@ -1,4 +1,10 @@
-/- Estimates for the Riesz kernel. See `HH_pw`. -/
+/-
+各尺度的叠加：`H(x) = ∫_1^∞ τ^{-2} k(x/τ) dτ`，`k = |·|^{-a} * u`，`A = -c⁻¹ Δ H`。
+
+* `sup_apply`：对参数的积分是光滑函数，导数逐项求。
+* `T_zero`：`∫_0^∞ τ^{-4-|l|} (∂^l Δ k)(x/τ) dτ = 0`（几乎处处）。
+* `A_dec`：`|∂^l Δ H (x)| ≤ C (1+‖x‖)^{-(a+2+|l|)}`。
+-/
 import ConformalPhi4.RieszN
 import ConformalPhi4.CompKer
 
@@ -17,7 +23,7 @@ section sup
 
 variable {P : Type*} [MeasurableSpace P] {ν : Measure P} {S : P → Sm} {g : List (Fin 3) → P → ℝ} (h : Dm ν S g)
 
--- Superposition of the differentiated kernel family.
+/-- `x ↦ ∫ v(p) (∂^l S_p)(x) dp`。 -/
 noncomputable def Dm.sup (v : Lp ℝ 2 ν) (l : List (Fin 3)) : Sm := ⟨fun x => ⟪v, h.L l x⟫,
   contDiff_const.inner ℝ (contDiff_infty.2 fun n => h.contDiff_n n l)⟩
 
@@ -43,17 +49,17 @@ lemma Dm.sup_apply {v : P → ℝ} (hv : MemLp v 2 ν) (l : List (Fin 3)) (x : E
 
 end sup
 
--- Polynomial decay assumptions on derivatives.
+/-- 衰减：`|∂^l f| ≤ C_l (1+‖x‖)^{-(a+|l|)}`。 -/
 def Dec (a : ℝ) (f : Sm) : Prop := ∀ l : List (Fin 3), ∃ C : ℝ, 0 ≤ C ∧ ∀ x : E3, |(pw l f : E3 → ℝ) x| ≤ C * (1 + ‖x‖) ^ (-(a + l.length))
 
 section one
 
 variable {a : ℝ} (ha : 1 < a) {k : Sm} (hk : Dec a k)
 
--- Family of scaled smooth kernels.
+/-- 一族缩放。 -/
 noncomputable def Sk (k : Sm) (τ : ℝ) : Sm := if 1 < τ then scl τ⁻¹ τ⁻¹ k else 0
 
--- Integrable function bounding the scaled kernels.
+/-- 控制函数。 -/
 noncomputable def gk (hk : Dec a k) (l : List (Fin 3)) (τ : ℝ) : ℝ := if 1 < τ then (hk l).choose * τ⁻¹ else 0
 
 lemma pw_Sk (l : List (Fin 3)) (τ : ℝ) (x : E3) : (pw l (Sk k τ) : E3 → ℝ) x = if 1 < τ then τ⁻¹ * τ⁻¹ ^ l.length * (pw l k : E3 → ℝ) (τ⁻¹ • x) else 0 := by
@@ -97,7 +103,7 @@ lemma dmk : Dm (volume : Measure ℝ) (Sk k) (gk hk) where
         _ = _ := by ring
     · simp
 
--- Integral over lengths at least one.
+/-- `H(x) = ∫_1^∞ τ^{-2} k(x/τ) dτ`。 -/
 noncomputable def HH (ha : 1 < a) (hk : Dec a k) : Sm := (dmk ha hk).sup inv_mem.toLp []
 
 lemma HH_pw (l : List (Fin 3)) (x : E3) : (pw l (HH ha hk) : E3 → ℝ) x = ∫ τ in Ioi (1 : ℝ), τ⁻¹ ^ (2 + l.length) * (pw l k : E3 → ℝ) (τ⁻¹ • x) := by

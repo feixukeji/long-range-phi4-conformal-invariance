@@ -1,4 +1,6 @@
-/- Global energy bounds for the infrared limit. See `bn_sob`. -/
+/-
+由各点的二阶矩得到最粗的场的范数 `b_P` 的二阶矩（Sobolev 不等式）。
+-/
 import ConformalPhi4.GloL
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -14,6 +16,7 @@ namespace FC
 
 open Tiling ConformalPhi4.Lattice Reveal Reveal.Alg CD Cpt Cluster
 
+/-- 截断函数的导数的界。 -/
 lemma cutP_bdd (n : ℕ) : ∃ C : ℝ, 1 ≤ C ∧ ∀ (t : ℝ), 0 < t → ∀ z : E3, Bdd univ n C t⁻¹ (cutP t z) := by
   obtain ⟨M, hM1, hM⟩ := st_bdd n
   refine ⟨M ^ 6 * 6 ^ n, ?_, fun t ht z => ?_⟩
@@ -38,7 +41,7 @@ lemma cutP_bdd (n : ℕ) : ∃ C : ℝ, 1 ≤ C ∧ ∀ (t : ℝ), 0 < t → ∀
   calc _ = M ^ 6 * 6 ^ l.length * t⁻¹ ^ l.length := by ring
     _ ≤ _ := by gcongr
 
--- Integration box surrounding the center.
+/-- `z` 附近的方体。 -/
 def bx2 (t : ℝ) (z : E3) : Set E3 := Set.pi univ fun k => Icc (z k - 2 * t) (z k + 2 * t)
 
 lemma bx2_meas (t : ℝ) (z : E3) : MeasurableSet (bx2 t z) := MeasurableSet.univ_pi fun _ => measurableSet_Icc
@@ -70,9 +73,10 @@ lemma cutP_out {t : ℝ} (ht : 0 < t) (z : E3) {x : E3} (hx : x ∉ bx2 t z) : �
       linarith
   exact fun l => pw_loc hU h0 l x hx
 
--- Sum of squared normalized derivatives of the coarse field.
+/-- `Σ_l (t^{Δ+|l|} ∂^l B(y))²`。 -/
 noncomputable def sq2 (D : CD) (n : ℕ) (t : ℝ) (B : Sm) (y : E3) : ℝ := ∑ l ∈ wds n, (D.lm t l * (pw l B : E3 → ℝ) y) ^ 2
 
+/-- **Sobolev 不等式。** -/
 theorem bn_sob (D : CD) (n : ℕ) : ∃ C : ℝ, 0 < C ∧ ∀ (t : ℝ), 0 < t → ∀ (z : E3) (B : Sm), ENNReal.ofReal (bn D.Δ n t z B ^ 2) ≤ ENNReal.ofReal (C * t⁻¹ ^ 3) * ∫⁻ y in bx2 t z, ENNReal.ofReal (sq2 D (n + 3) t B y) := by
   obtain ⟨A, hA1, hA⟩ := cutP_bdd (n + 3)
   have hA0 : 0 < A := by linarith
@@ -95,7 +99,7 @@ theorem bn_sob (D : CD) (n : ℕ) : ∃ C : ℝ, 0 < C ∧ ∀ (t : ℝ), 0 < t 
       _ ≤ t ^ (-D.Δ) * t⁻¹ ^ l.length * β y := mul_le_mul_of_nonneg_left h1 (by positivity)
       _ = _ := by ring
   have hS := bx2_meas t z
-
+  -- 每一项
   have h1 : ∀ l ∈ wds n, ENNReal.ofReal (D.lm t l) * Nl l (ml (cutP t z) B) ≤ ENNReal.ofReal (A * 2 ^ (n + 3) * t⁻¹ ^ 3) * ∫⁻ y in bx2 t z, ENNReal.ofReal (β y) := fun l hl => by
     have hl' := mem_wds.1 hl
     have hlen : (d3 ++ l).length = 3 + l.length := by rw [List.length_append]; rfl
@@ -125,7 +129,7 @@ theorem bn_sob (D : CD) (n : ℕ) : ∃ C : ℝ, 0 < C ∧ ∀ (t : ℝ), 0 < t 
         show (cutP t z : E3 → ℝ) x * _ = 0
         rw [show (cutP t z : E3 → ℝ) x = 0 from h3, zero_mul]
       rw [pw_loc hU h2 (d3 ++ l) y hy]; simp
-
+  -- 求和
   set I := ∫⁻ y in bx2 t z, ENNReal.ofReal (β y) with hI
   have h2 : ENNReal.ofReal (bn D.Δ n t z B) ≤ ENNReal.ofReal (c₁ * t⁻¹ ^ 3) * I := by
     show ENNReal.ofReal (∑ l ∈ wds n, D.lm t l * (Nl l (ml (cutP t z) B)).toReal) ≤ _

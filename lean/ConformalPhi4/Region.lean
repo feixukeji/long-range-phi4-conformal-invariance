@@ -1,4 +1,6 @@
-/- Regions of active blocks. See `ex_region`. -/
+/-
+由红外截断函数 `χ(·/β)` 造出区域与单位块势能，`β → ∞` 时常数一致。
+-/
 import ConformalPhi4.WtPot
 import ConformalPhi4.ModelCov
 import ConformalPhi4.Cutoff
@@ -16,7 +18,7 @@ namespace FC
 
 open Tiling ConformalPhi4.Lattice Reveal Reveal.Alg CD Cpt Cluster
 
--- Smooth spatial cutoff profile.
+/-- 截断函数的轮廓。 -/
 structure Prof (χ : R3 → ℝ) (δ DD Mx : ℝ) : Prop where
   cont : Continuous χ
   nn : ∀ x, 0 ≤ χ x
@@ -26,7 +28,7 @@ structure Prof (χ : R3 → ℝ) (δ DD Mx : ℝ) : Prop where
   δ0 : 0 < δ
   D0 : 0 < DD
 
--- Profile dilated to the specified infrared radius.
+/-- `θ(y) = χ(y/β)`。 -/
 noncomputable def thb (χ : R3 → ℝ) (β : ℝ) (y : E3) : ℝ := χ (β⁻¹ • WithLp.toLp 2 y)
 
 lemma toLp_ge (y : E3) : ‖y‖ ≤ ‖(WithLp.toLp 2 y : R3)‖ := by
@@ -60,6 +62,7 @@ lemma Prof.thb_zero {β : ℝ} (hβ : 0 < β) {y : E3} (hy : β * DD < ‖y‖) 
   rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.2 hβ), lt_inv_mul_iff₀ hβ]
   exact hy.trans_le (toLp_ge y)
 
+/-- 任意半径的截断。 -/
 lemma ex_cof {R T : ℝ} (hR : 0 ≤ R) (hT : 1 ≤ T) : ∃ K : CD.Cof, K.T = T ∧ ∀ x : E3, ‖x‖ < R → (K.χ : E3 → ℝ) x = 1 := by
   obtain ⟨C, -, h⟩ := ex_cut 0
   obtain ⟨a, b, -, -, h1, h2, -, -⟩ := h 0 R (R + 1) hR (by linarith)
@@ -73,7 +76,7 @@ lemma ex_cof {R T : ℝ} (hR : 0 ≤ R) (hT : 1 ≤ T) : ∃ K : CD.Cof, K.T = T
 variable {s : SD} (v : VB s)
 
 include H in
-
+/-- **区域的构造。** -/
 theorem ex_region : ∃ cM cu β₀ c₁ : ℝ, 0 ≤ cu ∧ 0 < β₀ ∧ 0 < c₁ ∧ ∀ β, β₀ ≤ β → ∃ (g : Gm s) (w : V0d v g), GmB g w cM cu ∧ (g.ρ₀ : ℝ) ^ (0.76 : ℝ) < (s.L : ℝ) ^ (g.J + 1) ∧
     c₁ * β ≤ g.ρ₀ ∧ β * DD ≤ g.M ∧ ∀ x, w.V0 x = Vw v.P s.odd (thb χ β) (v.gk 0) (v.μk 0) (v.ck 0) x := by
   have hδ := H.δ0; have hD := H.D0
@@ -88,7 +91,7 @@ theorem ex_region : ∃ cM cu β₀ c₁ : ℝ, 0 ≤ cu ∧ 0 < β₀ ∧ 0 < c
   refine ⟨4 * DD / δ + (s.L + 8), cu, 4 / δ, δ / 4, by positivity, by positivity, by positivity, fun β hβ => ?_⟩
   have hβ0 : 0 < β := lt_of_lt_of_le (by positivity) hβ
   have hβδ : 4 ≤ β * δ := by rwa [div_le_iff₀ hδ] at hβ
-
+  -- 区域的大小
   set r : ℕ := ⌊β * δ / 2⌋₊ with hr
   have r1 : (r : ℝ) ≤ β * δ / 2 := Nat.floor_le (by positivity)
   have r2 : β * δ / 2 < r + 1 := Nat.lt_floor_add_one _

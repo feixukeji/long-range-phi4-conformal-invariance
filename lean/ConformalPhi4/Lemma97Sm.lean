@@ -1,4 +1,6 @@
-/- The Taylor remainder of a marked activity. See `lemma_9_7_b_sm`. -/
+/-
+**引理 9.7(b)** 在真正的光滑场上：标架与标度条件由 `Frame97.lean` 给出，收缩因子是 `C · L^{-(7-ε)/2}`。
+-/
 import ConformalPhi4.Frame97
 
 open Finset MeasureTheory Filter Topology
@@ -22,6 +24,7 @@ variable {P : CPar} {L : ℕ} {hL : Odd L} {B : Bulk (fld P L hL)} {Om : ℕ →
 
 attribute [local irreducible] Dg
 
+/-- 位置为原点的块是它上面一层的块的中心子块。 -/
 lemma mid_zero (hL : 0 < L) {y : Blk} (hy : y.pos = 0) (k : Fin 3) :
     y.pos k = L * (up (L := L) y).pos k := by
   have h1 : par L y.pos = 0 := by
@@ -31,6 +34,7 @@ lemma mid_zero (hL : 0 < L) {y : Blk} (hy : y.pos = 0) (k : Fin 3) :
   change y.pos k = L * par L y.pos k
   rw [h1, hy]; simp
 
+/-- `λ²δ² = 2025 L^{-(7-ε)/2}`。 -/
 lemma lam_delta (hL : 0 < L) (hd : P.dφ = (3 - ε) / 4) :
     (((L : ℝ) ^ P.dφ)⁻¹) ^ 2 * (45 / (L : ℝ)) ^ 2 = 2025 * (L : ℝ) ^ (-((7 - ε) / 2)) := by
   have hL' : (0 : ℝ) < L := by exact_mod_cast hL
@@ -41,6 +45,7 @@ lemma lam_delta (hL : 0 < L) (hd : P.dφ = (3 - ε) / 4) :
   rw [e1, e2, mul_left_comm, ← Real.rpow_add hL']
   congr 2; rw [hd]; ring
 
+/-- `λ² ≤ δ ≤ 1`。 -/
 lemma lam_le_delta (hL : 180 ≤ L) (hd : 1 / 2 ≤ P.dφ) :
     (((L : ℝ) ^ P.dφ)⁻¹) ^ 2 ≤ 45 / (L : ℝ) ∧ 45 / (L : ℝ) ≤ 1 := by
   have h180 : (180 : ℝ) ≤ L := by exact_mod_cast hL
@@ -54,7 +59,10 @@ lemma lam_le_delta (hL : 180 ≤ L) (hd : 1 / 2 ≤ P.dφ) :
   calc _ ≤ (L : ℝ)⁻¹ := inv_anti₀ hL' h1
     _ ≤ _ := by rw [div_eq_mul_inv]; exact le_mul_of_one_le_left (inv_pos.2 hL').le (by norm_num)
 
--- Apply the Taylor estimate with affine test fields on a block.
+/-- **引理 9.7(b)（光滑场，`h` 范数）。** 场的标度维数是 `Δ = (3-ε)/4`，插入 `w` 是偶的，锚块在原点。则
+`𝓛⁰w = relP + 𝓑w`，`relP` 支在以原点为中心的一个新块上，是多项式 `∑_X p_X` 乘这个块的权，
+`p_X = c₀ + c₂ φ(0)² + ∑_μ c_{2μ} φ(0)∂_μφ(0) + c₄ φ(0)⁴`（以 `h` 为单位），系数以常数乘 `ω(X)` 为界；
+`𝓑w` 的范数 `≤ C L^{-(7-ε)/2} ‖w‖`，`C = 2025 C₉₇ K₆ + 1` 与 `L`、`ε` 无关。 -/
 theorem lemma_9_7_b_sm (h : Levels L Om) (hE : B.Est κ₀ cP R) (hT : B.EstT ((L : ℝ) ^ P.dφ)⁻¹ K₀)
     (h6 : B.Est6 K₆) (hcP : 0 ≤ cP) (hd : P.dφ = (3 - ε) / 4) (hε0 : 0 ≤ ε) (hε : ε ≤ 1)
     (hM : (L : ℝ) ^ 4 * (Real.exp 4 * 2 ^ Dg L) ^ 217 ≤ M₁)

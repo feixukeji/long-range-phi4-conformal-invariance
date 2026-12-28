@@ -1,4 +1,12 @@
-/- The passage from fields to distributions. See `globallyConformal`. -/
+/-
+从极限测度 `ν` 的性质到猜想 4 的公式（第 13.2 节）。
+
+输入是第 4 稿对 `φ⁴` 模型得到的三件事（接口 `ScalingLimitData`）：
+  * 逐点关联存在（命题 13.1）；
+  * 平移、`O(d)`、伸缩不变（命题 10.3、推论 12.5）；
+  * 特殊共形 Ward 恒等式的矩形式（定理 12.7，把 `f` 换成 `∑ tᵢ fᵢ` 取 `t₁⋯tₙ` 的系数）。
+输出是 `GloballyConformal`。这一步不用 [2] 的任何估计。
+-/
 import ConformalPhi4.Statement
 
 open MeasureTheory Filter Topology OnePoint Set
@@ -11,20 +19,21 @@ namespace ConformalPhi4
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
--- Infinitesimal action of a special conformal transformation on tests.
+/-- 共轭共形作用 `(δ*_{ξ_b} f)(x) = -div(ξ_b f)(x) + 2Δ⟨b,x⟩ f(x)`，`div ξ_b = 2d⟨b,x⟩`。 -/
 noncomputable def deltaStar (Δ : ℝ) (b : E) (f : E → ℝ) (x : E) : ℝ :=
   - fderiv ℝ f x (xi b x) + 2 * (Δ - Module.finrank ℝ E) * ⟪b, x⟫ * f x
 
--- Limit law and moment data needed for the Ward argument.
+/-- 极限测度的接口。 -/
 structure ScalingLimitData (Δ : ℝ) (ν : Measure (Field E)) (S : ∀ n : ℕ, (Fin n → E) → ℝ) :
     Prop where
   corr : HasPointwiseCorrelations ν S
   inv : IsScaleInvariantField Δ ν
-
+  /-- `∑ᵢ E_ν[φ(δ*_{ξ_b} fᵢ) ∏_{j≠i} φ(fⱼ)] = 0` -/
   ward : ∀ (b : E) (n : ℕ) (f g : Fin n → 𝓢(E, ℝ)), (∀ i, HasCompactSupport (f i)) →
     (∀ i x, g i x = deltaStar Δ b (f i) x) →
     ∑ i, ∫ φ : Field E, ∏ j, φ (Function.update f i (g i) j) ∂ν = 0
 
+/-- 两个在 `U` 上连续的函数，若对一切支在 `U` 中的乘积型试验函数积分相同，则在 `U` 上相等。 -/
 lemma eq_of_prodTest {ι : Type*} [Fintype ι] {T₁ T₂ : (ι → E) → ℝ} {U : Set (ι → E)}
     (hU : IsOpen U) (h₁ : ContinuousOn T₁ U) (h₂ : ContinuousOn T₂ U)
     (h : ∀ f : ι → E → ℝ, IsProdTest U f → ∫ x, prodFun f x * T₁ x = ∫ x, prodFun f x * T₂ x)
@@ -32,7 +41,7 @@ lemma eq_of_prodTest {ι : Type*} [Fintype ι] {T₁ T₂ : (ι → E) → ℝ} 
   obtain ⟨f, hf, hlim⟩ := exists_approx (F := ℝ) hU hx
   exact tendsto_nhds_unique (hlim T₁ h₁) ((hlim T₂ h₂).congr fun n => (h _ (hf n)).symm)
 
--- View a compactly supported smooth test as a Schwartz function.
+/-- 试验函数化为 Schwartz 函数。 -/
 noncomputable def IsProdTest.schwartz {ι : Type*} [Fintype ι] {U : Set (ι → E)} {f : ι → E → ℝ}
     (hf : IsProdTest U f) (i : ι) : 𝓢(E, ℝ) := (hf.compact i).toSchwartzMap (hf.smooth i)
 
@@ -42,6 +51,7 @@ noncomputable def IsProdTest.schwartz {ι : Type*} [Fintype ι] {U : Set (ι →
 lemma measurable_eval (f : 𝓢(E, ℝ)) : Measurable fun φ : Field E => φ f :=
   (WeakDual.eval_continuous f).measurable
 
+/-- 有限维分布相同 ⟹ 矩相同。 -/
 lemma moment_eq_of_law {ν : Measure (Field E)} {n : ℕ} {f g : Fin n → 𝓢(E, ℝ)}
     (h : ν.map (fun (φ : Field E) i => φ (g i)) = ν.map (fun (φ : Field E) i => φ (f i))) :
     ∫ φ : Field E, ∏ i, φ (g i) ∂ν = ∫ φ : Field E, ∏ i, φ (f i) ∂ν := by
@@ -58,6 +68,7 @@ namespace ScalingLimitData
 
 variable {Δ : ℝ} {ν : Measure (Field E)} {S : ∀ n : ℕ, (Fin n → E) → ℝ}
 
+/-- 不变性转成 `S_n` 的积分等式。 -/
 lemma integral_eq (h : HasPointwiseCorrelations ν S) {n : ℕ} {f g : Fin n → 𝓢(E, ℝ)}
     (hl : ν.map (fun (φ : Field E) i => φ (g i)) = ν.map (fun (φ : Field E) i => φ (f i))) :
     ∫ x : Fin n → E, (∏ i, g i (x i)) * S n x = ∫ x : Fin n → E, (∏ i, f i (x i)) * S n x := by
@@ -66,7 +77,7 @@ lemma integral_eq (h : HasPointwiseCorrelations ν S) {n : ℕ} {f g : Fin n →
 theorem wardData (h : ScalingLimitData Δ ν S) (n : ℕ) : WardData Δ (S n) := by
   have hc := h.corr.cont n
   refine ⟨hc, ?_, ?_, ?_, ?_⟩
-  ·
+  · -- 平移
     intro a x hx
     refine eq_of_prodTest isOpen_conf (T₁ := fun x => S n fun i => x i + a) (T₂ := S n) ?_ hc ?_ hx
     · refine hc.comp (Continuous.continuousOn (by fun_prop)) fun y hy i j hij => hy ?_
@@ -84,7 +95,7 @@ theorem wardData (h : ScalingLimitData Δ ν S) (n : ℕ) : WardData Δ (S n) :=
       refine integral_congr_ae (Eventually.of_forall fun x => ?_)
       simp only [prodFun, Pi.add_apply, add_sub_cancel_right]
       rfl
-  ·
+  · -- 旋转与反射
     intro A x hx
     refine eq_of_prodTest isOpen_conf (T₁ := fun x => S n fun i => A (x i)) (T₂ := S n) ?_ hc ?_ hx
     · refine hc.comp (Continuous.continuousOn ?_) fun y hy => A.injective.comp hy
@@ -104,7 +115,7 @@ theorem wardData (h : ScalingLimitData Δ ν S) (n : ℕ) : WardData Δ (S n) :=
       rw [← hmp.integral_comp hme fun x : Fin n → E => (∏ i, f i (A.symm (x i))) * S n x]
       refine integral_congr_ae (Eventually.of_forall fun x => ?_)
       simp [prodFun]
-  ·
+  · -- 伸缩
     intro r hr x hx
     rw [Fintype.card_fin, smul_eq_mul]
     refine eq_of_prodTest isOpen_conf (T₁ := fun x => S n fun i => r • x i)
@@ -142,7 +153,7 @@ theorem wardData (h : ScalingLimitData Δ ν S) (n : ℕ) : WardData Δ (S n) :=
         ← Real.rpow_mul hr.le, ← Real.rpow_add hr]
       congr 1
       push_cast; ring
-  ·
+  · -- 特殊共形 Ward 恒等式
     intro b f hf
     classical
     have hdiff : ∀ i, Differentiable ℝ (f i) := fun i => (hf.smooth i).differentiable (by simp)
@@ -185,6 +196,8 @@ theorem wardData (h : ScalingLimitData Δ ν S) (n : ℕ) : WardData Δ (S n) :=
     rw [h4, deltaStar]
     ring
 
+/-- **接口 ⟹ 猜想 4**：极限测度有逐点关联、标度不变、满足特殊共形 Ward 恒等式，`d ≥ 2`，
+则对一切 Möbius 变换协变。 -/
 theorem globallyConformal (h : ScalingLimitData Δ ν S) (hd : 2 ≤ Module.finrank ℝ E) :
     GloballyConformal Δ S := by
   intro n f hf x y hx hy

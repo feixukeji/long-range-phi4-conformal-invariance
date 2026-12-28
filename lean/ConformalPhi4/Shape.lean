@@ -1,4 +1,8 @@
-/- Locality and symmetry of the activities. See `Tc_bds`. -/
+/-
+具体泛函的一般形式：`T θ φ = ∫ κ(a) Φ(θ(a) + e(a) φ) dm(a)`，`Φ` 是实系数多项式，`θ(a)` 是系数，
+`e(a) φ` 列出点 `a` 处的场值、导数、差商（对 `φ` 线性）。`V`、`Ṽ`、`Q` 与抽取函数都是这种形式，
+两组协方差只改变 `θ`。
+-/
 import ConformalPhi4.PolFun
 import ConformalPhi4.ModelN
 
@@ -14,7 +18,7 @@ open Tiling JetN PolFun
 
 variable {𝔽 : Type*} [AddCommGroup 𝔽] [Module ℝ 𝔽] [MeasurableSpace 𝔽] {L : ℕ}
 
--- Integral representation of a local polynomial functional.
+/-- 泛函的形状。 -/
 structure Shape (F : Fld 𝔽 L) (X : Finset Blk) where
   α : Type
   [mα : MeasurableSpace α]
@@ -40,26 +44,26 @@ namespace Shape
 
 variable {F : Fld 𝔽 L} {X : Finset Blk} (S : Shape F X)
 
--- Field size on a specified set.
+/-- 场的大小。 -/
 noncomputable def _root_.ConformalPhi4.Flow.Fld.PX (F : Fld 𝔽 L) (X : Finset Blk) (φ : 𝔽) : ℝ := ∑ x ∈ X, F.p x φ
 
 lemma _root_.ConformalPhi4.Flow.Fld.PX_nonneg (F : Fld 𝔽 L) (X : Finset Blk) (φ : 𝔽) : 0 ≤ F.PX X φ :=
   sum_nonneg fun x _ => apply_nonneg _ _
 
--- Real bounded data in the representation.
+/-- 实系数，有界。 -/
 structure Adm (θ : S.α → S.ι → ℝ) (B : ℝ) : Prop where
   meas : ∀ i, Measurable fun a => θ a i
   bd : ∀ᵐ a ∂S.m, ∀ i, |θ a i| ≤ B
 
--- Functional defined by the integral.
+/-- 泛函。 -/
 noncomputable def T (θ : S.α → S.ι → ℝ) (φ : 𝔽) : ℝ :=
   ∫ a, S.κ a * (S.Φ fun i => ((θ a i + S.e a i φ : ℝ) : ℂ)).re ∂S.m
 
--- Complex values along the varied field.
+/-- 点 `a` 处的复值数据，场为 `φ + z f`。 -/
 noncomputable def vc (θ : S.α → S.ι → ℝ) (φ f : 𝔽) (z : ℂ) (a : S.α) : S.ι → ℂ :=
   (fun i => ((θ a i + S.e a i φ : ℝ) : ℂ)) + z • fun i => ((S.e a i f : ℝ) : ℂ)
 
--- Complex extension of the functional.
+/-- 复化。 -/
 noncomputable def Tc (θ : S.α → S.ι → ℝ) (φ f : 𝔽) (z : ℂ) : ℂ := PI S.m S.κ S.Φ (S.vc θ φ f z)
 
 variable {S} {θ θ' : S.α → S.ι → ℝ} {B : ℝ}
@@ -88,6 +92,7 @@ lemma vre_bd (hθ : S.Adm θ B) (hB : 0 ≤ B) (φ : 𝔽) :
   rw [Complex.norm_real, Real.norm_eq_abs]
   exact (abs_add_le _ _).trans (add_le_add (h' i) (h i φ))
 
+/-- 实轴上的值。 -/
 theorem Tc_real (θ : S.α → S.ι → ℝ) (φ f : 𝔽) (s : ℝ) : S.Tc θ φ f s = ((S.T θ (φ + s • f) : ℝ) : ℂ) := by
   have h1 : ∀ a, S.vc θ φ f s a = fun i => ((θ a i + S.e a i (φ + s • f) : ℝ) : ℂ) := fun a => by
     funext i
@@ -105,6 +110,7 @@ theorem Tc_real (θ : S.α → S.ι → ℝ) (φ f : 𝔽) (s : ℝ) : S.Tc θ �
   beta_reduce
   rw [h1, Complex.ofReal_mul, h2 a]
 
+/-- 沿复直线解析。 -/
 theorem Tc_entire (hθ : S.Adm θ B) (hB : 0 ≤ B) (φ f : 𝔽) : Differentiable ℂ (S.Tc θ φ f) := by
   refine PI_entire S.pol S.κi S.κ0 (S.vre_meas hθ.meas φ).aestronglyMeasurable
     (S.ve_meas f).aestronglyMeasurable (B := B + S.cE * F.PX X φ + S.cE * F.PX X f) ?_ ?_
@@ -116,6 +122,7 @@ theorem Tc_entire (hθ : S.Adm θ B) (hB : 0 ≤ B) (φ f : 𝔽) : Differentiab
 lemma ln_T (θ : S.α → S.ι → ℝ) (φ f : 𝔽) : Fld.ln (S.T θ) φ f = fun s : ℝ => S.Tc θ φ f s :=
   funext fun s => (Tc_real θ φ f s).symm
 
+/-- 泛函的正则性。 -/
 theorem nice (hθ : S.Adm θ B) (hB : 0 ≤ B) (n : ℕ) : F.NiceN n X (S.T θ) where
   loc := fun φ ψ h => by
     refine integral_congr_ae ?_
@@ -138,18 +145,17 @@ lemma PX_le_card {f : 𝔽} (hf : ∀ x ∈ X, F.p x f ≤ 1) : F.PX X f ≤ X.c
   refine (sum_le_sum hf).trans ?_
   rw [sum_const, nsmul_eq_mul, mul_one]
 
--- Coefficient in the polynomial growth bound.
+/-- 多项式 `Φ` 的界中的常数与次数。 -/
 noncomputable def cPol {ι : Type} [Fintype ι] {Φ : (ι → ℂ) → ℂ} (h : IsPol Φ) : ℝ := (PI_bds.{0, 0} h).choose
 
--- Degree in the growth bound.
 noncomputable def dPol {ι : Type} [Fintype ι] {Φ : (ι → ℂ) → ℂ} (h : IsPol Φ) : ℕ :=
   (PI_bds.{0, 0} h).choose_spec.choose
 
--- Uniform constant in the integral estimate.
+/-- 界中的常数，只依赖 `Φ`、`∫ κ`、`cE`、`|X|`。 -/
 noncomputable def CB (S : Shape F X) : ℝ :=
   (∫ a, S.κ a ∂S.m) * cPol S.pol * (1 + S.cE + 2 * S.cE * X.card) ^ dPol S.pol * (1 + S.cE + 2 * S.cE * X.card)
 
--- Degree of the resulting bound.
+/-- 次数。 -/
 noncomputable def dB (S : Shape F X) : ℕ := dPol S.pol
 
 lemma CB_nonneg (S : Shape F X) : 0 ≤ S.CB := by
@@ -158,6 +164,7 @@ lemma CB_nonneg (S : Shape F X) : 0 ≤ S.CB := by
   have h3 := S.cE0
   unfold CB; positivity
 
+/-- **多项式界与 Lipschitz 界**；常数只依赖形状。 -/
 theorem Tc_bds (S : Shape F X) (θ θ' : S.α → S.ι → ℝ) (B δ : ℝ) (hB : 0 ≤ B) (hδ : 0 ≤ δ)
     (hθ : S.Adm θ B) (hθ' : S.Adm θ' B) (hθθ : ∀ᵐ a ∂S.m, ∀ i, |θ a i - θ' a i| ≤ δ) (φ φ' f : 𝔽)
     (hf : ∀ x ∈ X, F.p x f ≤ 1) (z : ℂ) (hz : ‖z‖ ≤ 2) :

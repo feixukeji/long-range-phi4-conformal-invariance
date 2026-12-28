@@ -1,4 +1,6 @@
-/- Shifts of the field. See `cexp`. -/
+/-
+引理 15.12：未揭示的部分 `∫ g ζ` 的条件指数矩。
+-/
 import ConformalPhi4.ShF3
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -12,6 +14,7 @@ namespace Reveal
 
 variable {C : Type*} [Fintype C] [DecidableEq C]
 
+/-- 部分积分中几乎处处的替换。 -/
 lemma lm_congr_ae {A : Finset C} {σ : C → Yc} {f f' : (C → Yc) → ℝ≥0∞} {p : C → Xc → Prop} (hp : ∀ c ∈ A, ∀ᵐ ξ ∂(stdγ ℕ), p c ξ)
     (h : ∀ τ : C → Yc, (∀ c ∈ A, p c (τ c).1) → f τ = f' τ) : (∫⋯∫⁻_A, f ∂fun _ => γY) σ = (∫⋯∫⁻_A, f' ∂fun _ => γY) σ := by
   unfold lmarginal
@@ -44,12 +47,11 @@ section
 
 variable {s : SD} {v : VB s} {b : Sm} {g : Sm} (hg : Cs g)
 
--- Vector assigned to a cell by the test.
+/-- 胞腔的向量。 -/
 noncomputable def wv (b : Sm) {g : Sm} (hg : Cs g) (c : (s.alg b).C) : LS := lsv (vA (cel s.L c.1) (cel_meas c.1) (s.D.Fs hg))
 
 variable (b g) in
-
--- Gaussian pairing restricted to a set of cells.
+/-- 胞腔集 `A` 的噪声对 `g` 的积分。 -/
 noncomputable def YA (A : Finset (s.alg b).C) (τ : (s.alg b).C → Yc) : ℝ := ∫ x, (g : E3 → ℝ) x * ((∑ c ∈ A, s.D.Ic s.L c.1 (τ c).1 : Sm) : E3 → ℝ) x
 
 lemma gYi (hg : Cs g) (f : Sm) : Integrable (fun x => (g : E3 → ℝ) x * (f : E3 → ℝ) x) (volume : Measure E3) :=
@@ -68,6 +70,7 @@ lemma YA_meas (A : Finset (s.alg b).C) : Measurable (YA b g A) := by
     exact ((sm_m g).comp measurable_snd).mul (joint_meas.comp h2)
   exact h1.stronglyMeasurable.integral_prod_right'.measurable
 
+/-- 条件配分函数，外场任意。 -/
 theorem Zm2 {S : Strat (s.alg b).C} (hS : S.nxt = (s.alg b).nxt) (σ τ : (s.alg b).C → Yc) (b' : Sm) :
     (∫⋯∫⁻_(Ef S σ)ᶜ, (fun τ => ENNReal.ofReal (v.κc * v.Gu (b' + ∑ c, s.D.Ic s.L c.1 (τ c).1))) ∂fun _ => γY) τ =
       ENNReal.ofReal (v.κc * v.B.Zi (Ωf S σ) v.V0 s.J (b' + ∑ c ∈ Ef S σ, s.D.Ic s.L c.1 (τ c).1)) := by
@@ -97,6 +100,7 @@ theorem Zm2 {S : Strat (s.alg b).C} (hS : S.nxt = (s.alg b).nxt) (σ τ : (s.alg
   rw [h2 s.J]
   exact h4
 
+/-- 方差。 -/
 lemma wv_sum (A : Finset (s.alg b).C) : ∑ c ∈ A, ‖wv b hg c‖ ^ 2 ≤ ‖s.D.Fs hg‖ ^ 2 := by
   have hF : ∀ c : (s.alg b).C, ‖wv b hg c‖ ^ 2 = ∫ p in cel s.L c.1, (s.D.Fs hg : ℝ × E3 → ℝ) p * (s.D.Fs hg : ℝ × E3 → ℝ) p := fun c => by
     rw [wv, lsv_norm, ← real_inner_self_eq_norm_sq, vA_inner2, vA_inner]
@@ -106,6 +110,7 @@ lemma wv_sum (A : Finset (s.alg b).C) : ∑ c ∈ A, ‖wv b hg c‖ ^ 2 ≤ ‖
   show _ = ⟪_, _⟫
   rw [real_inner_self_eq_norm_sq, Real.norm_eq_abs, sq_abs, sq]
 
+/-- **条件指数矩。** -/
 theorem cexp (S : SM v) (hN : 2 ≤ s.N) (σ : (s.alg b).C → Yc) {G : Blk → ℝ} (hG : GQ s (fin' (St b (K0 s)) σ) g G) (ha : ∀ Q ∈ fin' (St b (K0 s)) σ, 1 ≤ Q.lev → aQ s G Q ≤ 1) :
     (∫⋯∫⁻_(Ef (St b (K0 s)) σ)ᶜ, (fun τ => ENNReal.ofReal (Real.exp (YA b g (Ef (St b (K0 s)) σ)ᶜ τ)) * v.W0 b τ) ∂fun _ => γY) σ ≤
       ENNReal.ofReal (Real.exp (‖s.D.Fs hg‖ ^ 2 / 2 + cU v * ∑ Q ∈ (fin' (St b (K0 s)) σ).filter (fun Q => 1 ≤ Q.lev), aQ s G Q)) * Zm (v.W0 b) (Ef (St b (K0 s)) σ) σ := by
@@ -114,7 +119,7 @@ theorem cexp (S : SM v) (hN : 2 ≤ s.N) (σ : (s.alg b).C → Yc) {G : Blk → 
   have hWm : Measurable (v.W0 b) := (v.W0_wt b).meas
   set N : ℝ := ∑ c ∈ Eᶜ, ‖w c‖ ^ 2 with hNd
   have hdom : ∀ c : (s.alg b).C, ∀ᵐ ξ ∂(stdγ ℕ), ξ ∈ (s.D.GG s.L c.1).Dom := fun c => (s.D.GG s.L c.1).ae_Dom
-
+  -- 换成线性泛函
   have h1 : (∫⋯∫⁻_Eᶜ, (fun τ => ENNReal.ofReal (Real.exp (YA b g Eᶜ τ)) * v.W0 b τ) ∂fun _ => γY) σ =
       ENNReal.ofReal (Real.exp (N / 2)) * (∫⋯∫⁻_Eᶜ, (fun τ => ENNReal.ofReal (Real.exp (lw w Eᶜ τ)) * v.W0 b τ) ∂fun _ => γY) σ := by
     have e1 : ENNReal.ofReal (Real.exp (N / 2)) * (∫⋯∫⁻_Eᶜ, (fun τ => ENNReal.ofReal (Real.exp (lw w Eᶜ τ)) * v.W0 b τ) ∂fun _ => γY) σ =

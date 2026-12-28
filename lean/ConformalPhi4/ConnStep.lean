@@ -1,4 +1,6 @@
-/- Connectedness after one step. See `Knew_noBdry`. -/
+/-
+连通性：一步之后的活动度支在连通的聚合物上；边界修正为零时第三次归并是恒等。
+-/
 import ConformalPhi4.LocalStep
 
 open Finset
@@ -22,6 +24,7 @@ lemma conn_singleton (r : ι → ι → Prop) (x : ι) : Conn r {x} :=
     · exact absurd h3 h2.ne_empty
     · exact h3⟩
 
+/-- 连通的对象族，每个支集连通，则并连通。 -/
 lemma conn_supp {α : Type*} [DecidableEq α] {s : α → Finset ι} {𝒞 : Finset α}
     (hc : Conn (tch T s) 𝒞) (hs : ∀ a ∈ 𝒞, Conn T (s a)) : Conn T (supp s 𝒞) := by
   obtain ⟨⟨a₀, ha₀⟩, hc⟩ := hc
@@ -64,6 +67,7 @@ lemma conn_image {q : ι → ι} (hq : ∀ x y, T x y → T (q x) (q y)) {X : Fi
     exact h3 _ (mem_filter.1 hx).2 _ (mem_image_of_mem q hy) (fun h5 => hy' (mem_filter.2 ⟨hy, h5⟩))
       (hq x y ht)
 
+/-- 归并活动度的支集。 -/
 lemma act_conn {α M : Type*} [DecidableEq α] [CommRing M] {s : α → Finset ι} {S : Finset α}
     {Φ : Finset α → M} (h : ∀ 𝒞 ⊆ S, Φ 𝒞 ≠ 0 → ∀ a ∈ 𝒞, Conn T (s a)) {Z : Finset ι}
     (hZ : ¬ Conn T Z) : act T s S Φ Z = 0 := by
@@ -106,6 +110,7 @@ lemma K₂_conn (hq : ∀ x y, T x y → T (q x) (q y)) (h0 : 𝔼 0 = 0)
   · have h1 : W ∈ Sm := by simpa using h𝒞 ha
     exact hS W h1
 
+/-- **一步之后的活动度支在连通的聚合物上。** -/
 theorem Knew_conn (hq : ∀ x y, T x y → T (q x) (q y)) (h0 : 𝔼 0 = 0)
     (hK : ∀ X ∈ polys Λ, ¬ Conn T X → K X = 0) (hS : ∀ W ∈ Sm, Conn T W) {Z : Finset ι}
     (hZ : ¬ Conn T Z) : Knew T q Λ Sm 𝔼 v K P f fi v'' cst Z = 0 := by
@@ -113,6 +118,7 @@ theorem Knew_conn (hq : ∀ x y, T x y → T (q x) (q y)) (h0 : 𝔼 0 = 0)
   rw [𝒮_conn (q := id) (T := T) (fun _ _ h => h) rfl (fun Y _ hY => K₂_conn hq h0 hK hS hY) hZ,
     mul_zero]
 
+/-- **边界修正为零时，第三次归并是恒等**，`Knew` 就是附录 B 的 `ℰ(S, F₀, F₁)`。 -/
 theorem Knew_noBdry {Z : Finset ι} (hne : Z.Nonempty) (hZ : Z ⊆ Λ.image q)
     (hP : ∀ l ∈ Z, P₃ q Λ Sm v f v'' cst l = 0) :
     Knew T q Λ Sm 𝔼 v K P f fi v'' cst Z = (∏ l ∈ Z, cst l)⁻¹ * K₂ T q Λ Sm 𝔼 v K P f fi Z := by

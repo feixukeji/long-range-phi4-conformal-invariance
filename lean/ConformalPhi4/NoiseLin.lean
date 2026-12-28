@@ -1,4 +1,6 @@
-/- The multiscale Gaussian noise. See `Li_cm`. -/
+/-
+噪声的线性泛函：`lin` 是部分和的 `L¹` 极限，所以可加、与场的取值和积分一致。
+-/
 import ConformalPhi4.GaussField
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -18,6 +20,7 @@ lemma tail_lim : Tendsto (fun n => g.S - g.s n) atTop (𝓝 0) := by
   have := (tendsto_const_nhds (x := g.S)).sub g.s_lim
   rwa [sub_self] at this
 
+/-- 部分和之差的 `L¹` 范数。 -/
 lemma p_L1 {m n : ℕ} (h : m ≤ n) {δ : ℝ} (hδ : 0 < δ) (h1 : g.S - g.s m ≤ δ ^ 2) :
     ∫⁻ x, ‖g.p n x - g.p m x‖ₑ ∂(stdγ ℕ) ≤ ENNReal.ofReal (4 * δ) := by
   simp only [← g.p_sub h]
@@ -35,6 +38,7 @@ lemma lin_L1' {m : ℕ} {δ : ℝ} (hδ : 0 < δ) (h1 : g.S - g.s m ≤ δ ^ 2) 
   filter_upwards [g.N_mono.tendsto_atTop.eventually_ge_atTop m] with j hj
   exact g.p_L1 hj hδ h1
 
+/-- **部分和在 `L¹` 中收敛到 `lin`。** -/
 theorem lin_L1 : Tendsto (fun n => ∫⁻ x, ‖g.lin x - g.p n x‖ₑ ∂(stdγ ℕ)) atTop (𝓝 0) := by
   rw [ENNReal.tendsto_atTop_zero]
   intro ε hε
@@ -46,6 +50,7 @@ theorem lin_L1 : Tendsto (fun n => ∫⁻ x, ‖g.lin x - g.p n x‖ₑ ∂(std�
     refine ⟨n₀, fun n hn' => (g.lin_L1' (by positivity) (hn n hn')).trans ?_⟩
     rw [mul_div_cancel₀ _ (by norm_num), ENNReal.ofReal_toReal hε']
 
+/-- 沿任何子列的几乎处处极限就是 `lin`。 -/
 theorem lin_ae {X : (ℕ → ℝ) → ℝ} {M : ℕ → ℕ} (hM : Tendsto M atTop atTop)
     (h : ∀ᵐ x ∂(stdγ ℕ), Tendsto (fun j => g.p (M j) x) atTop (𝓝 (X x))) : ∀ᵐ x ∂(stdγ ℕ), X x = g.lin x := by
   have h1 : ∫⁻ x, ‖g.lin x - X x‖ₑ ∂(stdγ ℕ) = 0 := by
@@ -62,6 +67,7 @@ theorem lin_ae {X : (ℕ → ℝ) → ℝ} {M : ℕ → ℕ} (hM : Tendsto M atT
   have h3 : g.lin x - X x = 0 := by simpa using hx
   linarith
 
+/-- 由 `L¹` 极限的唯一性：部分和满足的线性关系对 `lin` 也成立。 -/
 theorem lin_comb {f h : LS} {a b : ℝ} (e : ∀ n, g.c n = a * f.c n + b * h.c n) :
     ∀ᵐ x ∂(stdγ ℕ), g.lin x = a * f.lin x + b * h.lin x := by
   have hp : ∀ n x, g.p n x = a * f.p n x + b * h.p n x := fun n x => by
@@ -92,6 +98,7 @@ theorem lin_comb {f h : LS} {a b : ℝ} (e : ∀ n, g.c n = a * f.c n + b * h.c 
   have h3 : g.lin x - (a * f.lin x + b * h.lin x) = 0 := by simpa using hx
   linarith
 
+/-- 二次指数矩。 -/
 theorem lin_sq {lam : ℝ} (h0 : 0 ≤ lam) (h : lam * ‖g‖ ^ 2 ≤ 1 / 4) :
     ∫⁻ x, ENNReal.ofReal (Real.exp (lam * g.lin x ^ 2)) ∂(stdγ ℕ) ≤ 2 := by
   have h2 : ∀ᵐ x ∂(stdγ ℕ), ENNReal.ofReal (Real.exp (lam * g.lin x ^ 2)) = liminf (fun j => ENNReal.ofReal (Real.exp (lam * g.p (g.N j) x ^ 2))) atTop := by
@@ -120,7 +127,7 @@ namespace GF
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] (G : GF H)
 
--- Linear Gaussian pairing with a noise vector.
+/-- 噪声的线性泛函 `ξ(v)`。 -/
 noncomputable def Li (v : H) (ξ : Xc) : ℝ := (G.co v).lin ξ
 
 lemma Li_meas (v : H) : Measurable (G.Li v) := (G.co v).lin_meas
@@ -137,11 +144,13 @@ lemma Li_sub (v w : H) : ∀ᵐ ξ ∂(stdγ ℕ), G.Li (v - w) ξ = G.Li v ξ -
 lemma p_co (v : H) (n : ℕ) (ξ : Xc) : (G.co v).p n ξ = fin (Finset.range n) (fun n => ⟪G.b n, v⟫) ξ :=
   Finset.sum_congr rfl fun i _ => mul_comm _ _
 
+/-- 场在一点的导数是噪声的线性泛函。 -/
 theorem pw_Li (l : List (Fin 3)) (x : E3) : ∀ᵐ ξ ∂(stdγ ℕ), (pw l (G.I ξ) : E3 → ℝ) x = G.Li ((G.K.Dw l).k x) ξ := by
   refine LS.lin_ae _ G.M_mono.tendsto_atTop ?_
   filter_upwards [G.ae_Dom] with ξ hξ
   simp only [p_co]; exact G.I_lim hξ l x
 
+/-- 场的积分是噪声的线性泛函。 -/
 theorem int_Li {f : E3 → ℝ} (hf : Continuous f) (hfc : HasCompactSupport f) :
     ∀ᵐ ξ ∂(stdγ ℕ), ∫ x, f x * (G.I ξ : E3 → ℝ) x = G.Li (∫ x, f x • G.K.k x) ξ := by
   have hfi : Integrable f volume := hf.integrable_of_hasCompactSupport hfc
@@ -183,6 +192,7 @@ lemma Li_sq (v : H) {lam : ℝ} (h0 : 0 ≤ lam) (h : lam * ‖v‖ ^ 2 ≤ 1 / 
     ∫⁻ ξ, ENNReal.ofReal (Real.exp (lam * G.Li v ξ ^ 2)) ∂(stdγ ℕ) ≤ 2 :=
   (G.co v).lin_sq h0 (by rwa [G.co_norm])
 
+/-- **Cameron–Martin 公式。** -/
 theorem Li_cm (v : H) {F : Xc → ℝ≥0∞} (hF : Measurable F) :
     ∫⁻ ξ, F (ξ + (G.co v).c) ∂(stdγ ℕ) = ∫⁻ ξ, ENNReal.ofReal (Real.exp (G.Li v ξ - ‖v‖ ^ 2 / 2)) * F ξ ∂(stdγ ℕ) := by
   have := (G.co v).cm F hF

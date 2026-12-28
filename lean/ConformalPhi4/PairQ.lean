@@ -1,4 +1,6 @@
-/- Comparison of two renormalization steps. See `R_diff`. -/
+/-
+两组数据的 `Q e^{-V}` 之差，与 `R` 之差（多用一个方向导数）。
+-/
 import ConformalPhi4.QShape
 import ConformalPhi4.PairPot
 
@@ -19,14 +21,15 @@ namespace FSp
 variable {E : FSp F} {g₀ A : ℝ}
 
 open Classical in
-
--- Quadratic activity times its block potential weight.
+/-- `Q(X; C, w, g) e^{-V(X; C, g, μ)}`，不是聚合物时为零。 -/
 noncomputable def QV (E : FSp F) (j : ℕ) (X : Finset Blk) (c : CW) (g μ : ℝ) (φ : 𝔽) : ℝ :=
   if IsPoly L j X then E.Qf j X c g φ * Real.exp (-∑ x ∈ X, E.loc x (cV g μ (c.C 0)) φ) else 0
 
+/-- 至少三个块时 `Q = 0`。 -/
 lemma Qf_big {j : ℕ} {X : Finset Blk} (h : 3 ≤ X.card) (c : CW) (g : ℝ) (φ : 𝔽) : E.Qf j X c g φ = 0 := by
   rw [Qf, tX_empty h, setIntegral_empty, mul_zero]
 
+/-- 形状的常数对一切 `X` 一致。 -/
 lemma CB_SQ (hL : 0 < L) {j : ℕ} {X : Finset Blk} (hX : IsPoly L j X) (h2 : X.card ≤ 2) :
     (E.SQ hL j X hX).CB ≤ 2 * Nk * Shape.cPol ΦQ_pol * (1 + 60 * E.h) ^ Shape.dPol ΦQ_pol * (1 + 60 * E.h) := by
   have hh := E.h_pos
@@ -47,7 +50,7 @@ section
 variable [MeasurableAdd 𝔽]
 
 set_option maxHeartbeats 1000000 in
-
+/-- **`Q e^{-V}` 之差。** -/
 theorem QV_diff (hL : 0 < L) (hB2 : E.B2) (hg₀ : 0 < g₀) (A : ℝ) {B : ℝ} (hB : 0 ≤ B) (n : ℕ) :
     ∃ C : ℝ, ∃ e : ℕ, 0 ≤ C ∧ ∀ (j : ℕ) (X : Finset Blk) (c c' : CW) (g μ g' μ' δ : ℝ), 0 ≤ δ →
       c.Ok B → c'.Ok B → c.Nr c' δ → |g| ≤ B → |g'| ≤ B →
@@ -143,12 +146,14 @@ end
 
 end FSp
 
+/-! ### `R` 之差 -/
+
 namespace Fld
 
--- Derivative in a prescribed perturbation direction.
+/-- 沿 `ψ` 的方向导数。 -/
 noncomputable def dir (R : 𝔽 → ℝ) (ψ φ : 𝔽) : ℝ := deriv (fun t : ℝ => R (φ + t • ψ)) 0
 
--- Remainder bound with one extra field derivative.
+/-- `‖R(X)‖⁺ ≤ r`：比 `n` 阶多一个方向导数。 -/
 structure BdP (F : Fld 𝔽 L) (n : ℕ) (X : Finset Blk) (R : 𝔽 → ℝ) (r : ℝ) : Prop where
   bd : F.BdN n X R r
   dm : Measurable fun q : 𝔽 × 𝔽 => dir R q.1 q.2
@@ -166,6 +171,7 @@ variable {n : ℕ} {X : Finset Blk} {R : 𝔽 → ℝ} {r : ℝ}
 lemma ln_diffR (hR : F.NiceN (n + 1) X R) (φ ψ : 𝔽) : ContDiff ℝ ((n + 1 : ℕ) : WithTop ℕ∞) fun t : ℝ => R (φ + t • ψ) :=
   Complex.reCLM.contDiff.comp (hR.sm φ ψ)
 
+/-- 微积分基本定理。 -/
 lemma ftc (hR : F.NiceN (n + 1) X R) (φ ψ : 𝔽) :
     R (φ + ψ) - R φ = ∫ t in Set.Icc (0 : ℝ) 1, dir R ψ (φ + t • ψ) := by
   have hc := ln_diffR hR φ ψ
@@ -188,6 +194,7 @@ lemma ftc (hR : F.NiceN (n + 1) X R) (φ ψ : 𝔽) :
   rw [intervalIntegral.integral_of_le zero_le_one] at h
   rw [integral_Icc_eq_integral_Ioc, h]; simp
 
+/-- 调节子沿线段的界。 -/
 lemma prod_G_seg (X : Finset Blk) (ζ ζ' φ : 𝔽) {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ 1) :
     ∏ x ∈ X, F.G x (ζ + t • (ζ' - ζ) + φ) ≤ ∏ x ∈ X, F.G x (ζ + φ) + ∏ x ∈ X, F.G x (ζ' + φ) := by
   have h2 : ∀ ψ, ∏ x ∈ X, F.G x ψ = Real.exp (∑ x ∈ X, F.Q x ψ) := fun ψ => (Real.exp_sum _ _).symm
@@ -224,6 +231,7 @@ lemma prod_G_cvx (X : Finset Blk) (ζ : 𝔽) : ConvexOn ℝ Set.univ fun φ => 
     rw [h4] at h3; simpa only [smul_eq_mul] using h3
   exact (Real.exp_le_exp.2 h2).trans (convexOn_exp.2 (Set.mem_univ _) (Set.mem_univ _) hs ht hst)
 
+/-- **`R` 之差。** -/
 theorem R_diff [MeasurableAdd₂ 𝔽] [MeasurableSMul₂ ℝ 𝔽] (hR : F.NiceN (n + 1) X R) (h : F.BdP n X R r)
     (hr : 0 ≤ r) (ζ ζ' : 𝔽) :
     F.BW n X (fun φ => R (ζ' + φ) - R (ζ + φ)) fun φ =>

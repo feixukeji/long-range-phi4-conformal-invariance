@@ -1,4 +1,6 @@
-/- Comparison of two renormalization steps. See `FlC_upper`. -/
+/-
+两组数据的势之差：`P(Δ, ζ, φ)`、`e^{-Ṽ(Q)}`、`exp(-Ṽ - ∑ z F)`。
+-/
 import ConformalPhi4.ExpDiff
 import ConformalPhi4.Bulk
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
@@ -52,6 +54,7 @@ lemma nice_shiftN [MeasurableAdd 𝔽] {n : ℕ} {X : Finset Blk} {a : 𝔽 → 
         funext s; simp only [Fld.ln, add_assoc]
       rw [h1]; exact ha.sm _ f⟩
 
+/-- **`P` 之差。** -/
 theorem P_diff [MeasurableAdd 𝔽] (hB : E.B2) (hg₀ : 0 < g₀) (A : ℝ) (n : ℕ) :
     ∃ C : ℝ, ∃ e : ℕ, 0 ≤ C ∧ ∀ (x : Blk) (g μ c ct g' μ' c' ct' δ : ℝ), 0 ≤ δ →
       Good g₀ A g μ c → Good g₀ A g μ ct → Good g₀ A g' μ' c' → Good g₀ A g' μ' ct' →
@@ -110,6 +113,7 @@ theorem P_diff [MeasurableAdd 𝔽] (hB : E.B2) (hg₀ : 0 < g₀) (A : ℝ) (n 
   refine hj.trans (le_of_eq ?_)
   ring
 
+/-- **`e^{-Ṽ(Q)}` 之差**：不需要调节子。 -/
 theorem E_diff (hg₀ : 0 < g₀) (A : ℝ) (n N : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ Q : Finset Blk, Q.card ≤ N → ∀ (g μ c g' μ' c' δ : ℝ), 0 ≤ δ →
       Good g₀ A g μ c → Good g₀ A g' μ' c' → Near δ g μ c g' μ' c' →
@@ -185,6 +189,9 @@ theorem E_diff (hg₀ : 0 < g₀) (A : ℝ) (n N : ℕ) :
   rw [hl]
   exact hj.trans (le_of_eq (by ring))
 
+/-! ### 相邻两层的四次项 -/
+
+/-- `L · l` 是 `l` 的子块之并。 -/
 lemma smul_cb (hodd : Odd L) {j : ℕ} {l : Blk} (hl : l.lev = j + 1) :
     (L : ℝ) • cb l = ⋃ x ∈ kids L {l}, cb x := by
   have hLp : (0 : ℝ) < L := by exact_mod_cast hodd.pos
@@ -240,7 +247,7 @@ lemma cb_disj {i : ℕ} {S : Finset Blk} (hS : ∀ x ∈ S, x.lev = i) : (S : Se
   have h6' : x'.pos k < x.pos k + 1 := by exact_mod_cast h6
   omega
 
--- Rescaling factor of the local functional.
+/-- 标度因子。 -/
 noncomputable def kap (E : FSp F) : ℝ := ((L : ℝ) ^ E.dφ) ^ 4 * ((L : ℝ) ^ 3)⁻¹
 
 lemma kap_nonneg (E : FSp F) : 0 ≤ E.kap := by unfold kap; positivity
@@ -271,11 +278,13 @@ lemma q_up (hodd : Odd L) {j : ℕ} {l : Blk} (hl : l.lev = j + 1) (φ : 𝔽) :
   simp only [Module.finrank_fintype_fun_eq_card, Fintype.card_fin, smul_eq_mul]
   ring
 
--- Block contribution to the local extraction.
+/-! ### 抽取函数 -/
+
+/-- 抽取函数：`l` 上的局部泛函（来自 `F_Q`）加 `l` 的子块上的局部泛函（来自 `F_R`）。 -/
 noncomputable def Fl (E : FSp F) (l : Blk) (aQ : E3 → Fin 6 → ℝ) (aR : Blk → Fin 6 → ℝ) (φ : 𝔽) : ℝ :=
   E.loc l aQ φ + ∑ x ∈ kids L {l}, E.loc x (fun _ => aR x) φ
 
--- Magnitude of the local polynomial coefficients.
+/-- 抽取函数的系数的大小：`ω₄` 是四次项的，`ω₁` 是 `φ ∂φ` 项的。 -/
 structure Fco (l : Blk) (aQ : E3 → Fin 6 → ℝ) (aR : Blk → Fin 6 → ℝ) (B ω₄ ω₁ : ℝ) : Prop where
   cQ : Coef l aQ B
   cR : ∀ x ∈ kids L {l}, ∀ i, |aR x i| ≤ B
@@ -284,13 +293,13 @@ structure Fco (l : Blk) (aQ : E3 → Fin 6 → ℝ) (aR : Blk → Fin 6 → ℝ)
   q1 : ∀ y ∈ cb l, |aQ y 2| ≤ ω₁ ∧ |aQ y 3| ≤ ω₁ ∧ |aQ y 4| ≤ ω₁
   r1 : ∀ x ∈ kids L {l}, |aR x 2| ≤ ω₁ ∧ |aR x 3| ≤ ω₁ ∧ |aR x 4| ≤ ω₁
 
--- Smallness assumption for the extraction contour.
+/-- 抽取的小性条件（附录 B 的 B11 的前提中，`F` 的系数乘 `R` 仍小）。 -/
 structure Fsm (E : FSp F) (g₀ R D K_S ω₄ ω₁ : ℝ) : Prop where
   s1 : R * D * (8 * ω₄) * (E.kap + 1) ≤ g₀ / 16
   s2 : R * D * (6 * ω₁ * E.h ^ 2) * (D + 1) * K_S * (E.kap + 1) ≤ g₀ / 2 * E.h ^ 4 / 4
   s3 : R * D * (6 * ω₁ * E.h ^ 2) * (D + 1) * K_S ≤ 1 / 4
 
--- Complex extension of the local extraction.
+/-- 复化。 -/
 noncomputable def FlC (E : FSp F) (l : Blk) (aQ : E3 → Fin 6 → ℝ) (aR : Blk → Fin 6 → ℝ) (φ f : 𝔽) (z : ℂ) : ℂ :=
   E.locC l aQ φ f z + ∑ x ∈ kids L {l}, E.locC x (fun _ => aR x) φ f z
 
@@ -316,7 +325,7 @@ lemma FlC_entire {l : Blk} {aQ : E3 → Fin 6 → ℝ} {aR : Blk → Fin 6 → �
   exact (locC_entire hB h.cQ φ f).fun_add (Differentiable.fun_sum fun x hx => locC_entire hB (coR h hx) φ f)
 
 set_option maxHeartbeats 1000000 in
-
+/-- 抽取函数的相对上界。 -/
 theorem FlC_upper (hodd : Odd L) {j : ℕ} {R D K_S B ω₄ ω₁ : ℝ} (hg₀ : 0 < g₀) (hR : 0 ≤ R) (hD : 0 ≤ D)
     (hKS : 0 ≤ K_S) (hS : ∀ x φ, F.p x φ ^ 2 ≤ K_S * (1 + F.Q x φ + E.q x φ)) (hB : 0 ≤ B) (hω₄ : 0 ≤ ω₄)
     (hω₁ : 0 ≤ ω₁) (hω₁B : ω₁ ≤ B) (hω₄B : ω₄ ≤ B) (hs : Fsm E g₀ R D K_S ω₄ ω₁) :
@@ -328,7 +337,7 @@ theorem FlC_upper (hodd : Odd L) {j : ℕ} {R D K_S B ω₄ ω₁ : ℝ} (hg₀ 
   have hκ := E.kap_nonneg
   set RD := R * D with hRD
   have hRD0 : 0 ≤ RD := mul_nonneg hR hD
-
+  -- `η` 充分小
   obtain ⟨η, hη0, hη⟩ : ∃ η : ℝ, 0 < η ∧ RD * (8 * B * η) * (E.kap + 1) ≤ g₀ / 16 := by
     refine ⟨g₀ / 16 / (RD * (8 * B) * (E.kap + 1) + 1), by positivity, ?_⟩
     have h1 : 0 < RD * (8 * B) * (E.kap + 1) + 1 := by positivity
@@ -349,13 +358,13 @@ theorem FlC_upper (hodd : Odd L) {j : ℕ} {R D K_S B ω₄ ω₁ : ℝ} (hg₀ 
     rw [hcu]; unfold Cup; gcongr
   have hcoefm : ∀ {a4 a1 : ℝ}, a1 ≤ B → 8 * a4 + 2 * (B + 3 * a1) * η ≤ 8 * a4 + 8 * B * η := by
     intro a4 a1 h1; nlinarith
-
+  -- `F_Q`
   have b1 : ‖E.locC l aQ φ f z‖ ≤ (8 * ω₄ + 8 * B * η) * E.h ^ 4 * E.q l φ + 6 * ω₁ * E.h ^ 2 * F.p l φ ^ 2 + cu := by
     refine (upper (E := E) h.cQ hB h.q4 (fun y hy => h.cQ.bd y hy 1) h.q1 (fun y hy => h.cQ.bd y hy 5) hη0 hf hz).trans ?_
     have h1 := mul_le_mul_of_nonneg_right (hcoefm (a4 := ω₄) hω₁B) (by have := E.q_nonneg l φ; positivity : 0 ≤ E.h ^ 4 * E.q l φ)
     have h2 := hCupm hω₁ hω₄B hω₁B
     linarith
-
+  -- `F_R`
   have b2 : ∀ x ∈ K, ‖E.locC x (fun _ => aR x) φ f z‖ ≤
       (8 * ω₄ + 8 * B * η) * E.h ^ 4 * E.q x φ + 6 * ω₁ * E.h ^ 2 * F.p l φ ^ 2 + cu := by
     intro x hx

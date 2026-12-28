@@ -1,4 +1,6 @@
-/- Local energy estimates. See `chain`. -/
+/-
+命题 15.10：自由能的下界，各个量的可积性与粗界。
+-/
 import ConformalPhi4.EnM
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -19,7 +21,7 @@ section
 
 variable {s : SD} {v : VB s} (b : Sm) {K : SD.Cut s} (H : EH v K) {z : Pos} {ρ : ℕ} (R : Rgn K z ρ)
 
--- Constant for the crude entropy bound.
+/-- 粗界的常数。 -/
 noncomputable def Cb (v : VB s) : ℝ := (s.J * s.Cl.card) * Real.log 2 + s.Cl.card * (v.cV + (v.A₀ ^ 2 / (2 * v.g₀) + v.A₀)) + s.Cl.card * (6 * v.β)
 
 lemma act_sub (σ : (s.alg b).C → Yc) {j : ℕ} (hj : 1 ≤ j) : act (Ωf (St b K) σ) j ⊆ s.Cl := fun Q hQ => by
@@ -38,7 +40,7 @@ lemma act_sub (σ : (s.alg b).C → Yc) {j : ℕ} (hj : 1 ≤ j) : act (Ωf (St 
   omega
 
 include H R in
-
+/-- **自由能的下界。** -/
 theorem Fr_lower (σ : (s.alg b).C → Yc) : v.g₀ / 2 * ee b K (InR s.L z ρ) σ ≤ Fr (v.W0 b) (Ef (St b K) σ) σ + Cb v := by
   have hS : (St b K).nxt = (s.alg b).nxt := rfl
   obtain ⟨p1, _, p3, p4, p5⟩ := v.p155 b (St b K) σ
@@ -51,7 +53,7 @@ theorem Fr_lower (σ : (s.alg b).C → Yc) : v.g₀ / 2 * ee b K (InR s.L z ρ) 
   have hg := v.g0
   have hβ := v.se.β_nonneg
   have hcard : ((fin' (St b K) σ).card : ℝ) ≤ s.Cl.card := by exact_mod_cast Finset.card_le_card (fin_sub b K σ)
-
+  -- 真空能
   have h1 : -((s.J * s.Cl.card) * Real.log 2) ≤ v.B.EΩ (Ωf (St b K) σ) s.J := by
     rw [Bulk.EΩ, neg_le_neg_iff]
     have h2 : ∀ j ∈ Finset.range s.J, ∑ l ∈ act (Ωf (St b K) σ) (j + 1), v.B.E0 l ≤ s.Cl.card * Real.log 2 := fun j _ => by
@@ -60,7 +62,7 @@ theorem Fr_lower (σ : (s.alg b).C → Yc) : v.g₀ / 2 * ee b K (InR s.L z ρ) 
       exact mul_le_mul_of_nonneg_right (by exact_mod_cast Finset.card_le_card (act_sub b σ (by omega))) (Real.log_nonneg one_le_two)
     refine (Finset.sum_le_card_nsmul _ _ _ h2).trans (le_of_eq ?_)
     rw [Finset.card_range, nsmul_eq_mul]; ring
-
+  -- `j`
   have hb : ∀ Y, 0 ≤ Bulk.bY v.β v.ρρ Y := fun Y => by
     have := v.se.ρ1
     unfold Bulk.bY; have : 0 < v.ρρ := by linarith
@@ -88,7 +90,7 @@ theorem Fr_lower (σ : (s.alg b).C → Yc) : v.g₀ / 2 * ee b K (InR s.L z ρ) 
       have h2 := p5 x
       rwa [Finset.filter_filter] at h2
     · rw [nsmul_eq_mul]; exact mul_le_mul_of_nonneg_right hcard (by positivity)
-
+  -- 势能
   set c₀ := v.A₀ ^ 2 / (2 * v.g₀) + v.A₀ with hc₀
   have hc₀0 : 0 ≤ c₀ := by positivity
   have h3 : v.g₀ / 2 * ee b K (InR s.L z ρ) σ - s.Cl.card * (v.cV + c₀) ≤ ∑ x ∈ fin' (St b K) σ, v.B.Vv v.V0 x (Ph b K σ) := by
@@ -115,7 +117,7 @@ theorem Fr_lower (σ : (s.alg b).C → Yc) : v.g₀ / 2 * ee b K (InR s.L z ρ) 
 
 variable {W : ((s.alg b).C → Yc) → ℝ≥0∞} (hW : Wt W)
 
--- Integral of the density before normalization.
+/-- `∫ W`。 -/
 noncomputable def Z0 (W : ((s.alg b).C → Yc) → ℝ≥0∞) : ℝ := (Zm W ∅ 0).toReal
 
 include hW in
@@ -128,7 +130,7 @@ lemma lint_ν {f : ((s.alg b).C → Yc) → ℝ≥0∞} (hW : Wt W) (hf : Measur
   rw [lintegral_withDensity_eq_lintegral_mul _ hW.meas hf]
   exact lintegral_congr fun σ => mul_comm _ _
 
--- Free energy at the terminal history.
+/-- 最终的自由能。 -/
 noncomputable def F0 (b : Sm) (K : SD.Cut s) (V : ((s.alg b).C → Yc) → ℝ≥0∞) (σ : (s.alg b).C → Yc) : ℝ := Fr V (Ef (St b K) σ) σ
 
 lemma F0_meas {V : ((s.alg b).C → Yc) → ℝ≥0∞} (hV : Wt V) : Measurable (F0 b K V) :=
@@ -138,7 +140,7 @@ include hW in
 lemma F0_nonneg (σ : (s.alg b).C → Yc) : 0 ≤ F0 b K W σ := Fr_nonneg hW _ _
 
 include hW in
-
+/-- **链式法则。** -/
 theorem chain : Integrable (hh b K W fun _ => True) (νW b W) ∧ Integrable (F0 b K W) (νW b W) ∧
     ∫ σ, hh b K W (fun _ => True) σ ∂(νW b W) + ∫ σ, F0 b K W σ ∂(νW b W) = Z0 b W * Fr W ∅ 0 := by
   have h1 := main_eq (S := St b K) hW (Fintype.card (s.alg b).C) ∅ 0

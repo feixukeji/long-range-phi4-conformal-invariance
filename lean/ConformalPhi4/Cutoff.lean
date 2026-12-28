@@ -1,4 +1,12 @@
-/- Smooth cutoffs. See `etS_bdd`. -/
+/-
+§15.5 的截断函数与单位分解。
+
+* `g1d`：一维函数 `g(α x_k + β)`；
+* `trig`：`cos u`、`sin u` 的几何型的界；
+* `ex_cut`：`a = cos(π χ/2)`、`b = sin(π χ/2)`，`a = 1` 于 `|x - z| ≥ r₂`，`a = 0` 于 `|x - z| ≤ r`，
+  `|∂^l a| ≤ (C/(r₂ - r))^{|l|}`；
+* `ex_part`：`L^J`-块的光滑单位分解。
+-/
 import ConformalPhi4.Compet
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
@@ -16,7 +24,7 @@ namespace FC
 
 open Tiling ConformalPhi4.Lattice
 
--- Smooth profile of one affine coordinate.
+/-- `x ↦ g(α x_k + β)`。 -/
 noncomputable def g1d (g : ℝ → ℝ) (hg : ContDiff ℝ ∞ g) (k : Fin 3) (α β : ℝ) : Sm :=
   ⟨fun x => g (α * x k + β), hg.comp ((contDiff_const.mul (contDiff_apply ℝ ℝ k)).add contDiff_const)⟩
 
@@ -39,6 +47,7 @@ lemma pd_g1d {g : ℝ → ℝ} (hg : ContDiff ℝ ∞ g) (k ν : Fin 3) (α β :
   · show deriv g _ * (α * (Pi.single ν (1 : ℝ) : E3) k) = 0
     rw [Pi.single_eq_of_ne (Ne.symm h)]; ring
 
+/-- 几何型的界。 -/
 lemma g1d_bdd : ∀ (n : ℕ) {g : ℝ → ℝ} (hg : ContDiff ℝ ∞ g) {M : ℝ}, (∀ m ≤ n, ∀ y, |iteratedDeriv m g y| ≤ M) → ∀ (k : Fin 3) (α β : ℝ),
     Bdd univ n M |α| (g1d g hg k α β)
   | n, g, hg, M, hM, k, α, β => fun l => by
@@ -61,6 +70,7 @@ lemma g1d_bdd : ∀ (n : ℕ) {g : ℝ → ℝ} (hg : ContDiff ℝ ∞ g) {M : �
         nlinarith [abs_nonneg α]
       · rw [map_zero]; show |(0 : ℝ)| ≤ _; rw [abs_zero]; positivity
 
+/-- 光滑阶梯函数的各阶导数有界。 -/
 lemma st_bdd (n : ℕ) : ∃ M : ℝ, 1 ≤ M ∧ ∀ m ≤ n, ∀ y, |iteratedDeriv m Real.smoothTransition y| ≤ M := by
   have hsm : ContDiff ℝ ∞ Real.smoothTransition := Real.smoothTransition.contDiff
   have key : ∀ m, ∃ M : ℝ, ∀ y, |iteratedDeriv m Real.smoothTransition y| ≤ M := by
@@ -87,9 +97,9 @@ lemma st_bdd (n : ℕ) : ∃ M : ℝ, 1 ≤ M ∧ ∀ m ≤ n, ∀ y, |iteratedD
   have := Finset.single_le_sum (f := fun m => |M m|) (fun _ _ => abs_nonneg _) (Finset.mem_range.2 (Nat.lt_succ_of_le hm))
   linarith
 
--- Cosine of the interpolation angle.
+/-! ### `cos u` 与 `sin u` -/
+
 noncomputable def cosS (u : Sm) : Sm := ⟨fun x => Real.cos ((u : E3 → ℝ) x), Real.contDiff_cos.comp (sm u)⟩
--- Sine of the interpolation angle.
 noncomputable def sinS (u : Sm) : Sm := ⟨fun x => Real.sin ((u : E3 → ℝ) x), Real.contDiff_sin.comp (sm u)⟩
 
 lemma pd_cosS (ν : Fin 3) (u : Sm) : pd ν (cosS u) = -ml (sinS u) (pd ν u) := by
@@ -109,6 +119,7 @@ lemma pd_sinS (ν : Fin 3) (u : Sm) : pd ν (sinS u) = ml (cosS u) (pd ν u) := 
   rw [h'.fderiv]
   rfl
 
+/-- `cos u`、`sin u` 的几何型的界。 -/
 lemma trig {A lam : ℝ} (hA : 0 ≤ A) (hl : 0 ≤ lam) {u : Sm} : ∀ (n : ℕ), Bdd univ n A lam u →
     Bdd univ n 1 (n * ((A + 1) * lam)) (cosS u) ∧ Bdd univ n 1 (n * ((A + 1) * lam)) (sinS u)
   | 0, _ => by
@@ -144,9 +155,12 @@ lemma trig {A lam : ℝ} (hA : 0 ≤ A) (hl : 0 ≤ lam) {u : Sm} : ∀ (n : ℕ
         exact mul_le_mul (pow_le_pow_left₀ (by positivity) h5 _) h6 (by positivity) (by positivity)
     exact ⟨key _ _ h2 (fun x => Real.abs_cos_le_one _) fun ν => Or.inl (pd_cosS ν u), key _ _ h1 (fun x => Real.abs_sin_le_one _) fun ν => Or.inr (pd_sinS ν u)⟩
 
--- Smooth transition from zero to one.
+/-! ### 截断函数 -/
+
+/-- 光滑阶梯函数。 -/
 noncomputable def st1 (k : Fin 3) (α β : ℝ) : Sm := g1d Real.smoothTransition Real.smoothTransition.contDiff k α β
 
+/-- **截断函数。** -/
 theorem ex_cut (n : ℕ) : ∃ C : ℝ, 1 ≤ C ∧ ∀ (z : E3) (r r₂ : ℝ), 0 ≤ r → r < r₂ → ∃ a b : Sm,
     (∀ x : E3, (a : E3 → ℝ) x ^ 2 + (b : E3 → ℝ) x ^ 2 = 1) ∧ (∀ x : E3, (a : E3 → ℝ) x = 0 → (b : E3 → ℝ) x = 1) ∧
     (∀ x : E3, r₂ < ‖x - z‖ → (a : E3 → ℝ) x = 1) ∧ (∀ x : E3, ‖x - z‖ ≤ r → (a : E3 → ℝ) x = 0) ∧
@@ -160,7 +174,7 @@ theorem ex_cut (n : ℕ) : ∃ C : ℝ, 1 ≤ C ∧ ∀ (z : E3) (r r₂ : ℝ),
   set W : ℝ := r₂ - r with hW
   have hW0 : 0 < W := by rw [hW]; linarith
   have hs : ∀ (k : Fin 3) (α β : ℝ), Bdd univ n M |α| (st1 k α β) := fun k α β => g1d_bdd n _ hM k α β
-
+  -- 第 `k` 个坐标
   set p : Fin 3 → Sm := fun k => ml (st1 k (-W⁻¹) ((r₂ + z k) / W)) (st1 k W⁻¹ ((r₂ - z k) / W)) with hp
   have hpv : ∀ k (x : E3), (p k : E3 → ℝ) x = Real.smoothTransition ((r₂ - (x k - z k)) / W) * Real.smoothTransition ((r₂ + (x k - z k)) / W) := fun k x => by
     show Real.smoothTransition (-W⁻¹ * x k + (r₂ + z k) / W) * Real.smoothTransition (W⁻¹ * x k + (r₂ - z k) / W) = _
@@ -202,7 +216,7 @@ theorem ex_cut (n : ℕ) : ∃ C : ℝ, 1 ≤ C ∧ ∀ (z : E3) (r r₂ : ℝ),
       obtain ⟨a0, a1⟩ := hχ01 x
       refine Real.sin_nonneg_of_nonneg_of_le_pi ?_ ?_ <;> rw [huv] <;> nlinarith
     nlinarith
-  ·
+  · -- 区域之外
     show Real.cos ((u : E3 → ℝ) x) = 1
     have : ∃ k, r₂ < |x k - z k| := by
       by_contra h; push Not at h
@@ -223,7 +237,7 @@ theorem ex_cut (n : ℕ) : ∃ C : ℝ, 1 ≤ C ∧ ∀ (z : E3) (r r₂ : ℝ),
       · have : (p 2 : E3 → ℝ) x = 0 := h3
         rw [this, mul_zero, mul_zero]
     rw [huv, h4, mul_zero, Real.cos_zero]
-  ·
+  · -- 内部
     show Real.cos ((u : E3 → ℝ) x) = 0
     have h3 : ∀ k, (p k : E3 → ℝ) x = 1 := fun k => by
       have h4 := abs_le.1 ((norm_le_pi_norm (x - z) k).trans hx)
@@ -231,7 +245,9 @@ theorem ex_cut (n : ℕ) : ∃ C : ℝ, 1 ≤ C ∧ ∀ (z : E3) (r r₂ : ℝ),
       rw [hpv, Real.smoothTransition.one_of_one_le ((one_le_div hW0).2 (by linarith)), Real.smoothTransition.one_of_one_le ((one_le_div hW0).2 (by linarith)), one_mul]
     rw [huv, hχv, h3, h3, h3, one_mul, one_mul, mul_one, Real.cos_pi_div_two]
 
--- Partition of unity on the line.
+/-! ### 单位分解 -/
+
+/-- 一维的单位分解。 -/
 noncomputable def pu (t : ℝ) (k : Fin 3) (m : ℤ) : Sm := st1 k t⁻¹ (1 - m) - st1 k t⁻¹ (-m)
 
 lemma pu_apply {t : ℝ} (ht : 0 < t) (k : Fin 3) (m : ℤ) (x : E3) :
@@ -254,6 +270,7 @@ lemma pu_supp' {t : ℝ} (ht : 0 < t) (k : Fin 3) (m : ℤ) (x : E3) (h : (pu t 
 
 lemma pu_supp {t : ℝ} (ht : 0 < t) (k : Fin 3) (m : ℤ) (x : E3) (h : (pu t k m : E3 → ℝ) x ≠ 0) : |x k - t * m| ≤ t := (pu_supp' ht k m x h).le
 
+/-- 望远镜求和。 -/
 lemma pu_sum {t : ℝ} (ht : 0 < t) (k : Fin 3) (x : E3) {M : ℕ} (h : |x k / t| ≤ M) : ∑ m ∈ Finset.Icc (-(M : ℤ)) M, (pu t k m : E3 → ℝ) x = 1 := by
   simp only [pu_apply ht]
   set y := x k / t with hy
@@ -279,7 +296,7 @@ lemma pu_sum {t : ℝ} (ht : 0 < t) (k : Fin 3) (x : E3) {M : ℕ} (h : |x k / t
   simp only [hF]
   rw [Real.smoothTransition.one_of_one_le (by push_cast; linarith), Real.smoothTransition.zero_of_nonpos (by push_cast; linarith), sub_zero]
 
--- Partition of unity indexed by top blocks.
+/-- **`L^J`-块的单位分解。** -/
 noncomputable def etS (t : ℝ) (Q : Blk) : Sm := ml (pu t 0 (Q.pos 0)) (ml (pu t 1 (Q.pos 1)) (pu t 2 (Q.pos 2)))
 
 lemma etS_supp {t : ℝ} (ht : 0 < t) (Q : Blk) (x : E3) (h : (etS t Q : E3 → ℝ) x ≠ 0) (k : Fin 3) : |x k - t * Q.pos k| ≤ t := by
@@ -317,7 +334,7 @@ theorem etS_sum {t : ℝ} (ht : 0 < t) (J : ℕ) (Cs : Finset Blk) (hlev : ∀ Q
   constructor
   · intro hQ
     refine Finset.mem_image.2 ⟨Q.pos, Fintype.mem_piFinset.2 fun k => ?_, Blk.ext (hlev Q hQ).symm rfl⟩
-
+    -- 界
     have h6 : (pu t k (Q.pos k) : E3 → ℝ) x ≠ 0 := by
       have h1 : (pu t 0 (Q.pos 0) : E3 → ℝ) x * ((pu t 1 (Q.pos 1) : E3 → ℝ) x * (pu t 2 (Q.pos 2) : E3 → ℝ) x) ≠ 0 := h4
       obtain ⟨a, b⟩ := mul_ne_zero_iff.1 h1
@@ -338,6 +355,7 @@ theorem etS_sum {t : ℝ} (ht : 0 < t) (J : ℕ) (Cs : Finset Blk) (hlev : ∀ Q
     obtain ⟨a, _, rfl⟩ := Finset.mem_image.1 hQ
     exact hbig _ rfl h5
 
+/-- 几何型的界。 -/
 theorem etS_bdd (n : ℕ) : ∃ C : ℝ, 1 ≤ C ∧ ∀ (t : ℝ), 0 < t → ∀ Q : Blk, Bdd univ n C t⁻¹ (etS t Q) := by
   obtain ⟨M, hM1, hM⟩ := st_bdd n
   refine ⟨(2 * M) ^ 3 * 3 ^ n, ?_, fun t ht Q => ?_⟩

@@ -1,12 +1,11 @@
-/- Noise basis in the renormalization group. See `Model.coupling`. -/
 import ConformalPhi4.BMSBudgetScalar
 
+/-! 用同一个磨光核、同一个基函数在参数选择前固定 C1–C6 常数。 -/
 open MeasureTheory Set
 namespace ConformalPhi4.BMS
 open Flow Flow.FC
 noncomputable section
 
--- Uniform data for the decomposition by noise cells.
 structure NoiseBasis (ρ : Mollifier R3) where
   ℓ : ℝ
   K₁ : ℝ
@@ -29,20 +28,14 @@ structure NoiseBasis (ρ : Mollifier R3) where
 namespace NoiseBasis
 variable {ρ : Mollifier R3} (N : NoiseBasis ρ)
 
--- Lower normalization bound.
 abbrev lo := min 1 (1/(4*N.Kr))
--- Upper normalization bound.
 abbrev hi := 2*N.Kr
--- Reference convolution kernel.
 abbrev U := N.tmax ^ 2 * N.K
--- Convolution square of the scaled smoothing kernel.
 abbrev W := smoothingMass N.r
--- Bound for the change of shell coefficients.
 abbrev drift (L : ℕ) (K₀ : ℝ) := driftCap L K₀ N.Kr N.U N.W
 theorem lo_pos : 0 < N.lo := lt_min one_pos (by have := N.krp; positivity)
 theorem hi_pos : 0 < N.hi := mul_pos (by norm_num) N.krp
 
--- Noise data coupled to the reference normalization.
 structure Model (ε : ℝ) (D : CD) : Prop where
   delta : D.Δ = scalingDimension ε
   rho : D.ρ = N.r
@@ -68,7 +61,6 @@ theorem exists_basis (ρ : Mollifier R3) :
   obtain ⟨D,hd,hrho,hg,hm,hn,hrad,hM,hα,hc⟩ := H ε he
   exact ⟨D, hd, hrho, hg, hm, hn, hrad, hM, hα, hc⟩
 
--- Reference quartic coefficient.
 def gbar (D : CD) (L : ℕ) (ε : ℝ) :=
   ((L : ℝ) ^ ε - 1) / ((L : ℝ) ^ (2*ε) * refCoef D L)
 

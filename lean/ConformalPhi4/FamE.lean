@@ -1,4 +1,6 @@
-/- Uniform estimates for the family of cutoffs. See `Tst.bd`. -/
+/-
+光滑截断的线性泛函的三角函数满足引理 15.7 的前提。
+-/
 import ConformalPhi4.FamD
 import ConformalPhi4.ShapeSm
 
@@ -15,10 +17,12 @@ namespace FC
 
 open Tiling ConformalPhi4.Lattice Reveal Reveal.Alg CD Cpt Cluster
 
+/-! ### 方块的连通性 -/
+
 open Classical in
 section
 
--- Box of unit blocks supporting a test.
+/-- 单位块的方块。 -/
 noncomputable def Bxk (R : ℕ) : Finset Blk := (Fintype.piFinset fun _ : Fin 3 => Finset.Icc (-(R : ℤ)) R).image (Blk.mk 0)
 
 lemma mem_Bxk {R : ℕ} {x : Blk} : x ∈ Bxk R ↔ x.lev = 0 ∧ ∀ k, |x.pos k| ≤ R := by
@@ -74,6 +78,7 @@ lemma Bxk_conn (L R : ℕ) : Conn (Tch L) (Bxk R) := by
 
 end
 
+/-- 方块覆盖球。 -/
 lemma Bxk_cov {R : ℕ} {y : E3} (hy : ‖y‖ ≤ R) : ∃ x ∈ Bxk R, y ∈ cb x := by
   refine ⟨⟨0, fun k => ⌊y k + 1 / 2⌋⟩, mem_Bxk.2 ⟨rfl, fun k => ?_⟩, fun k => ?_⟩
   · have h1 := abs_le.1 ((norm_le_pi_norm y k).trans hy)
@@ -85,12 +90,14 @@ lemma Bxk_cov {R : ℕ} {y : E3} (hy : ‖y‖ ≤ R) : ∃ x ∈ Bxk R, y ∈ c
   · have h1 := Int.floor_le (y k + 1 / 2); have h2 := Int.lt_floor_add_one (y k + 1 / 2)
     constructor <;> · show _; simp only; linarith
 
--- Integrable test with bounded support.
+/-! ### 线性泛函 -/
+
+/-- 检验函数：可积，支集在 `‖x‖ ≤ R`。 -/
 structure Tst (f : E3 → ℝ) (R : ℕ) : Prop where
   int : Integrable f volume
   supp : ∀ y, (R : ℝ) < ‖y‖ → f y = 0
 
--- Pairing of a field with a test.
+/-- `φ(f)`。 -/
 noncomputable def ell (f : E3 → ℝ) (φ : Sm) : ℝ := ∫ y, (φ : E3 → ℝ) y * f y
 
 variable {f : E3 → ℝ} {R : ℕ}
@@ -124,6 +131,7 @@ lemma Tst.meas (T : Tst f R) : Measurable (ell f) := by
 
 variable {s : SD} {v : VB s}
 
+/-- 块上的场值由半范数控制。 -/
 lemma pt_le (P : CPar) {x : Blk} (hx : x.lev = 0) {y : E3} (hy : y ∈ cb x) (g : Sm) : |(g : E3 → ℝ) y| ≤ P.h * (fld P s.L s.odd).p x g := by
   have h := (fsp P s.L s.odd).ev_le x y hy g
   rw [hx] at h
@@ -152,7 +160,9 @@ lemma Tst.le (T : Tst f R) (P : CPar) {g : Sm} (h : ∀ x ∈ Bxk R, (fld P s.L 
     exact mul_le_mul_of_nonneg_right (h1.trans (mul_le_of_le_one_right hh.le (h x hx))) (abs_nonneg _)
   · simp only [T.supp y (not_le.1 hy), abs_zero, mul_zero, le_refl]
 
--- Bounded cosine observable with a phase offset.
+/-! ### 界 -/
+
+/-- 插入 `(1 + cos (φ(f) + c))/2`。 -/
 noncomputable def Oc (f : E3 → ℝ) (c : ℝ) (φ : Sm) : ℝ := (1 + Real.cos (ell f φ + c)) / 2
 
 lemma Oc0 (c : ℝ) (φ : Sm) : 0 ≤ Oc f c φ := by unfold Oc; linarith [Real.neg_one_le_cos (ell f φ + c)]
@@ -185,17 +195,18 @@ lemma ccos_le' (a b : ℝ) {z : ℂ} (hz : ‖z‖ ≤ 2) : ‖Complex.cos (a + 
   have := norm_add_le (Complex.exp (((a : ℂ) + b * z) * Complex.I)) (Complex.exp (-((a : ℂ) + b * z) * Complex.I))
   linarith
 
--- Constant in the insertion bound.
+/-- 界的常数。 -/
 noncomputable def cO (v : VB s) (f : E3 → ℝ) (R : ℕ) : ℝ := 2 * (Real.exp (2 * (v.P.h * ∫ y, |f y|)) * Real.exp ((Bxk R).card * |FSp.Cst v.A₀ v.g₀ v.P.h|))
 
 lemma cO_pos : 0 < cO v f R := by unfold cO; positivity
 
+/-- **插入的界。** -/
 theorem Tst.bd (T : Tst f R) (c : ℝ) : (fld v.P s.L s.odd).Bd (Bxk R) (fun φ => Oc f c φ * ∏ x ∈ Bxk R, Real.exp (-v.B.V x φ)) (cO v f R) := by
   set F := fld v.P s.L s.odd with hF
   set E : FSp F := fsp v.P s.L s.odd with hE
   set S := Bxk R with hS
   have hA := A0_nonneg v
-
+  -- 解析延拓
   set H : Sm → Sm → ℂ → ℂ := fun φ g z => (1 + Complex.cos (((ell f φ + c : ℝ) : ℂ) + (ell f g : ℝ) * z)) / 2 * Complex.exp (-∑ x ∈ S, E.locC x (FSp.cV (v.gk x.lev) (v.μk x.lev) (v.ck x.lev)) φ g z) with hH
   have hHd : ∀ φ g, Differentiable ℂ (H φ g) := fun φ g => by
     have h1 : Differentiable ℂ fun z : ℂ => ∑ x ∈ S, E.locC x (FSp.cV (v.gk x.lev) (v.μk x.lev) (v.ck x.lev)) φ g z :=

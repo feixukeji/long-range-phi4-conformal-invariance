@@ -1,6 +1,7 @@
-/- Verification of the covariance and flow hypotheses. See `exists_scaled_critical_trajectory`. -/
 import ConformalPhi4.Lemma143
 import ConformalPhi4.PremiseArithmetic
+
+/-! 将不自治流的抽象临界质量转到定理 F 的外部耦合坐标。 -/
 
 namespace ConformalPhi4.BMS
 
@@ -9,6 +10,8 @@ open NonAuto
 variable {𝓡 𝓦 : Type*} [NormedAddCommGroup 𝓡] [NormedSpace ℝ 𝓡]
   [NormedAddCommGroup 𝓦] [NormedSpace ℝ 𝓦]
 
+/-- 从具体化后应证明的 `BK` 出发，临界质量可以统一取成外部耦合的函数。
+状态的第一分量是相对于 `gbar` 的偏差。 -/
 theorem exists_scaled_critical_trajectory
     {F : ℕ → FlowMap 𝓡 𝓦} {L ε K₀ CL cw ℓ gbar : ℝ}
     (hF : BK F L ε K₀ CL cw) (hL : (65536 : ℝ) ≤ L) (hs : SmallK L ε K₀ CL)

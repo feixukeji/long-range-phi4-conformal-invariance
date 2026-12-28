@@ -1,7 +1,8 @@
-/- Layer remainders in the renormalization group. See `relabelRemainder_regular`. -/
 import ConformalPhi4.BMSLayerNorms
 import ConformalPhi4.BMSLayerPolymers
 import ConformalPhi4.BMSRemainderSpace
+
+/-! Transport of B0 activities and the two weighted polymer norms. -/
 
 namespace ConformalPhi4.BMS
 
@@ -11,7 +12,7 @@ open Classical
 
 variable {σ : ℕ} {hσ : 2 ≤ σ} {L i j : ℕ}
 
--- Transport the remainder to a layer with a new label.
+/-- An activity on the target level pulled back to a polymer in the source level. -/
 noncomputable def relabelRemainder (L i j : ℕ) (R : RemainderData σ hσ) : RemainderData σ hσ :=
   fun X φ => if hX : IsPoly L i X then
     R (X.image (blockAtLayer j)) (layerFieldEquiv hX.2 j φ)
@@ -47,8 +48,7 @@ theorem relabelRemainder_globalZeroNorm (hL : 0 < L) (p h : ℝ)
   exact layerFieldEquiv_zeroFieldNorm hX.2 j h (hR _ (isPoly_blockAtLayer hL hX))
 
 set_option maxHeartbeats 900000 in
-
--- Pull a differentiable activity back under layer relabeling.
+/-- The differential and directional continuity conditions of B0 are invariant under relabeling. -/
 noncomputable def Activity.pullLayer {X : Finset Blk} (hX : ∀ x ∈ X, x.lev = i)
     (K : Activity σ hσ (X.image (blockAtLayer j))) : Activity σ hσ X := by
   let T := layerFieldEquiv (hσ := hσ) hX j

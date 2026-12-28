@@ -1,4 +1,11 @@
-/- The comparison measure in the entropy bound. See `Ok.Phi_sup`. -/
+/-
+引理 15.9(b)，第二部分：层 `k ≥ 1` 的终块上，余项、备用噪声的场与原来的场的界。
+
+以 `u = L^k`、`e = Δ + |l|` 计，在 `Q` 的闭方体上
+* `Er_big`：`|∂^l Er| ≤ C ϱ u^{-e}`；
+* `PhiG_big`：`|∂^l Φ^G| ≤ C ϱ u^{-e}`；
+* `Phi_big`：`|∂^l Φ| ≤ C ϱ u^{-e}`，`|l| ≥ 1`。
+-/
 import ConformalPhi4.CompetBd
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -22,6 +29,7 @@ lemma L_small {L : ℕ} (hL : 180 ≤ L) : (L : ℝ) ^ (-(1 / 30) : ℝ) ≤ 7 /
   rw [← h1]
   exact Real.rpow_le_rpow_of_nonpos (by positivity) (le_trans (by norm_num) hL') (by norm_num)
 
+/-- 一层的贡献换到第 `k` 层的单位。 -/
 lemma geo {L : ℕ} (hL : 180 ≤ L) {k i : ℕ} (h : k ≤ i + 1) {e s : ℝ} (hs : 0 ≤ s) (he : s + 1 / 30 ≤ e) :
     ((L : ℝ) ^ i) ^ (-e) * (L : ℝ) ^ (s * ((i - k : ℕ) : ℝ)) ≤ ((L : ℝ) ^ k) ^ (-e) * (L : ℝ) ^ e * (7 / 8) ^ (i + 1 - k) := by
   have hL0 : (0 : ℝ) < L := by exact_mod_cast (by omega : 0 < L)
@@ -68,7 +76,7 @@ variable {N : ℕ} {w ϱ Ce : ℝ} {bQ : Blk → ℝ} (O : X.Ok N w ϱ Ce bQ)
 variable {S : Strat A.C} (hS : S.nxt = A.nxt) {σ : A.C → Yc} {Q : Blk} (hQ : Fin' (Ωf S σ) A.L Q) (hk : 1 ≤ Q.lev)
 
 include hS hQ hk O in
-
+/-- 碰到终块的已揭示胞腔。 -/
 lemma Ok.src_reg {c : A.C} (hc : c ∈ Ef S σ) {x : E3} (h : x ∈ Sq A.L c.1) (hx : x ∈ Cq A.L Q) :
     Q.lev ≤ c.1.lev + 1 ∧ A.p c.1 (σ c) ≤ c.1.lev - Q.lev ∧ mc c (σ c) = A.p c.1 (σ c) := by
   have h1 := O.Sq_infl h hx
@@ -80,7 +88,7 @@ lemma Ok.src_reg {c : A.C} (hc : c ∈ Ef S σ) {x : E3} (h : x ∈ Sq A.L c.1) 
   · rw [max_eq_right h4.le] at h3; omega
 
 include O in
-
+/-- `K^m L^{-2m} L^{5m/3} ≤ 1`。 -/
 lemma Ok.res_num (m : ℕ) : X.D.Kρ ^ m * ((A.L : ℝ) ^ m)⁻¹ ^ 2 * (A.L : ℝ) ^ (5 / 3 * (m : ℝ)) ≤ 1 := by
   have hL := Lpos (A := A)
   have hL1 : (1 : ℝ) ≤ A.L := by have := L180 (A := A); linarith
@@ -111,7 +119,7 @@ lemma Ok.w_ratio (c : A.C) : (A.L : ℝ) ^ (c.1.lev + 1) / w ≤ 1 :=
   (div_le_one O.w0).2 ((pow_up (by have := A.Cl_lev _ c.2; omega)).trans O.w1)
 
 include O in
-
+/-- 逐层求和，用 `geo`。 -/
 lemma Ok.sum_core (E : Finset A.C) (f : A.C → ℝ) {x : E3} {k : ℕ} (hlev : ∀ c ∈ E, x ∈ Sq A.L c.1 → k ≤ c.1.lev + 1) {H e s : ℝ} (hH : 0 ≤ H) (hs : 0 ≤ s) (he : s + 1 / 30 ≤ e)
     (h0 : ∀ c ∈ E, x ∉ Sq A.L c.1 → f c = 0)
     (h1 : ∀ c ∈ E, x ∈ Sq A.L c.1 → |f c| ≤ H * ((uu A.L c.1) ^ (-e) * (A.L : ℝ) ^ (s * ((c.1.lev - k : ℕ) : ℝ)))) :
@@ -139,6 +147,7 @@ lemma Ok.sum_big (f : A.C → ℝ) {x : E3} (hx : x ∈ Cq A.L Q) {H e s : ℝ} 
 lemma pw_sum_apply {ι : Type*} (s : Finset ι) (f : ι → Sm) (l : List (Fin 3)) (x : E3) :
     (pw l (∑ i ∈ s, f i) : E3 → ℝ) x = ∑ i ∈ s, (pw l (f i) : E3 → ℝ) x := by rw [map_sum, sm_sum_apply]
 
+/-- 支集外各阶导数为零。 -/
 lemma pw_supp {c : Blk} {f : Sm} (h : ∀ x ∉ Sq A.L c, (f : E3 → ℝ) x = 0) (l : List (Fin 3)) {x : E3} (hx : x ∉ Sq A.L c) : (pw l f : E3 → ℝ) x = 0 :=
   pw_loc (Sq_closed A.L c).isOpen_compl (fun y hy => h y hy) l x hx
 
@@ -149,7 +158,7 @@ lemma Δ_len {l : List (Fin 3)} {N : ℕ} (hl : l.length ≤ N) : X.D.Δ + l.len
   have := X.D.hΔ'; have : (l.length : ℝ) ≤ N := by exact_mod_cast hl
   push_cast; linarith
 
--- Bound on the spare field.
+/-- 备用噪声的场。 -/
 noncomputable def CG (L N : ℕ) : ℝ := 8 * (L : ℝ) ^ 3 * (L : ℝ) ^ (N + 2)
 
 lemma CG_pos : 0 < CG A.L N := by unfold CG; have := Lpos (A := A); positivity
@@ -183,11 +192,11 @@ theorem Ok.PhiG_big {l : List (Fin 3)} (hl : l.length ≤ N) {x : E3} (hx : x �
     have := Le_le (A := A) (Δ_len (X := X) hl)
     gcongr
 
--- Constant for the residual field.
+/-- 余项的常数。 -/
 noncomputable def CR (n1 Ce : ℝ) (L N : ℕ) : ℝ := CG L N * (3 * 2 ^ N) + CG L N * (108 * n1 * 2 ^ N) + (3 * (L : ℝ)) ^ 3 * (288 * n1 * Ce * (L : ℝ) ^ 2 * 4 ^ N)
 
 include O in
-
+/-- 已知 `ω^G ≤ ϱ L^{p/2}` 时换位误差的界。 -/
 lemma Ok.Gc_le {l : List (Fin 3)} (hl : l.length ≤ N) (c : A.C) (η : Xc) (x : E3) :
     |(pw l (X.Gc c.1 η) : E3 → ℝ) x| ≤ 3 * 2 ^ N * (uu A.L c.1 ^ (-(X.D.Δ + l.length)) * X.D.om A.L (N + 2) c.1 η) := by
   have hL := Lpos (A := A)
@@ -202,7 +211,7 @@ lemma Ok.Gc_le {l : List (Fin 3)} (hl : l.length ≤ N) (c : A.C) (η : Xc) (x :
     _ = _ := by ring
 
 include O in
-
+/-- 余项的界，`m_c` 任意。 -/
 lemma Ok.Rc_le {l : List (Fin 3)} (hl : l.length ≤ N) (c : A.C) (y : Yc) (x : E3) :
     |(pw l (X.D.it A.L c.1.lev (mc c y) (X.Fc c.1 y.1)) : E3 → ℝ) x| ≤ 108 * n1 X.D.ρ * 2 ^ N * ((A.L : ℝ) ^ (c.1.lev + 1) / w) *
       (uu A.L c.1 ^ (-(X.D.Δ + l.length)) * (X.D.Kρ ^ mc c y * ((A.L : ℝ) ^ mc c y)⁻¹ ^ 2) * X.D.om A.L (N + 2) c.1 y.1) := by
@@ -221,7 +230,7 @@ lemma Ok.Rc_le {l : List (Fin 3)} (hl : l.length ≤ N) (c : A.C) (y : Yc) (x : 
     _ = _ := by ring
 
 include O in
-
+/-- 最粗的场的余项的界。 -/
 lemma Ok.RQ_le {l : List (Fin 3)} (hl : l.length ≤ N) {P : Blk} (hP : P ∈ T.Cs) (x : E3) :
     |(pw l (X.D.it A.L (A.J + 1) (mQ T P) (X.FQ P)) : E3 → ℝ) x| ≤ 288 * n1 X.D.ρ * Ce * (A.L : ℝ) ^ 2 * 4 ^ N *
       (((A.L : ℝ) ^ A.J) ^ (-(X.D.Δ + l.length)) * (X.D.Kρ ^ mQ T P * ((A.L : ℝ) ^ mQ T P)⁻¹ ^ 2) * bQ P) := by
@@ -241,6 +250,7 @@ lemma Ok.RQ_le {l : List (Fin 3)} (hl : l.length ≤ N) {P : Blk} (hP : P ∈ T.
         ((X.D.Kρ ^ mQ T P * ((A.L : ℝ) ^ mQ T P)⁻¹ ^ 2) * bQ P) := by gcongr
     _ = _ := by ring
 
+/-- 碰到一点的 `L^J`-块至多 `(3L)³` 个。 -/
 lemma cnt_Cs (x : E3) : (((T.Cs.filter fun P => ∀ k, |x k - ctr A.L P k| ≤ (A.L : ℝ) ^ A.J + (A.L : ℝ) ^ (A.J + 1)).card : ℕ) : ℝ) ≤ (3 * (A.L : ℝ)) ^ 3 := by
   have hL := L180 (A := A)
   have hq : (0 : ℝ) < (A.L : ℝ) ^ A.J := by positivity
@@ -263,7 +273,7 @@ include hQ hk in
 lemma nsb : ¬ A.sb Q.lev Q.pos ∧ Q.lev ≤ A.J := ⟨fun h => not_bad A.odd.pos hk hQ.1 (Or.inl h), Om_le A.odd.pos hk hQ.1⟩
 
 include hk in
-
+/-- 终块附近的 `L^J`-块的不正则程度。 -/
 lemma pQ_le (hsb : ¬ A.sb Q.lev Q.pos ∧ Q.lev ≤ A.J) {P : Blk} (hP : P ∈ T.Cs) {x : E3} (h : ∀ k, |x k - ctr A.L P k| ≤ (A.L : ℝ) ^ A.J + (A.L : ℝ) ^ (A.J + 1)) (hx : x ∈ Cq A.L Q) :
     T.pQ P ≤ A.J - Q.lev ∧ Q.lev ≤ A.J := by
   have hJ := hsb.2
@@ -282,7 +292,7 @@ lemma up_neg {i j : ℕ} (h : i ≤ j) {e : ℝ} (he : 0 ≤ e) : ((A.L : ℝ) ^
   Real.rpow_le_rpow_of_nonpos (by have := Lpos (A := A); positivity) (pow_up h) (by linarith)
 
 include hS hQ hk O in
-
+/-- **余项在层 `≥ 1` 的终块上。** -/
 theorem Ok.Er_big {l : List (Fin 3)} (hl : l.length ≤ N) {x : E3} (hx : x ∈ Cq A.L Q) :
     |(pw l (X.Er S σ) : E3 → ℝ) x| ≤ CR (n1 X.D.ρ) Ce A.L N * ϱ * ((A.L : ℝ) ^ Q.lev) ^ (-(X.D.Δ + l.length)) := by
   have hL := Lpos (A := A)
@@ -362,6 +372,9 @@ theorem Ok.Er_big {l : List (Fin 3)} (hl : l.length ≤ N) {x : E3} (hx : x ∈ 
   refine (abs_add_le _ _).trans ((add_le_add ((abs_add_le _ _).trans (add_le_add h1 h2)) h3).trans (le_of_eq ?_))
   unfold CR; ring
 
+/-! ### 原来的场 -/
+
+/-- 凸集上的 Lipschitz 界。 -/
 lemma lip_conv {φ : Sm} {M : ℝ} {K : Set E3} (hK : Convex ℝ K) (hM : ∀ ν, ∀ y ∈ K, |(pd ν φ : E3 → ℝ) y| ≤ M) {x y : E3} (hx : x ∈ K) (hy : y ∈ K) :
     |(φ : E3 → ℝ) y - (φ : E3 → ℝ) x| ≤ 3 * M * ‖y - x‖ := by
   have h1 : ∀ z ∈ K, ‖fderiv ℝ (φ : E3 → ℝ) z‖ ≤ 3 * M := fun z hz => by
@@ -397,7 +410,7 @@ lemma Cq_diam {P : Blk} {x y : E3} (hx : x ∈ Cq A.L P) (hy : y ∈ Cq A.L P) :
   exact (abs_sub_le _ (ctr A.L P k : ℝ) _).trans (by linarith)
 
 include hk O in
-
+/-- 含 `x` 的 `L^J`-块在 `Cs` 中。 -/
 lemma Ok.top_mem (hsb : ¬ A.sb Q.lev Q.pos ∧ Q.lev ≤ A.J) {x : E3} (hx : x ∈ Cq A.L Q) : cof A.L A.J x ∈ T.Cs := by
   refine O.Cs_big _ rfl ⟨x, fun k => Qh_dist (cof_mem A.odd.pos A.J x) k, fun k => ?_⟩
   have h1 := hsb.1
@@ -411,13 +424,13 @@ lemma Ok.top_mem (hsb : ¬ A.sb Q.lev Q.pos ∧ Q.lev ≤ A.J) {x : E3} (hx : x 
   have h5 := abs_sub_abs_le_abs_sub (x k) (ctr A.L Q k : ℝ)
   linarith
 
--- Derivative bound on the exposed field.
+/-- 场的常数。 -/
 noncomputable def CΦ (L N : ℕ) : ℝ := CG L N + (L : ℝ) ^ (N + 2)
 
 lemma CΦ_pos : 0 < CΦ A.L N := by unfold CΦ; have := CG_pos (A := A) (N := N); have := Lpos (A := A); positivity
 
 include hk O in
-
+/-- 最粗的场在终块上。 -/
 lemma Ok.B_big (hsb : ¬ A.sb Q.lev Q.pos ∧ Q.lev ≤ A.J) {l : List (Fin 3)} (hl : l.length ≤ N) (hl1 : 1 ≤ l.length) {x : E3} (hx : x ∈ Cq A.L Q) :
     |(pw l X.B : E3 → ℝ) x| ≤ (A.L : ℝ) ^ (N + 2) * ϱ * ((A.L : ℝ) ^ Q.lev) ^ (-(X.D.Δ + l.length)) := by
   have hL := Lpos (A := A)
@@ -450,7 +463,7 @@ lemma Ok.B_big (hsb : ¬ A.sb Q.lev Q.pos ∧ Q.lev ≤ A.J) {l : List (Fin 3)} 
     _ = _ := by ring
 
 include hS hQ hk O in
-
+/-- **原来的场的导数在终块上。** -/
 theorem Ok.Phi_big {l : List (Fin 3)} (hl : l.length ≤ N) (hl1 : 1 ≤ l.length) {x : E3} (hx : x ∈ Cq A.L Q) :
     |(pw l (X.Phi S σ) : E3 → ℝ) x| ≤ CΦ A.L N * ϱ * ((A.L : ℝ) ^ Q.lev) ^ (-(X.D.Δ + l.length)) := by
   have hL := Lpos (A := A)
@@ -484,15 +497,15 @@ theorem Ok.Phi_big {l : List (Fin 3)} (hl : l.length ≤ N) (hl1 : 1 ≤ l.lengt
   refine (abs_add_le _ _).trans ((add_le_add h1 h2).trans (le_of_eq ?_))
   unfold CΦ; ring
 
--- Amplitude at the block center from the current and higher layers.
+/-- 层 `≥ k` 的场在 `Q` 的中心处的值，用于判定幅度。 -/
 noncomputable def amp (X : Cpt A T) (Q : Blk) (σ : A.C → Yc) : ℝ := (X.B : E3 → ℝ) (ct A.L Q) +
   ∑ c ∈ Finset.univ.filter (fun c : A.C => Q.lev ≤ c.1.lev ∧ A.Infl c.1 Q), (X.D.Ic A.L c.1 (σ c).1 : E3 → ℝ) (ct A.L Q)
 
--- Uniform amplitude constant.
+/-- 上确界的常数。 -/
 noncomputable def CA (L N : ℕ) : ℝ := (L : ℝ) ^ 5 + 3 * CΦ L N
 
 include hS hQ hk O in
-
+/-- **原来的场在终块上的大小。** -/
 theorem Ok.Phi_sup (hN : 1 ≤ N) {x : E3} (hx : x ∈ Cq A.L Q) :
     |(X.Phi S σ : E3 → ℝ) x| ≤ |amp X Q σ| + CA A.L N * ϱ * ((A.L : ℝ) ^ Q.lev) ^ (-X.D.Δ) := by
   have hL := Lpos (A := A)
@@ -502,7 +515,7 @@ theorem Ok.Phi_sup (hN : 1 ≤ N) {x : E3} (hx : x ∈ Cq A.L Q) :
   have hu : (0 : ℝ) < (A.L : ℝ) ^ Q.lev := by positivity
   set y : E3 := ct A.L Q with hy
   have hyQ : y ∈ Cq A.L Q := ct_Cq Q
-
+  -- 中心处
   have h1 : (X.Phi S σ : E3 → ℝ) y = amp X Q σ + ∑ c ∈ Ef S σ, if c.1.lev + 1 = Q.lev then (X.D.Ic A.L c.1 (σ c).1 : E3 → ℝ) y else 0 := by
     show (X.B : E3 → ℝ) y + ((∑ c ∈ Ef S σ, X.D.Ic A.L c.1 (σ c).1 : Sm) : E3 → ℝ) y = _
     rw [sm_sum_apply, amp, add_assoc, ← hy]
@@ -560,7 +573,7 @@ theorem Ok.Phi_sup (hN : 1 ≤ N) {x : E3} (hx : x ∈ Cq A.L Q) :
       calc _ ≤ (A.L : ℝ) ^ 3 * V := by gcongr
         _ ≤ (A.L : ℝ) ^ 3 * (ϱ * ((A.L : ℝ) ^ 2 * ((A.L : ℝ) ^ Q.lev) ^ (-X.D.Δ))) := by rw [hV]; gcongr
         _ = _ := by ring
-
+  -- 离开中心
   have h3 := lip_conv (φ := X.Phi S σ) (Cq_convex Q) (M := CΦ A.L N * ϱ * ((A.L : ℝ) ^ Q.lev) ^ (-(X.D.Δ + 1))) (fun ν z hz => by
     have := O.Phi_big hS hQ hk (l := [ν]) (by simpa using hN) le_rfl hz
     simpa using this) hyQ hx

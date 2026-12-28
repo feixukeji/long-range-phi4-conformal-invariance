@@ -1,4 +1,10 @@
-/- Smallness conditions. See `theta_large`. -/
+/-
+引理 15.7 的参数：`θ = 2^35 K₀ λ`（`λ = C L^{-Δ}`，`K₀` 与 `L` 无关，所以 `L` 大时 `θ ≤ L^{-(Δ-η)}`），
+`𝖬` 与 `τ` 依赖 `L`、`θ`，`ν = 32 β / θ`，`ε` 最后取小。
+
+用法：`Δ = (3-ε)/4` 依赖 `ε`，而这里 `λ`、`θ` 先于 `ε` 固定。`EstT.scale` 对 `λ` 单调，所以先取 `ε₁`，令
+`λ = C L^{-(3-ε₁)/4}`；对 `ε ≤ ε₁` 前提都成立，`θ` 只比 `L^{-(Δ-η)}` 多一个 `L^{ε₁/4}`。
+-/
 import ConformalPhi4.Eps155
 import ConformalPhi4.Lemma157
 
@@ -14,6 +20,7 @@ open Tiling Step Bulk
 
 attribute [local irreducible] Dg
 
+/-- **引理 15.7 的参数的存在性。** -/
 theorem exists_params' (L : ℕ) (CL cL C₁ K₀ lam θ : ℝ) (hCL : 0 ≤ CL) (hcL : 0 < cL) (hC₁ : 1 ≤ C₁)
     (hθ : 0 < θ) (hθ1 : θ < 1) (hlam : 2 ^ 35 * K₀ * lam ≤ θ) :
     ∃ M₁ M ρ τ Cp : ℝ, ∃ ε₀ > 0, ∀ ε, 0 < ε → ε ≤ ε₀ →
@@ -91,6 +98,7 @@ theorem exists_params' (L : ℕ) (CL cL C₁ K₀ lam θ : ℝ) (hCL : 0 ≤ CL)
     calc 1 * β + E * (32 * β / θ) ≤ 32 * β / θ + E * (32 * β / θ) := by linarith
       _ = _ := by ring
 
+/-- `L` 充分大时 `2^35 K₀ (C L^{-Δ}) ≤ L^{-(Δ-η)} < 1`，即收缩因子可取 `θ = L^{-(Δ-η)}`。 -/
 lemma theta_large {K₀ C Δ η : ℝ} (hη : 0 < η) (hΔ : η < Δ) :
     ∀ᶠ L : ℕ in atTop, 2 ^ 35 * K₀ * (C * (L : ℝ) ^ (-Δ)) ≤ (L : ℝ) ^ (-(Δ - η)) ∧
       (L : ℝ) ^ (-(Δ - η)) < 1 := by

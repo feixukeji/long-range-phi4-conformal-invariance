@@ -1,4 +1,16 @@
-/- Adaptive revelation of noise cells. See `main_le`. -/
+/-
+§15.2：沿揭示次序的归纳。
+
+`C` 是有限个胞腔，每个胞腔的噪声是 `Y = X × X` 的一点 `(ξ, η)`：`ξ` 是原来的噪声，`η` 是一份独立的
+高斯噪声，只供竞争者使用。`W ∈ (0, 1]` 是密度 `e^{-U}`，只依赖各个 `ξ`。
+
+* `Strat`：揭示的规则：由已揭示的部分决定下一个胞腔，或停止；竞争者的比例 `a`、`b` 与平移 `g` 也由已揭示的
+  部分决定。
+* `run`：从状态 `(E, ω')` 出发走到停止：最终揭示的集合、竞争者的噪声、代价之和。
+* `Fr E = -ln Z_E`，`Z_E(ω) = ∫ e^{-U} dμ(E 外的噪声)`。
+* `main_le`：`Z_E(σ) F_E(ω') ≤ ∫ [代价之和 + F_{最终}(竞争者)] W`。
+* `main_eq`：原来的过程取等号，代价是相对熵。
+-/
 import ConformalPhi4.L2Cell
 import Mathlib.MeasureTheory.Integral.Marginal
 
@@ -11,18 +23,17 @@ namespace ConformalPhi4
 
 namespace Reveal
 
--- Noise coordinates of one cell.
+/-- 一个胞腔的噪声坐标。 -/
 abbrev Xc := ℕ → ℝ
 
--- Pair of original and spare noises.
+/-- 原来的噪声与备用的噪声。 -/
 abbrev Yc := Xc × Xc
 
--- Product law of one such pair.
 noncomputable abbrev γY : Measure Yc := (stdγ ℕ).prod (stdγ ℕ)
 
 variable {C : Type*} [Fintype C] [DecidableEq C]
 
--- Adaptive rule for choosing observations and shifts.
+/-- 揭示的规则。 -/
 structure Strat (C : Type*) [DecidableEq C] where
   nxt : Finset C → (C → Yc) → Option C
   a : C → ℝ
@@ -38,25 +49,25 @@ structure Strat (C : Type*) [DecidableEq C] where
   ab : ∀ c, a c ^ 2 + b c ^ 2 = 1
   b1 : ∀ c, a c = 0 → b c = 1
 
--- Measurable weight for the remaining integral.
+/-- 权 `W = e^{-U}`：可测，取值于 `(0, 1]`，只依赖原来的噪声。 -/
 structure Wt (W : (C → Yc) → ℝ≥0∞) : Prop where
   meas : Measurable W
   pos : ∀ σ, 0 < W σ
   le_one : ∀ σ, W σ ≤ 1
   fst : ∀ σ τ, (∀ c, (σ c).1 = (τ c).1) → W σ = W τ
 
--- Partition function conditional on the observed cells.
+/-- `Z_E`。 -/
 noncomputable def Zm (W : (C → Yc) → ℝ≥0∞) (E : Finset C) : (C → Yc) → ℝ≥0∞ :=
   ∫⋯∫⁻_Eᶜ, W ∂fun _ => γY
 
--- Negative logarithm of that partition function.
+/-- `F_E = -ln Z_E`。 -/
 noncomputable def Fr (W : (C → Yc) → ℝ≥0∞) (E : Finset C) (σ : C → Yc) : ℝ := -Real.log (Zm W E σ).toReal
 
--- Conditional cell density against the free law.
+/-- 胞腔 `c` 的条件密度 `f(x) = Z_{E ∪ c}(σ, x)/Z_E(σ)`。 -/
 noncomputable def fr (W : (C → Yc) → ℝ≥0∞) (E : Finset C) (σ : C → Yc) (c : C) (x : Xc) : ℝ :=
   (Zm W (insert c E) (Function.update σ c (x, 0))).toReal / (Zm W E σ).toReal
 
--- Relative entropy of the conditional cell law.
+/-- 条件相对熵。 -/
 noncomputable def hc (W : (C → Yc) → ℝ≥0∞) (E : Finset C) (σ : C → Yc) (c : C) : ℝ := ent (stdγ ℕ) (fr W E σ c)
 
 section Z
@@ -94,6 +105,7 @@ lemma Zm_step {E : Finset C} {c : C} (hc : c ∉ E) (σ : C → Yc) :
   unfold Zm
   rw [h1, lmarginal_insert _ hW.meas h2]
 
+/-- `Z_E` 只依赖原来的噪声。 -/
 lemma Zm_fst {E : Finset C} {σ τ : C → Yc} (h : ∀ c ∈ E, (σ c).1 = (τ c).1) : Zm W E σ = Zm W E τ := by
   unfold Zm lmarginal
   refine lintegral_congr fun y => hW.fst _ _ fun c => ?_
@@ -142,6 +154,7 @@ lemma fr_int {E : Finset C} {c : C} (hc : c ∉ E) (σ : C → Yc) : ∫ x, fr W
   unfold fr
   rw [integral_div, Zr_step hW hc, div_self (Zr_pos hW _ _).ne']
 
+/-- `-ln ∫ e^{-F_{E ∪ c}} = F_E`。 -/
 lemma Fr_step {E : Finset C} {c : C} (hc : c ∉ E) (σ : C → Yc) :
     -Real.log (∫ x, Real.exp (-Fr W (insert c E) (Function.update σ c (x, 0))) ∂(stdγ ℕ)) = Fr W E σ := by
   have h1 : ∀ x, Real.exp (-Fr W (insert c E) (Function.update σ c (x, 0))) =
@@ -151,15 +164,17 @@ lemma Fr_step {E : Finset C} {c : C} (hc : c ∉ E) (σ : C → Yc) :
 
 end Z
 
--- Noise of the comparison cell.
+/-! ### 走到停止 -/
+
+/-- 竞争者在胞腔 `c` 上的噪声。 -/
 noncomputable def Strat.cmp (S : Strat C) (E : Finset C) (σ : C → Yc) (c : C) : Yc :=
   (S.a c • (σ c).1 + S.b c • (σ c).2 + (S.g E σ c).c, 0)
 
--- Entropy cost of a single replacement.
+/-- 代价。 -/
 noncomputable def Strat.cost (S : Strat C) (W : (C → Yc) → ℝ≥0∞) (E : Finset C) (σ : C → Yc) (c : C) : ℝ≥0∞ :=
   ENNReal.ofReal (costf (S.a c) ‖S.g E σ c‖ (hc W E σ c))
 
--- Continue the revelation rule until it stops.
+/-- 从状态 `(E, ω')` 走到停止。 -/
 noncomputable def Strat.run (S : Strat C) (W : (C → Yc) → ℝ≥0∞) (σ : C → Yc) :
     ℕ → Finset C → (C → Yc) → Finset C × (C → Yc) × ℝ≥0∞
   | 0, E, ω => (E, ω, 0)
@@ -170,7 +185,7 @@ noncomputable def Strat.run (S : Strat C) (W : (C → Yc) → ℝ≥0∞) (σ : 
       let r := S.run W σ n (insert c E) (Function.update ω c (S.cmp E σ c))
       (r.1, r.2.1, r.2.2 + S.cost W E σ c)
 
--- Sum of the costs and the comparison free energy at the terminal state.
+/-- 终点的量：代价之和加 `F_{最终}(竞争者)`。`W` 是概率测度的权，`V` 是自由能的权（一般 `W ≤ V`）。 -/
 noncomputable def Strat.val (S : Strat C) (W V : (C → Yc) → ℝ≥0∞) (n : ℕ) (E : Finset C) (ω σ : C → Yc) : ℝ≥0∞ :=
   (S.run W σ n E ω).2.2 + ENNReal.ofReal (Fr V (S.run W σ n E ω).1 (S.run W σ n E ω).2.1)
 
@@ -221,6 +236,7 @@ lemma cmp_meas (E : Finset C) (c : C) : Measurable fun σ => S.cmp E σ c := by
   have h1 : Measurable fun σ : C → Yc => σ c := measurable_pi_apply c
   exact (((h1.fst.const_smul (S.a c)).add (h1.snd.const_smul (S.b c))).add (S.g_meas E c)).prodMk measurable_const
 
+/-- 可测性。 -/
 lemma val_meas (hV : Wt V) : ∀ (n : ℕ) (E : Finset C) (w : (C → Yc) → C → Yc), Measurable w →
     Measurable fun σ => S.val W V n E (w σ) σ
   | 0, E, w, hw => by
@@ -244,7 +260,7 @@ lemma val_meas (hV : Wt V) : ∀ (n : ℕ) (E : Finset C) (w : (C → Yc) → C 
     · simp only [Function.update_of_ne hd]; exact (measurable_pi_apply d).comp hw
 
 omit hW in
-
+/-- 同一状态下，`g`、`cmp` 只依赖已揭示的部分（与本胞腔的噪声）。 -/
 lemma cmp_dep {E : Finset C} {σ τ : C → Yc} (h : ∀ c ∈ E, σ c = τ c) {c : C} (hc : σ c = τ c) :
     S.cmp E σ c = S.cmp E τ c := by
   rw [Strat.cmp, Strat.cmp, S.g_dep E σ τ h, hc]
@@ -262,6 +278,7 @@ lemma cost_dep {E : Finset C} {σ τ : C → Yc} (h : ∀ c ∈ E, σ c = τ c) 
     S.cost W E σ c = S.cost W E τ c := by
   rw [Strat.cost, Strat.cost, S.g_dep E σ τ h, hc_dep hW h]
 
+/-- 一个胞腔：`Z_E F_E(ω') ≤ ∫ Z_{E ∪ c}(σ, y) F_{E ∪ c}(ω', cmp) dy + Z_E · 代价`。 -/
 lemma cell_le (hV : Wt V) {E : Finset C} {c : C} (hc' : c ∉ E) (σ ω : C → Yc) :
     Zm W E σ * ENNReal.ofReal (Fr V E ω) ≤
       ∫⁻ y, Zm W (insert c E) (Function.update σ c y) *
@@ -307,6 +324,7 @@ lemma lm_const {E : Finset C} {σ : C → Yc} {f : (C → Yc) → ℝ≥0∞} {k
     simp [Function.updateFinset, hc]
   · exact hW.meas.comp measurable_updateFinset
 
+/-- **竞争者的归纳。** -/
 theorem main_le (hV : Wt V) : ∀ (n : ℕ) (E : Finset C) (ω σ : C → Yc),
     Zm W E σ * ENNReal.ofReal (Fr V E ω) ≤ (∫⋯∫⁻_Eᶜ, (fun τ => S.val W V n E ω τ * W τ) ∂fun _ => γY) σ
   | 0, E, ω, σ => by
@@ -323,7 +341,7 @@ theorem main_le (hV : Wt V) : ∀ (n : ℕ) (E : Finset C) (ω σ : C → Yc),
         · simp [hx]
       have hm : Measurable fun τ => S.val W V (n + 1) E ω τ * W τ := (val_meas hW hV (n + 1) E (fun _ => ω) measurable_const).mul hW.meas
       rw [e1, lmarginal_insert _ hm (by simp)]
-
+      -- 内层
       have key : ∀ y : Yc, Zm W (insert c E) (Function.update σ c y) *
             ENNReal.ofReal (Fr V (insert c E) (Function.update ω c (S.cmp E (Function.update σ c y) c))) +
             S.cost W E σ c * Zm W (insert c E) (Function.update σ c y) ≤

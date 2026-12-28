@@ -1,9 +1,10 @@
-/- Verification of the covariance and flow hypotheses. See `cauchy_line_lipschitz`. -/
 import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
+
+/-! B14 所用的复直线 Cauchy 估计。 -/
 
 open Metric Set
 
@@ -12,6 +13,8 @@ namespace ConformalPhi4.BMS
 variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
   [NormedAddCommGroup W] [NormedSpace ℂ W]
 
+/-- 两个盒半径不超过 1/4 的点之间，仅需沿复直线的解析性。
+陪域可为非完备的赋范空间。 -/
 theorem cauchy_line_lipschitz {f : V → W} {u v : V} {M : ℝ}
     (hu : ‖u‖ ≤ 1 / 4) (hv : ‖v‖ ≤ 1 / 4)
     (hf : DifferentiableOn ℂ (fun z : ℂ => f (u + z • (v - u)))

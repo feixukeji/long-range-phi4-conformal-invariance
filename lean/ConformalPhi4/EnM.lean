@@ -1,4 +1,6 @@
-/- Local energy estimates. See `hh_meas`. -/
+/-
+命题 15.10：各个随机量的定义、可测性与可积性。
+-/
 import ConformalPhi4.EnD
 import ConformalPhi4.RevealSumP
 
@@ -18,6 +20,9 @@ open Tiling ConformalPhi4.Lattice Reveal Reveal.Alg CD Cpt Cluster
 open Classical in
 section
 
+/-! ### 一个胞腔 -/
+
+/-- 范数的各阶矩有限。 -/
 lemma om_pow_int (D : CD) {L : ℕ} (hL : 3 ≤ L) (N : ℕ) (c : Blk) (k : ℕ) : Integrable (fun ξ => D.om L N c ξ ^ k) (stdγ ℕ) := by
   have h0 := D.lam0_pos (by omega : 0 < L) N
   set lam := D.lam0 L N with hlam
@@ -51,10 +56,10 @@ lemma en_meas (Δ : ℝ) (L : ℕ) (Q : Blk) : Measurable fun φ : Sm => en Δ L
 
 variable {s : SD} (v : VB s) (b : Sm) (K : SD.Cut s)
 
--- Noise space of the cells.
+/-- 胞腔的噪声的空间。 -/
 noncomputable abbrev μC (b : Sm) : Measure ((s.alg b).C → Yc) := Measure.pi fun _ => γY
 
--- Finite measure obtained by weighting the Gaussian coordinates.
+/-- 权对应的有限测度。 -/
 noncomputable abbrev νW (b : Sm) (W : ((s.alg b).C → Yc) → ℝ≥0∞) : Measure ((s.alg b).C → Yc) := (μC b).withDensity W
 
 variable {W : ((s.alg b).C → Yc) → ℝ≥0∞} (hW : Wt W)
@@ -67,7 +72,7 @@ lemma νW_le : νW b W ≤ μC b := by
 include hW in
 lemma νW_fin : IsFiniteMeasure (νW b W) := ⟨lt_of_le_of_lt (νW_le b hW univ) (measure_lt_top _ _)⟩
 
--- Field of the observed cells.
+/-- 场。 -/
 noncomputable abbrev Ph (b : Sm) (K : SD.Cut s) (σ : (s.alg b).C → Yc) : Sm := (SD.cpt K b).Phi (St b K) σ
 
 lemma Ph_meas : Measurable (Ph b K) := by
@@ -75,6 +80,7 @@ lemma Ph_meas : Measurable (Ph b K) := by
     (Finset.measurable_sum _ fun c _ => (s.D.Ic_meas _).comp (measurable_fst.comp (measurable_pi_apply c))).const_add _
   exact Reveal.fin_meas (S := St b K) (f := fun E σ => b + ∑ c ∈ E, s.D.Ic s.L c.1 (σ c).1) h _ ∅
 
+/-- 终块的集合的可测性。 -/
 lemma Om_ms (j : ℕ) (a : Pos) : MeasurableSet {σ | a ∈ Ωf (St b K) σ j} := by
   have h : ∀ E : Finset (s.alg b).C, Measurable fun σ : (s.alg b).C → Yc => a ∈ (s.alg b).Ω E σ j := fun E => measurable_to_prop (by
     convert Ω_meas (A := s.alg b) E j a using 1; ext σ; simp)
@@ -91,6 +97,7 @@ lemma Ef_ms (c : (s.alg b).C) : MeasurableSet {σ | c ∈ Ef (St b K) σ} := by
   have h : ∀ E : Finset (s.alg b).C, Measurable fun _σ : (s.alg b).C → Yc => c ∈ E := fun E => measurable_const
   exact measurableSet_setOfPred.2 (Reveal.fin_meas (S := St b K) (f := fun E _ => c ∈ E) h (Fintype.card (s.alg b).C) ∅)
 
+/-- 终块都在 `Cl` 中。 -/
 lemma fin_sub (σ : (s.alg b).C → Yc) : fin' (St b K) σ ⊆ s.Cl := fun Q hQ => by
   obtain ⟨h1, h2⟩ := mem_fin'.1 hQ
   rcases Nat.eq_zero_or_pos Q.lev with h0 | h0
@@ -101,17 +108,19 @@ lemma fin_sub (σ : (s.alg b).C → Yc) : fin' (St b K) σ ⊆ s.Cl := fun Q hQ 
     rw [abs_le]; omega
   · exact fin_Cl b h2 h0
 
--- Conditional entropies restricted to the chosen region.
+/-! ### 各个量 -/
+
+/-- 已揭示的胞腔的条件相对熵，限制在 `p` 上。 -/
 noncomputable def hh (W : ((s.alg b).C → Yc) → ℝ≥0∞) (p : Blk → Prop) (σ : (s.alg b).C → Yc) : ℝ :=
   ((St b K).psum (fun E σ c => if p c.1 then ENNReal.ofReal (hc W E σ c) else 0) σ (Fintype.card (s.alg b).C) ∅).toReal
 
--- Quartic energy of the terminal blocks.
+/-- 终块的能量。 -/
 noncomputable def ee (p : Blk → Prop) (σ : (s.alg b).C → Yc) : ℝ := ∑ Q ∈ (fin' (St b K) σ).filter p, en s.D.Δ s.L (Ph b K σ) Q
 
--- Count of terminal blocks.
+/-- 终块的个数。 -/
 noncomputable def tt (p : Blk → Prop) (σ : (s.alg b).C → Yc) : ℝ := ((fin' (St b K) σ).filter p).card
 
--- Sum over the cells read before stopping.
+/-- 已揭示的胞腔中的和。 -/
 noncomputable def sE (p : Blk → Prop) (f : (s.alg b).C → Yc → ℝ) (σ : (s.alg b).C → Yc) : ℝ := ∑ c ∈ (Ef (St b K) σ).filter (fun c => p c.1), f c (σ c)
 
 lemma ee_nonneg (p : Blk → Prop) (σ : (s.alg b).C → Yc) : 0 ≤ ee b K p σ := Finset.sum_nonneg fun _ _ => en_nonneg _ _
@@ -150,6 +159,7 @@ lemma sE_meas (p : Blk → Prop) {f : (s.alg b).C → Yc → ℝ} (hf : ∀ c, M
   rw [sE_eq]
   exact Finset.measurable_sum _ fun c _ => ((hf c).comp (measurable_pi_apply c)).indicator (Ef_ms b K c)
 
+/-- 可积性：每个胞腔的量可积。 -/
 lemma sE_int (p : Blk → Prop) {f : (s.alg b).C → Yc → ℝ} (hf : ∀ c, Integrable (f c) γY) : Integrable (sE b K p f) (μC b) := by
   rw [sE_eq]
   refine integrable_finsetSum _ fun c _ => ?_
@@ -159,6 +169,7 @@ lemma psum_all (ψ : Finset (s.alg b).C → ((s.alg b).C → Yc) → (s.alg b).C
     (St b K).psum ψ σ (Fintype.card (s.alg b).C) ∅ = ∑ c ∈ Ef (St b K) σ, ψ (pre (St b K) σ c) σ c := by
   rw [Strat.psum, Finset.sdiff_empty]; rfl
 
+/-- 只依赖本胞腔的和。 -/
 lemma sE_psum (p : Blk → Prop) {f : (s.alg b).C → Yc → ℝ} (hf : ∀ c y, 0 ≤ f c y) (σ : (s.alg b).C → Yc) :
     (St b K).psum (fun _ σ c => if p c.1 then ENNReal.ofReal (f c (σ c)) else 0) σ (Fintype.card (s.alg b).C) ∅ = ENNReal.ofReal (sE b K p f σ) := by
   rw [psum_all, sE, ENNReal.ofReal_sum_of_nonneg fun c _ => hf c _, Finset.sum_filter]

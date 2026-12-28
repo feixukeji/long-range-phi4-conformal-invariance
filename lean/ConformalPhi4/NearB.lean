@@ -1,4 +1,6 @@
-/- Estimates near a boundary. See `TF.GQ'`. -/
+/-
+引理 15.12，近处：测试函数的权 `ϖ` 与各个求和。
+-/
 import ConformalPhi4.NearA
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -14,7 +16,7 @@ namespace FC
 
 open Tiling ConformalPhi4.Lattice Reveal Reveal.Alg CD Cpt Cluster
 
--- Spatial weight for the near part.
+/-- 权。 -/
 noncomputable def vp (t : ℝ) (x₀ y : E3) : ℝ := ((1 + ‖y - x₀‖ / t) ^ 4)⁻¹
 
 lemma vp_pos {t : ℝ} (ht : 0 < t) (x₀ y : E3) : 0 < vp t x₀ y := by unfold vp; positivity
@@ -22,6 +24,7 @@ lemma vp_le {t : ℝ} (ht : 0 < t) (x₀ y : E3) : vp t x₀ y ≤ 1 := by
   have : 0 ≤ ‖y - x₀‖ / t := by positivity
   unfold vp; exact inv_le_one_of_one_le₀ (one_le_pow₀ (by linarith))
 
+/-- 相近的点处权相近。 -/
 lemma vp_near {t : ℝ} (ht : 0 < t) {x₀ y y' : E3} {a : ℝ} (ha : 0 ≤ a) (h : ‖y - y'‖ ≤ a * t) : vp t x₀ y ≤ (1 + a) ^ 4 * vp t x₀ y' := by
   have h1 : ‖y' - x₀‖ / t ≤ ‖y - x₀‖ / t + a := by
     rw [div_add' _ _ _ ht.ne', div_le_div_iff_of_pos_right ht]
@@ -33,7 +36,7 @@ lemma vp_near {t : ℝ} (ht : 0 < t) {x₀ y y' : E3} {a : ℝ} (ha : 0 ≤ a) (
   rw [← div_eq_mul_inv, le_div_iff₀ (by positivity), inv_mul_le_iff₀ (by positivity), ← mul_pow]
   exact pow_le_pow_left₀ (by positivity) (by nlinarith) 4
 
--- Integral of the fourth-power decay profile.
+/-- `∫ (1+‖x‖)^{-4}`。 -/
 noncomputable def I4 : ℝ := ∫ x : E3, ((1 + ‖x‖) ^ 4)⁻¹
 
 lemma I4_int : Integrable (fun x : E3 => ((1 + ‖x‖) ^ 4)⁻¹) volume := by
@@ -62,7 +65,7 @@ section
 
 variable {s : SD} {b : Sm} {S : Strat (s.alg b).C} {σ : (s.alg b).C → Yc}
 
--- Length at the highest retained scale.
+/-- 最粗的尺度。 -/
 noncomputable def tJ (s : SD) : ℝ := (s.L : ℝ) ^ s.J
 
 lemma tJ_pos : 0 < tJ s := s.t0
@@ -72,6 +75,7 @@ lemma lev_tJ {Q : Blk} (h : Q.lev ≤ s.J) : (s.L : ℝ) ^ Q.lev ≤ tJ s := pow
 lemma ct_dist {Q : Blk} {x : E3} (h : x ∈ Cq s.L Q) : ‖x - (ct s.L Q : E3)‖ ≤ (s.L : ℝ) ^ Q.lev / 2 :=
   (pi_norm_le_iff_of_nonneg (by have := s.L0; positivity)).2 fun k => by rw [Pi.sub_apply, Real.norm_eq_abs]; exact h k
 
+/-- `Σ_Q ϖ_Q (L^k/t)³ ≤ C`。 -/
 theorem sum_vp (x₀ : E3) : ∑ Q ∈ fin' S σ, vp (tJ s) x₀ (ct s.L Q) * ((s.L : ℝ) ^ Q.lev / tJ s) ^ 3 ≤ 6 * I4 := by
   have ht := tJ_pos (s := s)
   have hv := vp_int ht x₀
@@ -99,7 +103,7 @@ theorem sum_vp (x₀ : E3) : ∑ Q ∈ fin' S σ, vp (tJ s) x₀ (ct s.L Q) * ((
   calc _ ≤ 6 * (tJ s ^ 3)⁻¹ * (tJ s ^ 3 * I4) := mul_le_mul_of_nonneg_left h6 (by positivity)
     _ = _ := by field_simp
 
--- Test for a localized projection.
+/-- 测试函数。 -/
 structure TF (s : SD) (g : Sm) (x₀ : E3) (d Cg : ℝ) : Prop where
   cs : Cs g
   C0 : 0 < Cg
@@ -108,7 +112,7 @@ structure TF (s : SD) (g : Sm) (x₀ : E3) (d Cg : ℝ) : Prop where
 
 variable {g : Sm} {x₀ : E3} {d Cg : ℝ}
 
--- Bound on a test near a terminal block.
+/-- 终块附近的界。 -/
 noncomputable def GT (s : SD) (x₀ : E3) (d Cg : ℝ) (Q : Blk) : ℝ := if ‖(ct s.L Q : E3) - x₀‖ ≤ d + 2 * tJ s then 40 * Cg * tJ s ^ (s.D.Δ - 3) * vp (tJ s) x₀ (ct s.L Q) else 0
 
 lemma GT_nonneg (hC : 0 ≤ Cg) (Q : Blk) : 0 ≤ GT s x₀ d Cg Q := by

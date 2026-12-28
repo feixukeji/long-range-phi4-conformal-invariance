@@ -1,4 +1,7 @@
-/- The special conformal Ward identity. See `conf_sct`. -/
+/-
+引理 4.1 与命题 12.1 中的 `D(x,y)`：对径向的协方差 `C₀` 与共形 Killing 场，
+`D(x,y) = (σ(x)+σ(y))/2 · [(2Δ + z·∂)C₀](x-y)`。
+-/
 import ConformalPhi4.WardCut3
 
 open MeasureTheory Filter Topology Set
@@ -11,10 +14,10 @@ namespace Ward1
 
 open Flow.FC
 
--- Euclidean inner product in product coordinates.
+/-- 欧氏内积（`E3` 上的范数是最大值范数）。 -/
 def dot (x y : E3) : ℝ := ∑ ν, x ν * y ν
 
--- Invariance under changes preserving the Euclidean radius.
+/-- 径向函数：只依赖欧氏长度。 -/
 def Radial (f : Sm) : Prop := ∀ x y : E3, dot x x = dot y y → (f : E3 → ℝ) x = (f : E3 → ℝ) y
 
 lemma dir_eq (f : Sm) (z w : E3) : fderiv ℝ (f : E3 → ℝ) z w = ∑ ν, w ν * (pd ν f : E3 → ℝ) z := by
@@ -25,6 +28,7 @@ lemma dir_eq (f : Sm) (z w : E3) : fderiv ℝ (f : E3 → ℝ) z w = ∑ ν, w �
   refine Finset.sum_congr rfl fun ν _ => ?_
   rw [map_smul, smul_eq_mul, pd_apply]
 
+/-- 径向函数沿切向的导数为零。 -/
 lemma Radial.tangent {f : Sm} (hf : Radial f) {z w : E3} (h0 : dot z w = 0) (h1 : dot w w = dot z z) :
     fderiv ℝ (f : E3 → ℝ) z w = 0 := by
   have hp : HasDerivAt (fun θ : ℝ => Real.cos θ • z + Real.sin θ • w) w 0 := by
@@ -46,6 +50,7 @@ lemma Radial.tangent {f : Sm} (hf : Radial f) {z w : E3} (h0 : dot z w = 0) (h1 
   rw [show (f : E3 → ℝ) ∘ (fun θ : ℝ => Real.cos θ • z + Real.sin θ • w) = fun _ => (f : E3 → ℝ) z from hc] at h3
   exact h3.unique (hasDerivAt_const 0 _)
 
+/-- `|z|² ∂_w f(z) = (w·z) ∂_z f(z)`。 -/
 lemma Radial.dir {f : Sm} (hf : Radial f) (z w : E3) :
     dot z z * fderiv ℝ (f : E3 → ℝ) z w = dot w z * fderiv ℝ (f : E3 → ℝ) z z := by
   by_cases hz : dot z z = 0
@@ -81,10 +86,10 @@ lemma Radial.dir {f : Sm} (hf : Radial f) (z w : E3) :
 
 variable {ξ : Fin 3 → E3 → ℝ} {σ : E3 → ℝ} {C₀ : Sm} {Δ : ℝ}
 
--- Euler derivative of the covariance including its scaling weight.
+/-- `(2Δ + z·∂) C₀`。 -/
 noncomputable def eul (Δ : ℝ) (C₀ : Sm) (z : E3) : ℝ := 2 * Δ * (C₀ : E3 → ℝ) z + ∑ ν, z ν * (pd ν C₀ : E3 → ℝ) z
 
--- Evaluate the covariance variation for a conformal vector field.
+/-- **引理 4.1。** 若 `(ξ(x)-ξ(y))·(x-y) = (σ(x)+σ(y))/2 |x-y|²`，则 `D(x,y) = (σ(x)+σ(y))/2 · [(2Δ+z∂)C₀](x-y)`。 -/
 theorem DD_conf (hr : Radial C₀) {x y : E3} (hc : ∑ ν, (ξ ν x - ξ ν y) * (x ν - y ν) = (σ x + σ y) / 2 * dot (x - y) (x - y)) :
     DD ξ (fun x => Δ * σ x) C₀ x y = (σ x + σ y) / 2 * eul Δ C₀ (x - y) := by
   have hneg : ∀ z : E3, (C₀ : E3 → ℝ) (-z) = (C₀ : E3 → ℝ) z := fun z => hr _ _ (by simp [dot])
@@ -127,9 +132,11 @@ theorem DD_conf (hr : Radial C₀) {x y : E3} (hc : ∑ ν, (ξ ν x - ξ ν y) 
       exact mul_left_cancel₀ h0 this
   rw [e1, h3, h6, eul, h4]; ring
 
+/-- 伸缩 `ξ = x`，`σ = 1`。 -/
 lemma conf_dil (x y : E3) : ∑ ν, (x ν - y ν) * (x ν - y ν) = ((1 : ℝ) + 1) / 2 * dot (x - y) (x - y) := by
   simp only [dot, Fin.sum_univ_three, Pi.sub_apply]; ring
 
+/-- 特殊共形变换 `ξ_b(x) = 2(b·x)x - |x|²b`，`σ = 2 b·x`。 -/
 lemma conf_sct (b x y : E3) : ∑ ν, ((2 * dot b x * x ν - dot x x * b ν) - (2 * dot b y * y ν - dot y y * b ν)) * (x ν - y ν) =
     (2 * dot b x + 2 * dot b y) / 2 * dot (x - y) (x - y) := by
   simp only [dot, Fin.sum_univ_three, Pi.sub_apply]; ring

@@ -1,4 +1,8 @@
-/- Global conformal covariance. See `mobius_covariance`. -/
+/-
+定理 6.4 / 定理 A 第 3 条、定理 D 第 4 条的共同部分：
+平移、旋转、伸缩不变性加特殊共形 Ward 恒等式 ⟹ 对一切 Möbius 变换协变（`d ≥ 2`）。
+本文件不依赖 Brydges–Mitter–Scoppola 的任何估计。
+-/
 import ConformalPhi4.Mobius
 import ConformalPhi4.Ward
 
@@ -14,10 +18,10 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 variable {ι : Type*} [Fintype ι]
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
 
--- Finite coordinate expression of a compactified map.
+/-- `f` 在有限点附近的表示（在 `∞` 处取约定值 `0`）。 -/
 noncomputable def finPart (f : Equiv.Perm (OnePoint E)) (x : E) : E := (f x).elim 0 id
 
--- Absolute Jacobian determinant.
+/-- Jacobi 行列式的绝对值 `|J_f(x)|`。 -/
 noncomputable def absJac (f : Equiv.Perm (OnePoint E)) (x : E) : ℝ :=
   |(fderiv ℝ (finPart f) x).det|
 
@@ -56,7 +60,8 @@ lemma absJac_inv {f : Equiv.Perm (OnePoint E)} {r : ℝ} (hr : 0 < r) {A : E ≃
 
 variable [MeasurableSpace E] [BorelSpace E]
 
--- Continuity, similarity symmetries and the weak conformal identity.
+/-- `n` 点函数的假设：连续，平移、`O(d)` 不变，伸缩协变，满足特殊共形 Ward 恒等式。
+第 4 稿中：费米模型由定理 5.3、6.2 给出；`φ⁴` 由命题 10.3、推论 12.5、定理 12.7、命题 13.1 给出。 -/
 structure WardData (Δ : ℝ) (S : (ι → E) → F) : Prop where
   cont : ContinuousOn S (Conf ι E)
   transl : ∀ (a : E), ∀ x ∈ Conf ι E, S (fun i => x i + a) = S x
@@ -65,7 +70,8 @@ structure WardData (Δ : ℝ) (S : (ι → E) → F) : Prop where
     S (fun i => r • x i) = (r ^ (-(Fintype.card ι * Δ))) • S x
   special : SpecialWard Δ S
 
--- Integrate the weak Ward identity to obtain the Jacobian formula for any finite image configuration.
+/-- **Möbius 协变**（定理 6.4）。对 `d ≥ 2`、一切 Möbius 变换 `f` 与互异且 `f(x_i) ≠ ∞` 的点，
+`S(x) = ∏ |J_f(x_i)|^{Δ/d} S(f(x))`。 -/
 theorem mobius_covariance (hd : 2 ≤ Module.finrank ℝ E) {Δ : ℝ} {S : (ι → E) → F}
     (hS : WardData Δ S) {f : Equiv.Perm (OnePoint E)} (hf : f ∈ Mobius E)
     {x y : ι → E} (hx : Function.Injective x) (hy : ∀ i, f (x i) = (y i : OnePoint E)) :
@@ -77,7 +83,7 @@ theorem mobius_covariance (hd : 2 ≤ Module.finrank ℝ E) {Δ : ℝ} {S : (ι 
     intro t ht
     rw [← Real.rpow_natCast, ← Real.rpow_mul ht]
     congr 1; field_simp
-
+  -- 相似变换的协变性
   have hsim : ∀ (r : ℝ) (_ : 0 < r) (A : E ≃ₗᵢ[ℝ] E) (a : E), ∀ z ∈ Conf ι E,
       S z = (r ^ Δ) ^ Fintype.card ι • S (fun i => r • A (z i) + a) := by
     intro r hr A a z hz

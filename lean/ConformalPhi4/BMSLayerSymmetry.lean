@@ -1,5 +1,6 @@
-/- Layer symmetry in the renormalization group. See `RemainderClass.relabel`. -/
 import ConformalPhi4.BMSLayerRemainders
+
+/-! 同一规范坐标系下，重标记与平移、反射交换。 -/
 
 open Finset
 namespace ConformalPhi4.BMS

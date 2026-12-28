@@ -1,4 +1,6 @@
-/- The Fourier representation of the covariance. See `cov_split`. -/
+/-
+协方差的尺度分解（续）：对 `τ` 积分。
+-/
 import ConformalPhi4.FourCov
 
 open MeasureTheory Filter Topology Set
@@ -15,7 +17,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 namespace FourCov
 
--- Squared Fourier profile on a radial ray.
+/-- 径向的剖面 `Γ(s) = |Ĝ(s e)|²`。 -/
 noncomputable def prf (G : 𝓢(E, ℝ)) (e : E) (s : ℝ) : ℝ := ‖FT E G (s • e)‖ ^ 2
 
 lemma prf_nonneg (G : 𝓢(E, ℝ)) (e : E) (s : ℝ) : 0 ≤ prf G e s := by unfold prf; positivity
@@ -23,6 +25,7 @@ lemma prf_nonneg (G : 𝓢(E, ℝ)) (e : E) (s : ℝ) : 0 ≤ prf G e s := by un
 lemma prf_cont (G : 𝓢(E, ℝ)) (e : E) : Continuous (prf G e) :=
   (((FT E G).continuous.comp (continuous_id.smul continuous_const)).norm).pow 2
 
+/-- `∫_0^∞ s^{q} Γ(s) ds` 收敛（`q > -1`）。 -/
 lemma prf_int (G : 𝓢(E, ℝ)) {e : E} (he : ‖e‖ = 1) {q : ℝ} (hq : -1 < q) : IntegrableOn (fun s : ℝ => s ^ q * prf G e s) (Ioi 0) := by
   have hsplit : Ioi (0 : ℝ) = Ioc 0 1 ∪ Ioi 1 := (Ioc_union_Ioi_eq_Ioi zero_le_one).symm
   have hm : AEStronglyMeasurable (fun s : ℝ => s ^ q * prf G e s) volume := ((measurable_id.pow_const q).mul (prf_cont G e).measurable).aestronglyMeasurable
@@ -55,12 +58,13 @@ lemma prf_int (G : 𝓢(E, ℝ)) {e : E} (he : ‖e‖ = 1) {q : ℝ} (hq : -1 <
           exact Real.rpow_le_rpow_of_nonpos hs0 (by linarith) (by have : (0 : ℝ) ≤ N := Nat.cast_nonneg N; linarith)
       _ = _ := by rw [sub_eq_add_neg, Real.rpow_add hs0]; ring
 
--- Normalization constant of the homogeneous covariance.
+/-- 归一化常数 `κ_G = (2π)^{a} ∫_0^∞ s^{a-1} Γ(s) ds`，`a = d - 2Δ`。 -/
 noncomputable def kap (a : ℝ) (G : 𝓢(E, ℝ)) (e : E) : ℝ := (2 * Real.pi) ^ a * ∫ s in Ioi (0 : ℝ), s ^ (a - 1) * prf G e s
 
 lemma kap_nonneg (a : ℝ) (G : 𝓢(E, ℝ)) (e : E) : 0 ≤ kap a G e :=
   mul_nonneg (by have := Real.pi_pos; positivity) (setIntegral_nonneg measurableSet_Ioi fun s hs => mul_nonneg (Real.rpow_nonneg (le_of_lt hs) _) (prf_nonneg _ _ _))
 
+/-- 径向的函数的 Fourier 变换是径向的。 -/
 lemma ft_rad {G : 𝓢(E, ℝ)} (hG : ∀ (A : E ≃ₗᵢ[ℝ] E) x, G (A x) = G x) {k k' : E} (h : ‖k‖ = ‖k'‖) : FT E G k = FT E G k' := by
   set A : E ≃ₗᵢ[ℝ] E := (ℝ ∙ (k - k'))ᗮ.reflection
   have h1 : A k = k' := Submodule.reflection_sub h
@@ -69,6 +73,7 @@ lemma ft_rad {G : 𝓢(E, ℝ)} (hG : ∀ (A : E ≃ₗᵢ[ℝ] E) x, G (A x) = 
   rw [h3, h1] at h2
   exact h2
 
+/-- 对 `τ` 的积分。 -/
 lemma tau_int {a : ℝ} (ha : 0 < a) {G : 𝓢(E, ℝ)} (hG : ∀ (A : E ≃ₗᵢ[ℝ] E) x, G (A x) = G x) {e : E} (he : ‖e‖ = 1) {k : E} (hk : k ≠ 0) :
     ∫⁻ τ in Ioi (0 : ℝ), ENNReal.ofReal (τ ^ (a - 1) * ‖FT E G (τ • k)‖ ^ 2) = ENNReal.ofReal ((2 * Real.pi * ‖k‖) ^ (-a) * kap a G e) := by
   have hk0 : 0 < ‖k‖ := norm_pos_iff.2 hk
@@ -99,6 +104,7 @@ lemma tau_int {a : ℝ} (ha : 0 < a) {G : 𝓢(E, ℝ)} (hG : ∀ (A : E ≃ₗ�
 
 variable [Nontrivial E]
 
+/-- **协方差的尺度分解。** `∫_0^∞ dτ τ^{a-1-2d} ‖h ⋆ G_τ‖² = κ_G ∫ |ĥ|² (2π|k|)^{-a}`。 -/
 theorem cov_split {a : ℝ} (ha : 0 < a) (ha' : a < Module.finrank ℝ E) (h : 𝓢(E, ℝ)) {G : 𝓢(E, ℝ)} (hG : ∀ (A : E ≃ₗᵢ[ℝ] E) x, G (A x) = G x) {e : E} (he : ‖e‖ = 1) :
     ∫⁻ τ in Ioi (0 : ℝ), ENNReal.ofReal (τ ^ (a - 1 - 2 * Module.finrank ℝ E)) * ∫⁻ z, ENNReal.ofReal (cvv τ h G z ^ 2) =
       ENNReal.ofReal (kap a G e * ∫ k : E, ‖FT E h k‖ ^ 2 * (2 * Real.pi * ‖k‖) ^ (-a)) := by
@@ -112,7 +118,7 @@ theorem cov_split {a : ℝ} (ha : 0 < a) (ha' : a < Module.finrank ℝ E) (h : �
       by_contra hn
       have h3 := integral_undef hn
       rw [h1] at h3
-
+      -- 有界连续乘可积
       apply hn
       have j1 : Integrable fun k => ‖FT E h k‖ ^ 2 := (memLp_two_iff_integrable_sq_norm (FT E h).continuous.aestronglyMeasurable).1 ((FT E h).memLp 2)
       obtain ⟨C, hC, m, hd⟩ := op_decay (FT E) 0

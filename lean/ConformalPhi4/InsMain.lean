@@ -1,4 +1,10 @@
-/- Transport of a local insertion. See `tX_bad`. -/
+/-
+主项 `𝓛⁰ w` 的分解：`𝓛⁰ w = ∑_X t_X`。对小的 `X ⊂ Ω_{i+1}`，
+
+  `t_X = a_X e^{-V'(Z)} + a_X · err_Z + G_X`，`Z = L⁻¹ X̄`，
+
+`G_X` 由一阶 Taylor 展开得因子 `λ`（常数与 `L` 无关），`err_Z` 是 `V' - Ṽ_L = -V_{F₁}` 与真空能的贡献。
+-/
 import ConformalPhi4.InsTaylor
 
 open Finset MeasureTheory ProbabilityTheory Filter Topology
@@ -21,7 +27,7 @@ namespace Bulk
 
 variable (B : Bulk F) (Om : ℕ → Finset (Fin 3 → ℤ)) (V0 : Blk → 𝔽 → ℝ) (x₀ : Blk)
 
--- Principal term for a single input set.
+/-- 主项中 `X` 的一项。 -/
 noncomputable def tX (i : ℕ) (w : Finset Blk → 𝔽 → ℝ) (X Z : Finset Blk) (φ : 𝔽) : ℝ :=
   (∏ l ∈ Z, B.cst ((mg L Om i).image (cls L Om i)) l)⁻¹ *
     (𝔼 (B.N i) (KS (B.N i) (B.cells Om i) w φ X) *
@@ -33,26 +39,27 @@ lemma LL0_eq (i : ℕ) (w : Finset Blk → 𝔽 → ℝ) (Z : Finset Blk) (φ : 
         B.tX Om V0 i w X Z φ := by
   rw [LL0, mul_sum]; rfl
 
--- Scalar projection on a small set.
+/-- 提出的常数。 -/
 noncomputable def aX (i : ℕ) (w : Finset Blk → 𝔽 → ℝ) (X : Finset Blk) : ℝ :=
   kS (B.N i) (B.cells Om i) (w X) 0 * ∏ x ∈ X, Real.exp (B.Vt x 0)
 
--- Activity with its constant contribution removed.
+/-- 减去常数项之后的活动度。 -/
 noncomputable def J1 (i : ℕ) (w : Finset Blk → 𝔽 → ℝ) (X : Finset Blk) (φ : 𝔽) : ℝ :=
   kS (B.N i) (B.cells Om i) (w X) φ - B.aX Om i w X * ∏ x ∈ X, Real.exp (-B.Vt x φ)
 
--- Contracting part of the leading term.
+/-- 主项的收缩部分。 -/
 noncomputable def GX (i : ℕ) (w : Finset Blk → 𝔽 → ℝ) (X : Finset Blk) (φ : 𝔽) : ℝ :=
   (∏ l ∈ X.image (up (L := L)), Real.exp (B.E0 l))⁻¹ * (B.J1 Om i w X φ *
     Real.exp (-∑ x ∈ kids L (X.image (up (L := L))) \ X, B.Vt x φ))
 
--- Change between the tilde and updated potentials.
+/-- `e^{-Ṽ_L}` 与新的权之差。 -/
 noncomputable def errZ (Z : Finset Blk) (φ : 𝔽) : ℝ :=
   (∏ l ∈ Z, Real.exp (B.E0 l))⁻¹ * Real.exp (-∑ x ∈ kids L Z, B.Vt x φ) -
     ∏ l ∈ Z, Real.exp (-B.V l φ)
 
 variable {B Om V0 x₀} {κ₀ cP R lam K₀ A : ℝ} {i : ℕ}
 
+/-- `Z ⊂ Ω_{i+1}` 中的旧块。 -/
 lemma units_eq (h : Levels L Om) (i : ℕ) {Z : Finset Blk} (hZ : Z ⊆ act Om (i + 1)) :
     units (cls L Om i) (tl L Om i) Z = kids L Z ∧ kids L Z ⊆ mg L Om i := by
   have hZl : ∀ l ∈ Z, l.lev = i + 1 := fun l hl => (mem_act.1 (hZ hl)).1
@@ -85,6 +92,7 @@ lemma up_act (h : Levels L Om) (i : ℕ) {X : Finset Blk} (hX : X ⊆ mg L Om i)
     X.image (up (L := L)) ⊆ act Om (i + 1) := by
   rw [← up_image i hX, ← image_mg h i]; exact image_subset_image hX
 
+/-- 小集的主项的分解。 -/
 lemma tX_good (h : Levels L Om) (i : ℕ) (w : Finset Blk → 𝔽 → ℝ) {X : Finset Blk}
     (hX : X ⊆ mg L Om i) (φ : 𝔽) :
     B.tX Om V0 i w X (X.image (up (L := L))) φ =
@@ -108,6 +116,8 @@ lemma tX_good (h : Levels L Om) (i : ℕ) (w : Finset Blk → 𝔽 → ℝ) {X :
   rw [tX, hu, h1, h2, GX, errZ, J1, h3]
   have h4 : 𝔼 (B.N i) (KS (B.N i) (B.cells Om i) w φ X) = kS (B.N i) (B.cells Om i) (w X) φ := rfl
   rw [h4]; ring
+
+/-! ### 界 -/
 
 lemma exp_log2 : Real.exp (Real.log 2) = 2 := Real.exp_log (by norm_num)
 
@@ -148,6 +158,7 @@ lemma aX_le (hT : B.EstT lam K₀) (hX : X ⊆ mg L Om i) (h8 : X.card ≤ 8) (h
     _ ≤ (A * 2 ^ 8) * 2 ^ 8 := by gcongr
     _ = _ := by ring
 
+/-- `J₁` 的界（常数与 `L` 无关），`J₁(0) = 0`。 -/
 lemma J1_bd (hE : B.Est κ₀ cP R) (hT : B.EstT lam K₀) (hX : X ⊆ mg L Om i) (h8 : X.card ≤ 8)
     (hw : F.Bd X (w X) A) (hA : 0 ≤ A) :
     F.Nice X (B.J1 Om i w X) ∧ B.J1 Om i w X 0 = 0 ∧ ∀ φ f, (∀ x ∈ X, F.p x f ≤ 1) →
@@ -191,6 +202,7 @@ lemma J1_bd (hE : B.Est κ₀ cP R) (hT : B.EstT lam K₀) (hX : X ⊆ mg L Om i
           (mul_nonneg hA (zero_le_one.trans h9))
       _ = _ := by ring
 
+/-- **收缩**：`G_X` 的范数带因子 `λ = L^{-Δ}`，常数与 `L` 无关。 -/
 theorem GX_bd (h : Levels L Om) (hE : B.Est κ₀ cP R) (hT : B.EstT lam K₀) (hX : X ⊆ mg L Om i)
     (h8 : X.card ≤ 8) (hc : Conn (Tch L) X) (hw : F.Bd X (w X) A) (hA : 0 ≤ A) :
     F.Bd (X.image (up (L := L))) (B.GX Om i w X) (2 ^ 33 * K₀ * lam * A) := by
@@ -248,6 +260,7 @@ theorem GX_bd (h : Levels L Om) (hE : B.Est κ₀ cP R) (hT : B.EstT lam K₀) (
     _ ≤ 2 ^ 33 * lam * A * e * (K₀ * e) := mul_le_mul_of_nonneg_left hT2 (by positivity)
     _ = _ := by rw [← he2]; ring
 
+/-- `kids` 按所在的新块分组。 -/
 lemma sum_kids (hodd : Odd L) {Z : Finset Blk} (hZ : ∀ l ∈ Z, l.lev = i + 1) (g : Blk → ℝ) :
     ∑ x ∈ kids L Z, g x = ∑ l ∈ Z, ∑ x ∈ kids L {l}, g x := by
   rw [← sum_fiberwise_of_maps_to (s := kids L Z) (t := Z) (g := up (L := L))
@@ -258,6 +271,7 @@ lemma sum_kids (hodd : Odd L) {Z : Finset Blk} (hZ : ∀ l ∈ Z, l.lev = i + 1)
     rw [mem_singleton.1 hl']; exact hZ l hl, mem_singleton]
   exact ⟨fun h => h.2, fun h => ⟨h ▸ hl, h⟩⟩
 
+/-- `err_Z` 的界。 -/
 theorem errZ_bd (hodd : Odd L) (hE : B.Est κ₀ cP R) (hR : 2 < R) {Z : Finset Blk}
     (hZ : ∀ l ∈ Z, l.lev = i + 1) (h8 : Z.card ≤ 8) :
     F.Bd Z (B.errZ Z) (2 ^ 8 * (7 * 4 ^ 8 * (2 / R))) := by
@@ -320,6 +334,7 @@ theorem errZ_bd (hodd : Odd L) (hE : B.Est κ₀ cP R) (hR : 2 < R) {Z : Finset 
         gcongr
     _ = _ := by ring
 
+/-- 其余的主项（大的，或伸到 `Ω_{i+1}` 之外的聚合物）。 -/
 theorem tX_bad (h : Levels L Om) (hE : B.Est κ₀ cP R) (hcP : 0 ≤ cP) (hX : X ∈ polys (tl L Om i))
     (hw : F.Bd X (w X) A) (hA : 0 ≤ A) :
     F.Bd (X.image (cls L Om i)) (B.tX Om V0 i w X (X.image (cls L Om i)))

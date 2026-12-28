@@ -1,4 +1,13 @@
-/- Bounds on paths. See `card_image_le`. -/
+/-
+几何（引理 9.1(a) 用到的那一半）：取 `L`-闭包时块数的减少。
+
+  * `exists_walk`：连通的有限集有一条经过每个点、长度不超过 `2|X| - 1` 的行走；
+  * `card_image_le`：若每 `m` 步以内的行走在商映射 `q` 下至多有 `N` 个像，则 `|q(X)| ≤ N (2|X| / m + 1)`；
+  * 格 `ℤ³` 上，`q` 为除以 `L` 取整时，`N = 8`，`m = L`，于是 `|X| ≥ 9`、`L ≥ 180` 时
+    `|q(X)| ≤ (8/9) |X|`。
+
+不用生成树。
+-/
 import ConformalPhi4.Cluster
 import Mathlib.Data.List.Chain
 import Mathlib.Algebra.Order.Floor.Defs
@@ -25,9 +34,10 @@ section
 
 variable {ι κ : Type*} {T : ι → ι → Prop}
 
+/-- 连通集有短的闭行走（以列表表示，相邻两项接触）。 -/
 theorem exists_walk (hsymm : ∀ x y, T x y → T y x) {X : Finset ι} (hX : Conn T X) :
     ∃ l : List ι, l.IsChain T ∧ (∀ x, x ∈ l ↔ x ∈ X) ∧ l.length + 1 ≤ 2 * X.card := by
-
+  -- 取被短行走覆盖的最大子集
   set P : Finset ι → Prop := fun A => A ⊆ X ∧ A.Nonempty ∧
     ∃ l : List ι, l.IsChain T ∧ (∀ x, x ∈ l ↔ x ∈ A) ∧ l.length + 1 ≤ 2 * A.card with hP
   obtain ⟨a, ha⟩ := hX.1
@@ -66,6 +76,7 @@ theorem exists_walk (hsymm : ∀ x y, T x y → T y x) {X : Finset ι} (hX : Con
     have h2 := hmax _ h1
     omega
 
+/-- 行走的像：每段长 `m` 的行走至多有 `N` 个像，则总数不超过 `N (⌊len/m⌋ + 1)`。 -/
 theorem card_toFinset_map_le (q : ι → κ) {m N : ℕ} (hm : 0 < m)
     (h : ∀ l : List ι, l.IsChain T → l.length ≤ m → (l.map q).toFinset.card ≤ N) :
     ∀ l : List ι, l.IsChain T → (l.map q).toFinset.card ≤ N * (l.length / m + 1) := by

@@ -1,6 +1,6 @@
-/- Orbit measurable in the renormalization group. See `full_P`. -/
 import ConformalPhi4.BMSOrbitBulk
 
+/-! B9 中推前测度换元所需的规范活动度可测性。 -/
 open MeasureTheory Finset
 namespace ConformalPhi4.BMS.Orbit
 open Flow Flow.FC Tiling Layers Classical
@@ -14,7 +14,6 @@ theorem measurable_rep (i : ℕ) (p : Fin 3) : Measurable (O.rep i p) := by
       (Lp.stronglyMeasurable ((O.x i).w.data p)).measurable
   exact Complex.continuous_re.measurable.comp (hm.comp (WithLp.measurable_toLp 2 _))
 
--- Kernel weight in the measurable integral.
 def cw (i : ℕ) : CW := ⟨(O.D i).C, O.rep i 0, O.rep i 1, O.rep i 2⟩
 
 set_option maxHeartbeats 700000 in

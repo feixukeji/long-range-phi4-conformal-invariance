@@ -1,18 +1,15 @@
-/- Concrete bk in the renormalization group. See `critical`. -/
 import ConformalPhi4.BMSFlowScalar
 
+/-! 将 B12 的逐层估计合成为引理 14.3 所用的非自治映射界。 -/
 namespace ConformalPhi4.BMS.RG
 noncomputable section
 
 variable (s : RG)
--- Upper bound for the quartic coupling.
 abbrev gMax := 2 * s.gbar
--- Rate of decay of the kernel differences.
 abbrev decay (k : ℕ) := ((s.L : ℝ) ^ (2*k))⁻¹
--- Lipschitz factor for the square of the coupling.
 abbrev sqLip (D : ℝ) := s.q ^ 2 * D * (s.a * (s.gMax + s.gMax))
 
--- Bounds sufficient for the nonautonomous recursion.
+/-- D 同时控制参照系数、C6 误差常数和质量的二次系数。 -/
 structure Budget (α D K C : ℝ) : Prop extends s.RemBudget where
   large : 65536 ≤ (s.L : ℝ)
   fix : s.q - 1 = s.q ^ 2 * α * s.gbar

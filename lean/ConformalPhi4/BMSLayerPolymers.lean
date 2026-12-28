@@ -1,5 +1,6 @@
-/- Layer polymers in the renormalization group. See `polymerNorm_blockAtLayer`. -/
 import ConformalPhi4.BMSLayerFields
+
+/-! Polymer sums in normalized coordinates are invariant under a change of layer. -/
 
 open Finset
 open scoped ENNReal
@@ -40,14 +41,13 @@ theorem image_blockAtLayer_image {X : Finset Blk} {i : ℕ} (hX : ∀ x ∈ X, x
     image_congr (fun x hx => Blk.ext (hX x hx).symm rfl)
   rw [h, image_id]
 
--- Transfer of a subset of blocks to a different layer.
 def blockLayerEquiv (i j : ℕ) : {x : Blk // x.lev = i} ≃ {x : Blk // x.lev = j} where
   toFun x := ⟨blockAtLayer j x.val, rfl⟩
   invFun y := ⟨blockAtLayer i y.val, rfl⟩
   left_inv x := Subtype.ext (Blk.ext x.property.symm rfl)
   right_inv y := Subtype.ext (Blk.ext y.property.symm rfl)
 
--- Correspondence of polymers rooted at the same position in two layers.
+/-- Every polymer containing a fixed block is relabeled by keeping all its positions. -/
 noncomputable def rootedPolymerLayerEquiv {L i j : ℕ} (hL : 0 < L) (x : {x : Blk // x.lev = i}) :
     {X : Finset Blk // IsPoly L i X ∧ x.val ∈ X} ≃
       {Y : Finset Blk // IsPoly L j Y ∧ (blockLayerEquiv i j x).val ∈ Y} where

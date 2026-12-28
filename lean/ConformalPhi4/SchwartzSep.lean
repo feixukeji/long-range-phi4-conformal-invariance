@@ -1,4 +1,7 @@
-/- Separation by Schwartz functions. See `exists_dense`. -/
+/-
+`𝓢(E, ℝ)`（`E` 有限维）可分。对每个 `m`、`ε` 找可数集，使每个 `f` 在前 `m` 个半范数下可用其中的元素
+逼近到 `ε`：在半范数有界的集合上，前 `m` 个半范数由有界闭球上的一致收敛控制，而 `C(闭球, F)` 可分。
+-/
 import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 import Mathlib.Topology.ContinuousMap.Compact
@@ -27,7 +30,7 @@ instance scCMM (n : ℕ) : SecondCountableTopology (E [×n]→L[ℝ] ℝ) :=
   have := FiniteDimensional.proper ℝ (E [×n]→L[ℝ] ℝ)
   inferInstance
 
--- Maximum of an initial finite set of Schwartz seminorms.
+/-- 前 `m` 个半范数的上确界。 -/
 noncomputable def P (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] (m : ℕ) : Seminorm ℝ 𝓢(E, ℝ) :=
   (Finset.range (m + 1) ×ˢ Finset.range (m + 1)).sup (schwartzSeminormFamily ℝ E ℝ)
 
@@ -48,7 +51,7 @@ lemma le_P {m k n : ℕ} (hk : k ≤ m) (hn : n ≤ m) (f : 𝓢(E, ℝ)) (x : E
 lemma P_mono {m m' : ℕ} (h : m ≤ m') (f : 𝓢(E, ℝ)) : P E m f ≤ P E m' f :=
   P_le (apply_nonneg _ _) fun _ hk _ hn x => le_P (hk.trans h) (hn.trans h) f x
 
--- Restriction of the listed derivatives to a compact ball.
+/-- 限制到闭球的各阶导数。 -/
 noncomputable def TR (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] (m : ℕ) (R : ℝ) (f : 𝓢(E, ℝ)) :
     (n : Fin (m + 1)) → C(Metric.closedBall (0 : E) R, E [×n]→L[ℝ] ℝ) := fun n =>
   ⟨fun x => iteratedFDeriv ℝ n f x,
@@ -95,6 +98,7 @@ lemma approx (m N : ℕ) {ε : ℝ} (hε : 0 < ε) : ∃ D : Set 𝓢(E, ℝ), D
       rw [hR, add_mul, div_mul_cancel₀ _ hε.ne']; linarith
     exact le_of_mul_le_mul_left (h3.trans h4) hR0
 
+/-- **`𝓢(E, ℝ)` 有可数稠密集**，写成半范数的形式。 -/
 theorem exists_dense : ∃ D : Set 𝓢(E, ℝ), D.Countable ∧
     ∀ (m : ℕ) (f : 𝓢(E, ℝ)) (ε : ℝ), 0 < ε → ∃ d ∈ D, P E m (f - d) ≤ ε := by
   choose D hDc hD using fun q : ℕ × ℕ × ℕ => approx (E := E) q.1 q.2.1 (ε := 1 / ((q.2.2 : ℝ) + 1)) (by positivity)

@@ -1,7 +1,8 @@
-/- Field measurable in the renormalization group. See `smooth_restriction_bd_of_real`. -/
 import ConformalPhi4.BMSActivity
 import ConformalPhi4.CellField
 import Mathlib.Analysis.Normed.Lp.MeasurableSpace
+
+/-! 光滑场到逐块 Sobolev 场的限制可测。 -/
 
 open MeasureTheory Set Filter Topology
 open scoped ENNReal InnerProductSpace
@@ -24,6 +25,7 @@ private theorem dist_smoothL2 (x : Blk) (u : BlockL2 x) (φ : Sm) :
   filter_upwards [smoothL2_ae x φ, Lp.coeFn_sub (smoothL2 x φ) u] with y hφ hsub
   simp only [hsub, Pi.sub_apply, hφ, real_inner_self_eq_norm_sq, Real.norm_eq_abs, sq_abs]
 
+/-- 光滑函数到单块的 L² 类的限制可测。 -/
 theorem smoothL2_measurable (x : Blk) : Measurable (smoothL2 x) := by
   letI : SecondCountableTopology (BlockL2 x) := Lp.SecondCountableTopology
   let S : Set (Set (BlockL2 x)) := {U | ∃ u r, U = Metric.ball u r}
@@ -45,6 +47,7 @@ theorem smoothL2_measurable (x : Blk) : Measurable (smoothL2 x) := by
     exact (hm.stronglyMeasurable.integral_prod_right' (ν := volume.restrict (cb x))).measurable.sqrt
   exact hnorm measurableSet_Iio
 
+/-- 光滑场的逐块限制是可测映射。 -/
 theorem restrictSmooth_measurable (σ : ℕ) (hσ : 2 ≤ σ) (X : Finset Blk) :
     Measurable (restrictSmooth σ hσ X) := by
   apply Measurable.subtype_mk
@@ -62,6 +65,7 @@ theorem activity_restrictSmooth_measurable {σ : ℕ} {hσ : 2 ≤ σ} {X : Fins
   letI (x : Blk) : SecondCountableTopology (BlockL2 x) := Lp.SecondCountableTopology
   exact K.smooth.continuous.measurable.comp (restrictSmooth_measurable σ hσ X)
 
+/-- B0 的实值光滑限制自动满足 Fld.Bd 的可测性条件。 -/
 theorem smooth_restriction_bd_of_real (P : CPar) {L j : ℕ} (hL : Odd L)
     (hσ : 2 ≤ P.σ) {X : Finset Blk} (hX : ∀ x ∈ X, x.lev = j)
     {K : Activity P.σ hσ X} {a : Sm → ℝ}

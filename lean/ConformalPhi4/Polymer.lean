@@ -1,4 +1,14 @@
-/- Polymer families and their weights. See `ins_unit`. -/
+/-
+第 9.1 节的聚合物代数（有限环面，纯组合，不用 [2]）。
+
+  * `gas`：`𝒵(𝕋 ∖ X)`，互不接触、且不接触 `X` 的聚合物族之和；
+  * `ins`：局部活动度的泛函 `ℱ[𝗄] = ∑_X 𝗄(X) 𝒵(𝕋 ∖ X)`；
+  * `unit`：单位活动度 `𝟙^B`；`ins_unit`：`ℱ[𝟙^B] = 𝒵`；
+  * `ins_unit_region`：带另一处插入时的版本（引理 9.5(b) 的第一式）。
+
+块的集合是有限类型 `ι`；`T x y` 表示两个闭块相交（自反、对称）。`w i = e^{-V(Δ_i)}`。
+这里的恒等式不需要聚合物连通，所以没有写进定义。
+-/
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.Fintype.Powerset
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
@@ -18,14 +28,14 @@ section
 
 variable {ι R : Type*}
 
--- Disjointness of closed block sets.
+/-- 作为闭集不相交。 -/
 def Apart (T : ι → ι → Prop) (X Y : Finset ι) : Prop := ∀ x ∈ X, ∀ y ∈ Y, ¬ T x y
 
--- Family of nonempty mutually separated polymers.
+/-- 互不接触的非空聚合物族。 -/
 def Fam (T : ι → ι → Prop) (𝒴 : Finset (Finset ι)) : Prop :=
   (∀ Y ∈ 𝒴, Y.Nonempty) ∧ ∀ Y ∈ 𝒴, ∀ Y' ∈ 𝒴, Y ≠ Y' → Apart T Y Y'
 
--- Union of the family.
+/-- 一族聚合物的并。 -/
 noncomputable def U (𝒴 : Finset (Finset ι)) : Finset ι := 𝒴.biUnion id
 
 lemma mem_U {𝒴 : Finset (Finset ι)} {i : ι} : i ∈ U 𝒴 ↔ ∃ Y ∈ 𝒴, i ∈ Y := by
@@ -43,25 +53,28 @@ lemma U_union (𝒜 ℬ : Finset (Finset ι)) : U (𝒜 ∪ ℬ) = U 𝒜 ∪ U 
 
 variable [Fintype ι] [CommRing R]
 
--- Partition function on the complement of a marked region.
+/-- `𝒵(𝕋 ∖ X)`。 -/
 noncomputable def gas (T : ι → ι → Prop) (w : ι → R) (K : Finset ι → R) (X : Finset ι) : R :=
   ∑ 𝒴 ∈ univ.filter fun 𝒴 => Fam T 𝒴 ∧ ∀ Y ∈ 𝒴, Apart T X Y,
     (∏ i ∈ (X ∪ U 𝒴)ᶜ, w i) * ∏ Y ∈ 𝒴, K Y
 
--- Functional associated with one insertion.
+/-- `ℱ[𝗄]`。 -/
 noncomputable def ins (T : ι → ι → Prop) (w : ι → R) (K k : Finset ι → R) : R :=
   ∑ X, k X * gas T w K X
 
--- Families incident on one region and avoiding another.
+/-- 与 `B` 接触、而不接触 `X₂` 的族。`X₂ = ∅` 时就是 `𝟙^B` 定义中的族。 -/
 noncomputable def famAt (T : ι → ι → Prop) (B X₂ : Finset ι) : Finset (Finset (Finset ι)) :=
   univ.filter fun 𝒜 => Fam T 𝒜 ∧ (∀ Y ∈ 𝒜, ¬ Apart T B Y) ∧ ∀ Y ∈ 𝒜, Apart T X₂ Y
 
--- Marked activity representing the identity observable.
+/-- 单位活动度 `𝟙^B(X) = ∑ e^{-V(B ∖ ⋃Xᵢ)} ∏ K(Xᵢ)`，`Xᵢ` 都与 `B` 接触，`B ∪ ⋃Xᵢ = X`；
+`X₂` 是另一处插入占据的区域。 -/
 noncomputable def unit (T : ι → ι → Prop) (w : ι → R) (K : Finset ι → R) (B X₂ X : Finset ι) : R :=
   ∑ 𝒜 ∈ (famAt T B X₂).filter fun 𝒜 => B ∪ U 𝒜 = X, (∏ i ∈ B \ U 𝒜, w i) * ∏ Y ∈ 𝒜, K Y
 
 variable {T : ι → ι → Prop} {w : ι → R} {K : Finset ι → R}
 
+/-- **归并**：在挖去 `X₂` 的区域里，把与 `B` 接触的聚合物归到一起。`X₂ = ∅` 时是
+`ℱ[𝟙^B] = 𝒵`；一般的 `X₂`（不接触 `B`）是引理 9.5(b) 的第一式。 -/
 theorem ins_unit_region (hrefl : ∀ x, T x x) (hsymm : ∀ x y, T x y → T y x) {B X₂ : Finset ι}
     (hB : Apart T X₂ B) :
     ∑ X, unit T w K B X₂ X * gas T w K (X₂ ∪ X) = gas T w K X₂ := by
@@ -69,7 +82,7 @@ theorem ins_unit_region (hrefl : ∀ x, T x x) (hsymm : ∀ x y, T x y → T y x
     h x hx y hy (hsymm _ _ ht)
   have hdisj : ∀ {X Y : Finset ι}, Apart T X Y → Disjoint X Y := fun h =>
     disjoint_left.2 fun x hx hy => h x hx x hy (hrefl x)
-
+  -- 左边写成对 `(𝒜, ℬ)` 的和
   have h1 : ∑ X, unit T w K B X₂ X * gas T w K (X₂ ∪ X) =
       ∑ 𝒜 ∈ famAt T B X₂, ((∏ i ∈ B \ U 𝒜, w i) * ∏ Y ∈ 𝒜, K Y) *
         gas T w K (X₂ ∪ (B ∪ U 𝒜)) := by
@@ -155,6 +168,7 @@ theorem ins_unit_region (hrefl : ∀ x, T x x) (hsymm : ∀ x y, T x y → T y x
     rw [hset, prod_union hdd, prod_union hd]
     ring
 
+/-- **单位**：`ℱ[𝟙^B] = 𝒵`。 -/
 theorem ins_unit (hrefl : ∀ x, T x x) (hsymm : ∀ x y, T x y → T y x) (B : Finset ι) :
     ins T w K (unit T w K B ∅) = gas T w K ∅ := by
   have := ins_unit_region (w := w) (K := K) (X₂ := ∅) (B := B) hrefl hsymm

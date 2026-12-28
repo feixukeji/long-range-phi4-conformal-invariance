@@ -1,6 +1,6 @@
-/- Orbit stability in the renormalization group. See `B11`. -/
 import ConformalPhi4.BMSOrbitLocal
 
+/-! B11 的抽取稳定性，保留物理坐标的半径和因子 4。 -/
 open Finset MeasureTheory
 open scoped ENNReal
 namespace ConformalPhi4.BMS.Orbit
@@ -9,7 +9,6 @@ noncomputable section
 
 variable {ρ : Mollifier R3} {N : NoiseBasis ρ} {P : Plan N} {e : ℝ} (O : Orbit P e)
 
--- Perturbation of the potential by extraction terms.
 def perturb (i : ℕ) (l : Blk) (z : Finset Blk → ℂ) (ψ : Field O.S.rg.σ O.S.rg.hσ {l}) :=
   Complex.exp (-coarsePotential P.L e (O.D i) (O.x i).g (O.x i).m ψ -
     ∑ W ∈ sm P.L l, -z (liftX i W) *

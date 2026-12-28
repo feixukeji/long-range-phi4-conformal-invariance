@@ -1,4 +1,10 @@
-/- The flow in a variable domain. See `one_step`. -/
+/-
+命题 15.5 的归纳：可变尺度铺砌 `𝒯_i` 上的活动度 `𝖪_i`。
+
+* `Kv i`：由 `Step.Knew` 递推定义；`Kv_bulk` 是 (I1)：体的聚合物上 `𝖪_i = K_i`；
+  `Kv_bd` 是范数的界，配合 `ks_sum` 就是 (I2)；
+* `one_step`：对第 `i` 层未揭示的噪声积分的精确恒等式（(15.11) 从 `i` 到 `i+1`）。
+-/
 import ConformalPhi4.Lemma156
 
 open Finset MeasureTheory ProbabilityTheory Filter Topology
@@ -21,14 +27,14 @@ namespace Bulk
 
 variable {F : Fld 𝔽 L} (B : Bulk F) (Om : ℕ → Finset (Fin 3 → ℤ)) (V0 : Blk → 𝔽 → ℝ)
 
--- Hidden cells of a specified layer.
+/-- 第 `i` 层未揭示的胞腔：支集在 `Ω_{i+1}` 中。 -/
 noncomputable def cells (i : ℕ) : Finset (B.N i).C :=
   ((mg L Om i).biUnion (B.N i).nr).filter fun c => (B.N i).bs c ⊆ mg L Om i
 
--- Block potential including the original cutoff at layer zero.
+/-- 各块上的势：第 0 层用 `V0`（裸作用量，可以带截断），其余用体的 `V`。 -/
 noncomputable def Vv (x : Blk) (φ : 𝔽) : ℝ := if x.lev = 0 then V0 x φ else B.V x φ
 
--- Activity on the mixed tiling.
+/-- **可变尺度的活动度** `𝖪_i`。 -/
 noncomputable def Kv : ℕ → Finset Blk → 𝔽 → ℝ
   | 0, _, _ => 0
   | i + 1, Z, φ => Knew (Tch L) (cls L Om i) (tl L Om i) (SmA L ((mg L Om i).image (cls L Om i)))
@@ -100,6 +106,7 @@ lemma xdV (h : Levels L Om) (i : ℕ) : XD (L := L) (tl L Om i) (mg L Om i) (cls
 lemma tch_cls (h : Levels L Om) (i : ℕ) : ∀ x y, Tch L x y → Tch L (cls L Om i x) (cls L Om i y) :=
   (geom h i).map
 
+/-- `𝖪_i` 支在连通的聚合物上。 -/
 lemma Kv_conn (h : Levels L Om) : ∀ (i : ℕ) (Z : Finset Blk), ¬ Conn (Tch L) Z →
     B.Kv Om V0 i Z = 0
   | 0, _, _ => rfl
@@ -109,6 +116,7 @@ lemma Kv_conn (h : Levels L Om) : ∀ (i : ℕ) (Z : Finset Blk), ¬ Conn (Tch L
     funext ω
     rw [KS, Kv_conn h i X hX]; rfl
 
+/-- `𝖪_i` 只在 `𝒯_i` 的聚合物上不为零。 -/
 lemma Kv_sub (h : Levels L Om) (i : ℕ) (Z : Finset Blk) (hZ : ¬ Z ⊆ tl L Om i) :
     B.Kv Om V0 i Z = 0 := by
   cases i with
@@ -130,11 +138,14 @@ lemma Kv_sub (h : Levels L Om) (i : ℕ) (Z : Finset Blk) (hZ : ¬ Z ⊆ tl L Om
         simp only [cl, Sum.elim_inr, mem_singleton, id] at hxa
         rw [hxa]; exact h4
 
+/-! ### (I1) -/
+
 lemma bk_kids (h : Levels L Om) {Z : Finset Blk} (hb : Bk Om (i + 1) Z) {x : Blk}
     (hx : up (L := L) x ∈ nb Z) : x ∈ mg L Om i := by
   obtain ⟨h1, h2⟩ := mem_act.1 (hb hx)
   exact mem_mg.2 ⟨by simpa [up] using h1, h.child h2, h2⟩
 
+/-- 体的 `Z` 附近，未揭示的胞腔就是全部胞腔。 -/
 lemma cells_bulk (h : Levels L Om) {Z : Finset Blk} (hb : Bk Om (i + 1) Z) {x : Blk}
     (hx : up (L := L) x ∈ Z) (ω : (B.N i).Ω) :
     F.p x ((B.N i).fs (B.cells Om i) ω -
@@ -175,6 +186,7 @@ lemma cells_bulk (h : Levels L Om) {Z : Finset Blk} (hb : Bk Om (i + 1) Z) {x : 
     _ ≤ F.p x (u - w) + F.p x (v - w) := map_sub_le_add _ _ _
     _ = 0 := by rw [h2, h3, add_zero]
 
+/-- **(I1)**：体的聚合物上 `𝖪_i = K_i`。 -/
 theorem Kv_bulk (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hκ : 0 ≤ κ₀) (hcP : 0 ≤ cP) (hR : 2 < R)
     (h : Levels L Om) : ∀ (i : ℕ) (Z : Finset Blk), Conn (Tch L) Z → Bk Om i Z →
       B.Kv Om V0 i Z = B.K Z := by
@@ -195,7 +207,7 @@ theorem Kv_bulk (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hκ : 0 ≤ κ₀) (hcP
     have hXB := xdB h.odd hA
     have hZN : Z ⊆ (mg L Om i).image (cls L Om i) := by rw [image_mg h i]; exact hb.sub
     have hZN' : Z ⊆ (kids L (nb Z)).image (up (L := L)) := by rw [hi]; exact self_nb Z
-
+    -- 落在 `Z` 中的块
     have hmem : ∀ x, (x ∈ tl L Om i ∧ cls L Om i x ∈ Z) → x ∈ mg L Om i ∧ up (L := L) x ∈ Z := by
       rintro x ⟨h1, h2⟩
       have h3 : x ∈ mg L Om i := by
@@ -262,6 +274,7 @@ theorem Kv_bulk (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hκ : 0 ≤ κ₀) (hcP
     · rw [vn, vn, if_pos hl1, if_pos hl2]
     · rw [cst, cst, if_pos hl1, if_pos hl2]
 
+/-- **(I2)**，泛函部分：`𝖪_i(Z)` 的范数不超过 `ks i Z`。 -/
 theorem Kv_bd (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hκ : 0 ≤ κ₀) (hcP : 0 ≤ cP) (hR : 2 < R)
     (h : Levels L Om) : ∀ (i : ℕ), ∀ X ∈ polys (tl L Om i),
       F.Bd X (B.Kv Om V0 i X) (ks L Om κ₀ (2 ^ Dg L) cP (ρR R) i X) := by
@@ -287,7 +300,9 @@ theorem Kv_bd (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hκ : 0 ≤ κ₀) (hcP :
     rw [ks, if_pos hc, if_neg hb, ← image_mg h i]
     exact h5
 
--- Partition function of the current tiling.
+/-! ### 精确恒等式 -/
+
+/-- 铺砌 `𝒯_i` 上的配分函数（(15.11) 的右边，不含真空能）。 -/
 noncomputable def ZZ (B : Bulk F) (Om : ℕ → Finset (Fin 3 → ℤ)) (V0 : Blk → 𝔽 → ℝ) (i : ℕ) (φ : 𝔽) : ℝ :=
   gasOn (Tch L) (tl L Om i) (fun x => Real.exp (-B.Vv V0 x φ)) (fun Z => B.Kv Om V0 i Z φ)
 
@@ -296,10 +311,11 @@ lemma nice_Vv (hV0 : ∀ x, F.Nice {x} (V0 x)) (x : Blk) : F.Nice {x} (B.Vv V0 x
   · exact hV0 x
   · exact B.nice_V x
 
--- Vacuum factor accumulated by the step.
+/-- 第 `i` 步的真空能因子。 -/
 noncomputable def cE (B : Bulk F) (Om : ℕ → Finset (Fin 3 → ℤ)) (i : ℕ) : ℝ :=
   ∏ l ∈ act Om (i + 1), Real.exp (B.E0 l)
 
+/-- **(15.11) 的一步**：对第 `i` 层未揭示的噪声积分。 -/
 theorem one_step (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hκ : 0 ≤ κ₀) (hcP : 0 ≤ cP) (hR : 2 < R)
     (h : Levels L Om) (hV0 : ∀ x, F.Nice {x} (V0 x)) (hV00 : ∀ x ∈ mg L Om 0, V0 x = B.V x)
     (i : ℕ) (φ : 𝔽) :

@@ -1,5 +1,6 @@
-/- Layer norms in the renormalization group. See `layerFieldEquiv_zeroFieldNorm`. -/
 import ConformalPhi4.BMSLayerFields
+
+/-! B0 local norms depend on the normalized positions of the blocks. -/
 
 open Finset
 open scoped ENNReal

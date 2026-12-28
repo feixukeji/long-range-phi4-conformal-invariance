@@ -1,4 +1,6 @@
-/- Shifts of the field. See `sA_zero`. -/
+/-
+引理 15.12：未揭示的噪声的响应在终块上的界。
+-/
 import ConformalPhi4.ShF
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -25,13 +27,11 @@ section
 variable {s : SD} {b : Sm} {S : Strat (s.alg b).C} (hS : S.nxt = (s.alg b).nxt) {σ : (s.alg b).C → Yc} {g : Sm} (hg : Cs g)
 
 variable (S σ) in
-
--- Response of the unrevealed cells to a test.
+/-- 未揭示的噪声的响应。 -/
 noncomputable def sA : Sm := ∑ c ∈ (Ef S σ)ᶜ, s.D.tc s.L hg c.1
 
 variable (s) in
-
--- Bound for the total translation.
+/-- 响应的常数。 -/
 noncomputable def cSh (l : List (Fin 3)) : ℝ := s.D.cN1 ^ 2 / (3 - 2 * s.D.Δ) + s.D.cPl s.L l * (s.L : ℝ) ^ l.length
 
 lemma cSh_nonneg (l : List (Fin 3)) : 0 ≤ cSh s l := by
@@ -46,7 +46,7 @@ lemma Bc_Infl {c Q : Blk} {x : E3} (h : x ∈ Bc s.L c) (hx : x ∈ Cq s.L Q) : 
   (SD.ok (K0 s) b).Sq_infl (Bc_Sq (A := s.alg b) c h) hx
 
 include hS in
-
+/-- 层 `≥ lev Q` 的未揭示的胞腔碰不到 `Q`。 -/
 lemma hi_zero {Q : Blk} (hQ : par s.L Q.pos ∉ Ωf S σ (Q.lev + 1)) {c : (s.alg b).C} (hc : c ∈ (Ef S σ)ᶜ) (hl : Q.lev ≤ c.1.lev) {x : E3} (hx : x ∈ Cq s.L Q) (l : List (Fin 3)) :
     ∫ p in cel s.L c.1, s.D.Fv (g : E3 → ℝ) p * s.D.kS l x p = 0 := by
   have h1 : x ∉ Bc s.L c.1 := fun h => Finset.mem_compl.1 hc (infl_mem hS hQ hl (Bc_Infl h hx))
@@ -55,7 +55,7 @@ lemma hi_zero {Q : Blk} (hQ : par s.L Q.pos ∉ Ωf S σ (Q.lev + 1)) {c : (s.al
     rw [s.D.kS_out s.odd.pos hp l h1, mul_zero], integral_zero]
 
 include hS in
-
+/-- 层 `≤ lev Q - 2` 的、碰到 `Q` 的胞腔都没有揭示。 -/
 lemma lo_all {Q : Blk} (hQ : Fin' (Ωf S σ) s.L Q) {j : ℕ} (hj : j + 2 ≤ Q.lev) {x : E3} (hx : x ∈ Cq s.L Q) {y : E3} (hy : x ∈ Bc s.L (cof s.L j y)) :
     ∃ c ∈ (Ef S σ)ᶜ, c.1 = cof s.L j y := by
   set c := cof s.L j y with hc
@@ -95,12 +95,13 @@ lemma lo_all {Q : Blk} (hQ : Fin' (Ωf S σ) s.L Q) {j : ℕ} (hj : j + 2 ≤ Q.
   have h3 : Q.lev ≤ c.lev + 1 := infl_far hS hQ.1 h hi
   omega
 
+/-- 一层的胞腔之并。 -/
 lemma cell_un (F : Finset (s.alg b).C) {f : ℝ × E3 → ℝ} (hf : Integrable f (volume : Measure (ℝ × E3))) :
     ∑ c ∈ F, ∫ p in cel s.L c.1, f p = ∫ p in ⋃ c ∈ F, cel s.L c.1, f p :=
   (integral_biUnion_finset F (fun c _ => cel_meas c.1) (fun c _ c' _ h => cel_disj (by have := s.large; omega) fun e => h (Subtype.ext e)) fun c _ => hf.integrableOn).symm
 
 include hS in
-
+/-- **响应在终块上的界。** -/
 theorem sA_bd {Q : Blk} (hQ : Fin' (Ωf S σ) s.L Q) (hk : 1 ≤ Q.lev) {x : E3} (hx : x ∈ Cq s.L Q) (l : List (Fin 3)) {G : ℝ} (hG : 0 ≤ G)
     (h0 : ∀ y : E3, ‖y - x‖ ≤ (s.L : ℝ) ^ Q.lev → |(g : E3 → ℝ) y| ≤ G)
     (hl : ∀ y : E3, ‖y - x‖ ≤ (s.L : ℝ) ^ Q.lev → |(pw l g : E3 → ℝ) y| ≤ G * (((s.L : ℝ) ^ Q.lev)⁻¹) ^ l.length) :
@@ -115,7 +116,7 @@ theorem sA_bd {Q : Blk} (hQ : Fin' (Ωf S σ) s.L Q) (hk : 1 ≤ Q.lev) {x : E3}
   set u : ℝ := (s.L : ℝ) ^ Q.lev with hu
   have hu1 : 1 ≤ u := one_le_pow₀ hL1.le
   have hu0 : 0 < u := by linarith
-
+  -- 分层
   have e1 : (pw l (sA S σ hg) : E3 → ℝ) x = (∑ j ∈ Finset.range m, ∫ p in ⋃ c ∈ A.filter (fun c => c.1.lev = j), cel s.L c.1, F p) +
       ∫ p in ⋃ c ∈ A.filter (fun c => c.1.lev = m), cel s.L c.1, F p := by
     rw [sA_apply, ← Finset.sum_range_succ (fun j => ∫ p in ⋃ c ∈ A.filter (fun c => c.1.lev = j), cel s.L c.1, F p)]
@@ -136,7 +137,7 @@ theorem sA_bd {Q : Blk} (hQ : Fin' (Ωf S σ) s.L Q) (hk : 1 ≤ Q.lev) {x : E3}
     obtain ⟨c, hc, h1⟩ := mem_iUnion₂.1 hp
     have h2 := (Finset.mem_filter.1 hc).2
     exact ⟨by rw [← h2]; exact h1.1, mem_univ _⟩
-
+  -- 完整的层
   have e4 : ∀ j ∈ Finset.range m, ∫ p in ⋃ c ∈ A.filter (fun c => c.1.lev = j), cel s.L c.1, F p = ∫ p in Tl s.L j ×ˢ (univ : Set E3), F p := fun j hj => by
     have hj' := Finset.mem_range.1 hj
     refine (setIntegral_eq_of_subset_of_forall_sdiff_eq_zero (CD.lev_meas s.L j) (hUs j) fun p hp => ?_).symm
@@ -181,7 +182,7 @@ theorem sA_bd {Q : Blk} (hQ : Fin' (Ωf S σ) s.L Q) (hk : 1 ≤ Q.lev) {x : E3}
     _ = _ := by rw [e5]; unfold cSh; ring
 
 include hS in
-
+/-- 水平 0 的终块上没有响应。 -/
 theorem sA_zero {Q : Blk} (hQ : Fin' (Ωf S σ) s.L Q) (h0 : Q.lev = 0) {x : E3} (hx : x ∈ Cq s.L Q) (l : List (Fin 3)) : (pw l (sA S σ hg) : E3 → ℝ) x = 0 := by
   rw [sA_apply]
   exact Finset.sum_eq_zero fun c hc => hi_zero hS hQ.2 hc (by omega) hx l

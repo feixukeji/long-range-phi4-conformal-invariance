@@ -1,4 +1,9 @@
-/- Transport of a local insertion. See `InsZ_end`. -/
+/-
+引理 15.7 的末端：`|𝒵_J[w](Φ)| ≤ N(w) 𝒵_J(Φ)`，`Φ` 正则。
+
+挖去聚合物 `X` 之后的气体与整个气体之比 `≤ ∏_X e^{V} · 2^{2 D |X|}`（逐块去掉，`GasLog.good_ratio`），
+它与调节子一起被 `M₁^{|X|}` 吸收。
+-/
 import ConformalPhi4.InsIter
 import ConformalPhi4.Prop155
 
@@ -24,6 +29,7 @@ lemma HypR.toHyp {z : Finset ι → ℝ → ℂ} (h : HypR T Λ D z ζ θ ρ) : 
     ((J_nonneg _ _).trans (h.bd Y (mem_powerset.1 (mem_filter.1 hY).1)))
   exact le_mul_of_one_le_left (by positivity) h.ρ_gt.le
 
+/-- 实值的比值。 -/
 lemma ratio_real {a : Finset ι → ℝ} (h : HypR T Λ D (fun Y _ => ((a Y : ℝ) : ℂ)) ζ θ ρ)
     {A : Finset ι} (hA : A ⊆ Λ) : Xi T a (Λ \ A) ≤ 2 ^ A.card * Xi T a Λ := by
   have hH := h.toHyp
@@ -35,7 +41,7 @@ lemma ratio_real {a : Finset ι → ℝ} (h : HypR T Λ D (fun Y _ => ((a Y : �
   have h3 := (le_abs_self _).trans h1
   rwa [← div_eq_mul_inv, div_le_iff₀ h2] at h3
 
--- Blocks touching a given polymer.
+/-- 与 `X` 接触的块。 -/
 noncomputable def nbr (T : ι → ι → Prop) (Λ X : Finset ι) : Finset ι := Λ.filter fun y => ∃ x ∈ X, T x y
 
 lemma card_nbr (hdeg : ∀ x ∈ Λ, (Λ.filter (T x)).card ≤ D) {X : Finset ι} (hX : X ⊆ Λ) :
@@ -47,6 +53,7 @@ lemma card_nbr (hdeg : ∀ x ∈ Λ, (Λ.filter (T x)).card ≤ D) {X : Finset �
   refine (sum_le_sum fun x hx => hdeg x (hX hx)).trans ?_
   rw [sum_const, smul_eq_mul, mul_comm]
 
+/-- 挖去 `X` 之后的气体。 -/
 lemma gOut_eq (hrefl : ∀ x, T x x) {v : ι → ℝ} (hv : ∀ x, v x ≠ 0) (K : Finset ι → ℝ)
     {X : Finset ι} (hX : X ⊆ Λ) : gOut T Λ v K X =
       (∏ x ∈ Λ \ X, v x) * Xi T (fun Y => (∏ x ∈ Y, v x)⁻¹ * K Y) (Λ \ nbr T Λ X) := by
@@ -127,6 +134,7 @@ variable {B : Bulk F} {Om : ℕ → Finset (Fin 3 → ℤ)} {V0 : Blk → 𝔽 �
 
 attribute [local irreducible] Dg
 
+/-- **末端的界。** -/
 theorem InsZ_end (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hR : 2 < R) (h : Levels L Om)
     (hs : SmallI2 L κ₀ (2 ^ Dg L) cP (ρR R) M₁ M a β) (he : SmallEnd L C₁ M₁ β ρ)
     (h0 : x₀ ∈ act Om 0) (hV0 : ∀ x, F.Nice {x} (V0 x)) (hi : 1 ≤ i)
@@ -180,12 +188,12 @@ theorem InsZ_end (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hR : 2 < R) (h : Level
       refine hr.trans (mul_le_mul_of_nonneg_right ?_ hXi.le)
       rw [← pow_mul]
       exact pow_le_pow_right₀ (by norm_num) hc
-
+    -- 权
     have hp : ∏ x ∈ tl L Om i \ X, Real.exp (-B.Vv V0 x Φ) =
         Real.exp (-∑ x ∈ tl L Om i, B.Vv V0 x Φ) * ∏ x ∈ X, Real.exp (B.Vv V0 x Φ) := by
       rw [← sum_neg_distrib, Real.exp_sum, ← prod_sdiff hXt, mul_assoc, ← prod_mul_distrib,
         prod_eq_one (s := X) fun x _ => by rw [← Real.exp_add]; simp, mul_one]
-
+    -- 调节子
     have hreg : (∏ x ∈ X, F.G x Φ) * ∏ x ∈ X, Real.exp (B.Vv V0 x Φ) ≤ C₁ ^ X.card := by
       rw [← prod_mul_distrib, ← prod_const]
       refine prod_le_prod (fun x _ => mul_nonneg (F.G_pos _ _).le (Real.exp_pos _).le) fun x hx => ?_

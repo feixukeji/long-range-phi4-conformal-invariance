@@ -1,6 +1,7 @@
-/- Verification of the covariance and flow hypotheses. See `noiseCovariance_reflect`. -/
 import ConformalPhi4.PremiseCovarianceModel
 import ConformalPhi4.BMSGaussianSymmetry
+
+/-! Coordinate reflections of the normalized covariance kernels. -/
 
 open MeasureTheory Set
 
@@ -8,7 +9,6 @@ namespace ConformalPhi4.Flow.FC
 
 open BMS
 
--- Reflection as a measurable equivalence of the coordinate space.
 private noncomputable def reflectMeasurableEquiv (i : Fin 3) : E3 ≃ᵐ E3 where
   toFun := reflectE i
   invFun := reflectE i
@@ -90,6 +90,7 @@ private theorem shellPair_reflect (D : CD) (hR : Rad (D.g : E3 → ℝ)) {ρ : M
   change (D.S τ : E3 → ℝ) (reflectE i x - reflectE i y) * (D.S τ : E3 → ℝ) (-reflectE i y) = _
   rw [← reflectE_sub, ← reflectE_neg, shellKernel_reflect D hR hρ, shellKernel_reflect D hR hρ]
 
+/-- The fluctuation covariance is invariant under each normalized coordinate reflection. -/
 theorem noiseGamma_reflect (D : CD) (hR : Rad (D.g : E3 → ℝ)) {ρ : Mollifier R3} {ℓ : ℝ}
     (hρ : RhoOf D ρ ℓ) (L j : ℕ) (i : Fin 3) (x : E3) :
     noiseGamma D L j (reflectE i x) = noiseGamma D L j x := by
@@ -100,6 +101,7 @@ theorem noiseGamma_reflect (D : CD) (hR : Rad (D.g : E3 → ℝ)) {ρ : Mollifie
   rw [← reflectE_smul]
   exact shellPair_reflect D hR hρ i τ _
 
+/-- The concrete Wick covariances have the same three spatial reflection symmetries. -/
 theorem noiseCovariance_reflect (D : CD) (hR : Rad (D.g : E3 → ℝ)) {ρ : Mollifier R3} {ℓ : ℝ}
     (hρ : RhoOf D ρ ℓ) (L j : ℕ) (i : Fin 3) (x : E3) :
     noiseCovariance D L j (reflectE i x) = noiseCovariance D L j x := by

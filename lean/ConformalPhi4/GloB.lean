@@ -1,4 +1,6 @@
-/- Global energy bounds for the infrared limit. See `GW.int_F`. -/
+/-
+整个模型上的权，以及条件配分函数对外层噪声的积分。
+-/
 import ConformalPhi4.GloA
 import ConformalPhi4.EnX
 
@@ -15,6 +17,7 @@ namespace FC
 
 open Tiling ConformalPhi4.Lattice Reveal Reveal.Alg CD Cpt Cluster
 
+/-- 切线不等式：`x ln(x₀/x) + x ≤ x ln(X₀/X) + x₀ X/X₀`。 -/
 lemma tan_log {x x₀ X X₀ : ℝ} (hx : 0 < x) (hx₀ : 0 < x₀) (hX : 0 < X) (hX₀ : 0 < X₀) : x * Real.log (x₀ / x) + x ≤ x * Real.log (X₀ / X) + X / X₀ * x₀ := by
   have h1 := Real.log_le_sub_one_of_pos (show 0 < (x₀ / x) * (X / X₀) by positivity)
   have h2 : Real.log ((x₀ / x) * (X / X₀)) = Real.log (x₀ / x) - Real.log (X₀ / X) := by
@@ -25,6 +28,7 @@ lemma tan_log {x x₀ X X₀ : ℝ} (hx : 0 < x) (hx₀ : 0 < x₀) (hX : 0 < X)
   rw [h4] at h3
   linarith
 
+/-- Jensen 不等式的形式：`∫ f ln(f₀/f) ≤ F ln(F₀/F)`。 -/
 theorem jen_log {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {f f₀ : Ω → ℝ} (hf : Measurable f) (hf₀ : Measurable f₀) (h1 : ∀ u, 0 < f u) (h2 : ∀ u, f u ≤ f₀ u) {F F₀ : ℝ} (hF : 0 < F)
     (hF₀ : 0 < F₀) (e1 : ∫⁻ u, ENNReal.ofReal (f u) ∂P = ENNReal.ofReal F) (e2 : ∫⁻ u, ENNReal.ofReal (f₀ u) ∂P = ENNReal.ofReal F₀) :
     ∫⁻ u, ENNReal.ofReal (f u * Real.log (f₀ u / f u)) ∂P ≤ ENNReal.ofReal (F * Real.log (F₀ / F)) := by
@@ -48,10 +52,10 @@ section
 
 variable (m : Md) (v : VB m.s) (J : ℕ) (Ds : Finset Pos)
 
--- Gibbs weight scaled to be at most one.
+/-- 相互作用的权，乘常数使 `≤ 1`。 -/
 noncomputable def WW₀ (u : m.Om) : ℝ≥0∞ := ENNReal.ofReal (v.κc * v.Gu (m.φ u))
 
--- Weight dominated by the original Gibbs weight.
+/-- 整个模型上的权 `𝒲 ≤ 𝒲₀`。 -/
 structure GW (𝒲 : m.Om → ℝ≥0∞) : Prop where
   meas : Measurable 𝒲
   pos : ∀ u, 0 < 𝒲 u
@@ -71,7 +75,7 @@ variable {m v J Ds} {𝒲 : m.Om → ℝ≥0∞} (G : m.GW v 𝒲)
 include G in
 lemma GW.le1 (u : m.Om) : 𝒲 u ≤ 1 := (G.le u).trans (m.WW₀_le v u)
 
--- Total mass of the weighted law.
+/-- 总质量。 -/
 noncomputable def ZZ (𝒲 : m.Om → ℝ≥0∞) : ℝ := (∫⁻ u, 𝒲 u ∂m.P).toReal
 
 include G in
@@ -92,8 +96,7 @@ include G in
 lemma GW.ZZ_le : ZZ 𝒲 ≤ 1 := ENNReal.toReal_le_of_le_ofReal zero_le_one (by rw [ENNReal.ofReal_one]; exact G.int_le)
 
 variable (J Ds) in
-
--- Weight with the outer coordinates held fixed.
+/-- 固定外层噪声的权。 -/
 noncomputable def Wu (𝒲 : m.Om → ℝ≥0∞) (u : m.Om) : (((m.lo J Ds).alg (m.bJ J u)).C → Yc) → ℝ≥0∞ := fun σ => 𝒲 (m.mrg J Ds σ u)
 
 lemma mrg_meas1 (u : m.Om) : Measurable fun σ : m.Cq J Ds → Yc => m.mrg J Ds σ u := m.mrg_meas.comp (measurable_id.prodMk measurable_const)
@@ -109,6 +112,7 @@ lemma GW.wt (u : m.Om) : Wt (Wu J Ds 𝒲 u) where
     · exact h ⟨c.1, h1⟩
     · rfl) rfl
 
+/-- 低一级的相互作用的权就是 `𝒲₀`。 -/
 lemma W0_eq (hJ : J ≤ m.s.J) (u : m.Om) (σ : ((m.lo J Ds).alg (m.bJ J u)).C → Yc) : (v.low J Ds).W0 (m.bJ J u) σ = m.WW₀ v (m.mrg J Ds σ u) := by
   have h := m.φ_mrg (Ds := Ds) hJ σ u
   unfold WW₀
@@ -119,8 +123,7 @@ lemma GW.wle (hJ : J ≤ m.s.J) (u : m.Om) (σ : ((m.lo J Ds).alg (m.bJ J u)).C 
   rw [W0_eq hJ]; exact G.le _
 
 variable (J Ds) in
-
--- Conditional partition function.
+/-- 条件配分函数。 -/
 noncomputable def zu (𝒲 : m.Om → ℝ≥0∞) (u : m.Om) : ℝ := Z0 (s := m.lo J Ds) (m.bJ J u) (Wu J Ds 𝒲 u)
 
 include G in
@@ -133,6 +136,7 @@ lemma GW.zu_pos (u : m.Om) : 0 < zu J Ds 𝒲 u := Z0_pos _ (G.wt u)
 include G in
 lemma GW.zu_le (u : m.Om) : zu J Ds 𝒲 u ≤ 1 := Z0_le _ (G.wt u)
 
+/-- 对低层噪声的积分是外层噪声的可测函数。 -/
 lemma in_meas {F : m.Om → ℝ≥0∞} (hF : Measurable F) : Measurable fun u => ∫⁻ σ, F (m.mrg J Ds σ u) ∂(μC (s := m.lo J Ds) (m.bJ J u)) :=
   (hF.comp (m.mrg_meas (J := J) (Ds := Ds))).lintegral_prod_left' (μ := Measure.pi fun _ : m.Cq J Ds => γY)
 
@@ -146,7 +150,7 @@ lemma GW.zu_meas : Measurable (zu J Ds 𝒲) := by
   rw [e]; exact (in_meas G.meas).ennreal_toReal
 
 include G in
-
+/-- 外层的场的函数。 -/
 lemma GW.int_b (hJ : J ≤ m.s.J) {H : Sm → ℝ≥0∞} (hH : Measurable H) : ∫⁻ u, H (m.bJ J u) * ENNReal.ofReal (zu J Ds 𝒲 u) ∂m.P = ∫⁻ u, H (m.bJ J u) * 𝒲 u ∂m.P := by
   refine Eq.trans ?_ (m.lint (Ds := Ds) hJ (F := fun u => H (m.bJ J u) * 𝒲 u) ((hH.comp (m.bJ_meas J)).mul G.meas)).symm
   refine lintegral_congr fun u => ?_
@@ -166,7 +170,7 @@ lemma zu0_eq (hJ : J ≤ m.s.J) (u : m.Om) : Wu J Ds (m.WW₀ v) u = (v.low J Ds
   funext σ; rw [W0_eq hJ]; rfl
 
 include G in
-
+/-- 亏量。 -/
 lemma GW.int_δ (hJ : J ≤ m.s.J) : ∫⁻ u, ENNReal.ofReal (zu J Ds 𝒲 u * (Fr (Wu J Ds 𝒲 u) ∅ 0 - Fr ((v.low J Ds).W0 (m.bJ J u)) ∅ 0)) ∂m.P ≤ ENNReal.ofReal (ZZ 𝒲 * Real.log (ZZ (m.WW₀ v) / ZZ 𝒲)) := by
   have G0 := m.WW₀_gw v
   have h := jen_log (P := m.P) (f := zu J Ds 𝒲) (f₀ := zu J Ds (m.WW₀ v)) G.zu_meas G0.zu_meas (fun u => G.zu_pos u) (fun u => by
@@ -177,7 +181,7 @@ lemma GW.int_δ (hJ : J ≤ m.s.J) : ∫⁻ u, ENNReal.ofReal (zu J Ds 𝒲 u * 
   congr 2; ring
 
 include G in
-
+/-- 粗界中的自由能。 -/
 lemma GW.int_F (hJ : J ≤ m.s.J) : ∫⁻ u, ENNReal.ofReal (zu J Ds 𝒲 u * Fr (Wu J Ds 𝒲 u) ∅ 0) ∂m.P ≤ ENNReal.ofReal (ZZ 𝒲 * Real.log (1 / ZZ 𝒲)) := by
   have h := jen_log (P := m.P) (f := zu J Ds 𝒲) (f₀ := fun _ => 1) G.zu_meas measurable_const (fun u => G.zu_pos u) (fun u => G.zu_le u) G.ZZ_pos one_pos (G.int_z hJ) (by simp)
   refine le_trans (le_of_eq (lintegral_congr fun u => ?_)) h

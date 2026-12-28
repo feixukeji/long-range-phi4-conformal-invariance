@@ -1,4 +1,6 @@
-/- Local energy estimates. See `step`. -/
+/-
+命题 15.10：一步的递推 `(1 + Ca) V(ρ₀) ≤ (Ca + 1/4) V(ρ') + R(ρ')`。
+-/
 import ConformalPhi4.EnK
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -29,6 +31,7 @@ lemma Bs_mono (h : ρ ≤ ρ') : Bs (s := s) b z ρ ≤ Bs (s := s) b z ρ' := F
 lemma B4_mono (h : ρ ≤ ρ') : B4 (s := s) b z ρ ≤ B4 (s := s) b z ρ' := Finset.sum_le_sum_of_subset_of_nonneg
     (fun _ hQ => Finset.mem_filter.2 ⟨(Finset.mem_filter.1 hQ).1, InR_mono h (Finset.mem_filter.1 hQ).2⟩) fun _ _ _ => by have := s.L0; positivity
 
+/-- 最粗的场的源只在区域中。 -/
 lemma FQ_InR {K : SD.Cut s} (R : Rgn K z ρ) {P : Blk} (h : (SD.cpt K b).FQ P ≠ 0) : InR s.L z ρ P := by
   obtain ⟨y, hy⟩ : ∃ y, ((SD.cpt K b).FQ P : E3 → ℝ) y ≠ 0 := by
     by_contra h1; push Not at h1
@@ -55,8 +58,7 @@ lemma U3_le {K : SD.Cut s} (R : Rgn K z ρ) : U3 b K ≤ B4 (s := s) b z ρ := b
   exact Finset.sum_le_sum_of_subset_of_nonneg (fun _ hQ => Finset.mem_filter.2 ⟨(Finset.mem_filter.1 hQ).1, FQ_InR R (Finset.mem_filter.1 hQ).2⟩) fun _ _ _ => by have := s.L0; positivity
 
 variable (b) in
-
--- Fourth-order error from an original cell.
+/-- 四次的项。 -/
 noncomputable def f4 (w : ℝ) (c : (s.alg b).C) (y : Yc) : ℝ := w⁻¹ ^ 4 * ((s.L : ℝ) ^ (3 * c.1.lev))⁻¹ * s.D.om s.L (s.N + 2) c.1 y.1 ^ 4
 
 lemma f4_nonneg {w : ℝ} (hw : 0 ≤ w) (c : (s.alg b).C) (y : Yc) : 0 ≤ f4 b w c y := by have := s.L0; unfold f4; positivity
@@ -147,6 +149,7 @@ lemma fg_E (hW : Wt W) (K : SD.Cut s) (h01 : ρ₀ ≤ ρ) {Y : ℝ} (n1 : ∫ �
   have a6 := a3.trans (mul_le_mul_of_nonneg_left n1 hp.le)
   linarith
 
+/-- 递推的代数。 -/
 lemma step_alg {a0 a1 a2 e0 e1 e2 x0 x2 l g A c3 cg qq pp c4 L6 n Z T B B4 L3 k c1' c2' Li D δ : ℝ} (hg : 0 < g) (hA : 0 ≤ A) (hl : 0 < l) (hcg : 0 ≤ cg)
     (hc3 : 0 ≤ c3) (hq : 0 ≤ qq) (hp : 0 ≤ pp) (hc4 : 0 ≤ c4) (hL6 : 1 ≤ L6) (hn : 0 ≤ n) (hZ : 0 ≤ Z) (hk : 0 ≤ k) (hc1 : 0 ≤ c1') (hc2 : 0 ≤ c2') (hLi : 0 ≤ Li)
     (a0' : 0 ≤ a0) (e0' : 0 ≤ e0) (x0' : 0 ≤ x0) (a01 : a0 ≤ a1) (a12 : a1 ≤ a2) (e01 : e0 ≤ e1) (e12 : e1 ≤ e2) (x02 : x0 ≤ x2)
@@ -173,7 +176,7 @@ lemma step_alg {a0 a1 a2 e0 e1 e2 x0 x2 l g A c3 cg qq pp c4 L6 n Z T B B4 L3 k 
   have ha2 : 0 ≤ a2 := by linarith
   have he2 : 0 ≤ g / 2 * e2 := mul_nonneg (by positivity) (by linarith)
   have hx2 : 0 ≤ x2 := by linarith
-
+  -- 小的部分
   set K1 := c3 + (cg * u + 2 * A * c4 * pp) with hK1
   have hK1' : 0 ≤ K1 := by positivity
   have s1 : K1 * n + k * (c1' * u) * n ≤ 1 / 4 * n := by
@@ -200,7 +203,7 @@ lemma step_alg {a0 a1 a2 e0 e1 e2 x0 x2 l g A c3 cg qq pp c4 L6 n Z T B B4 L3 k 
     rw [hκ', t3]; linarith) hκ) hx2
   have s1' := mul_le_mul_of_nonneg_right s1 hZ
   have hnZ : 0 ≤ n * Z := mul_nonneg hn hZ
-
+  -- 环上的差
   have d1 : (1 + P) * (a1 - a0) + Q * (g / 2 * (e1 - e0)) ≤ (1 + P + Q) * ((a2 - a0) + (g / 2 * e2 - g / 2 * e0) + (x2 - x0)) := by
     have u1 : (1 + P) * (a1 - a0) ≤ (1 + P + Q) * (a2 - a0) := mul_le_mul (by linarith) (by linarith) (by linarith) (by positivity)
     have u2 : Q * (g / 2 * (e1 - e0)) ≤ (1 + P + Q) * (g / 2 * e2 - g / 2 * e0) := by
@@ -217,6 +220,7 @@ lemma step_alg {a0 a1 a2 e0 e1 e2 x0 x2 l g A c3 cg qq pp c4 L6 n Z T B B4 L3 k 
     linear_combination (-k) * E3
   linarith
 
+/-- **一步的递推。** -/
 theorem step (hW : Wt W) (hle : ∀ σ, W σ ≤ v.W0 b σ) (S : SM v) {K : SD.Cut s} (hw : s1 s * (s.L : ℝ) ^ s.J ≤ K.w) (R : Rgn K z ρ) (I : Inn K z ρ₀ ρ)
     (hρ : ρ + 126 * s.L ^ (s.J + 1) ≤ ρ') (hout : ∀ k, 2 * (|z k| + ρ' + 1) ≤ s.ρ₀) :
     (1 + Ca v) * Vq v b W z ρ₀ ≤ (Ca v + 1 / 4) * Vq v b W z ρ' + Rq (v := v) b W z K.w ρ' (Fr W ∅ 0 - Fr (v.W0 b) ∅ 0) := by
@@ -242,7 +246,7 @@ theorem step (hW : Wt W) (hle : ∀ σ, W σ ≤ v.W0 b σ) (S : SM v) {K : SD.C
   have t0 : ∫ σ, tt b K (InR s.L z ρ) σ ∂(νW b W) ≤ Y := by
     rw [integral_congr_ae (ae_of_all _ fun σ => tt_K (K := K) (K' := K0 s) _ σ)]
     exact tt_E hW (by omega)
-
+  -- 大涨落
   have g1 := fg_E hW K h01 n1
   have g2 : ∫ σ, sE b K (InR s.L z (ρ + 2 * s.L ^ (s.J + 1))) (f2 b) σ ∂(νW b W) ≤ p2 s * Y := by
     rw [integral_congr_ae (ae_of_all _ fun σ => sE_K (K := K) (K' := K0 s) _ _ σ)]

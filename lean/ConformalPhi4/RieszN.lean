@@ -1,4 +1,7 @@
-/- Estimates for the Riesz kernel. See `riesz_inv`. -/
+/-
+Riesz 核的复合：`∫ |y-z|^{-b} |z-w|^{-a} dz = c |y-w|^{-1}`（`a + b = 4`，`1 < a, b < 3`），
+于是 `|·|^{-b} * |·|^{-a} * (-Δκ) = c κ`。
+-/
 import ConformalPhi4.RieszK
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
@@ -14,13 +17,13 @@ namespace Flow
 
 namespace FC
 
--- Euclidean three-space in the radial calculation.
 abbrev R3' := EuclideanSpace ℝ (Fin 3)
 
 lemma eu_ofLp (v : R3') : eu (WithLp.ofLp v) = ‖v‖ := by
   rw [EuclideanSpace.norm_eq, eu, r2]; congr 1
   exact Finset.sum_congr rfl fun i _ => by rw [Real.norm_eq_abs, sq_abs]
 
+/-- 欧氏长度相同的两点由一个保测的线性等距相联系。 -/
 theorem ex_rot {x x' : E3} (h : eu x = eu x') : ∃ R : E3 ≃ᵐ E3, MeasurePreserving R volume volume ∧ (∀ y z, eu (R y - R z) = eu (y - z)) ∧ R 0 = 0 ∧ R x = x' := by
   set v : R3' := WithLp.toLp 2 x with hv
   set w : R3' := WithLp.toLp 2 x' with hw
@@ -39,13 +42,14 @@ theorem ex_rot {x x' : E3} (h : eu x = eu x') : ∃ R : E3 ≃ᵐ E3, MeasurePre
   · show WithLp.ofLp (T v) = x'
     rw [h2]
 
+/-- 径向且齐次的函数是幂函数。 -/
 lemma hom_rad {F : E3 → ℝ} {p : ℝ} (h1 : ∀ x x', eu x = eu x' → F x = F x') (h2 : ∀ (t : ℝ) (x : E3), 0 < t → F (t • x) = t ^ p * F x) {e : E3} (he : eu e = 1)
     {x : E3} (hx : x ≠ 0) : F x = eu x ^ p * F e := by
   have h0 := eu_pos hx
   rw [← h2 (eu x) e h0]
   exact h1 _ _ (by rw [eu_smul h0.le, he, mul_one])
 
--- First coordinate unit vector.
+/-- 单位向量。 -/
 def e1 : E3 := Pi.single 0 1
 lemma eu_e1 : eu e1 = 1 := by simp [eu, r2, e1, Pi.single_apply]
 lemma e1_ne : e1 ≠ 0 := fun h => by have := eu_e1; rw [h] at this; simp [eu, r2] at this
@@ -54,7 +58,7 @@ section comp
 
 variable {a b : ℝ} (ha : 1 < a) (ha' : a < 3) (hb : 1 < b) (hb' : b < 3) (hab : a + b = 4)
 
--- Integrand for the radial normalization.
+/-- 被积函数。 -/
 noncomputable def Fi (a b : ℝ) (y w z : E3) : ℝ := eu (y - z) ^ (-b) * eu (z - w) ^ (-a)
 
 lemma Fi_nonneg (y w z : E3) : 0 ≤ Fi a b y w z := mul_nonneg (Real.rpow_nonneg (eu_nonneg _) _) (Real.rpow_nonneg (eu_nonneg _) _)
@@ -66,7 +70,7 @@ lemma Fi_int {y w : E3} (hyw : y ≠ w) : Integrable (Fi a b y w) volume := by
   set d := ‖y - w‖ with hd
   have hd0 : 0 < d := norm_pos_iff.2 (sub_ne_zero.2 hyw)
   have hm : ∀ s : ℝ, Measurable fun z : E3 => ‖z‖ ^ s := fun s => measurable_norm.pow_const s
-
+  -- 三个控制函数
   have I1 : Integrable (fun z : E3 => (Metric.closedBall (0 : E3) (d / 2)).indicator (fun z => ‖z‖ ^ (-a)) (z - w)) volume :=
     ((integrable_indicator_iff Metric.isClosed_closedBall.measurableSet).2 (int_near ha' _)).comp_sub_right w
   have I2 : Integrable (fun z : E3 => (Metric.closedBall (0 : E3) (d / 2)).indicator (fun z => ‖z‖ ^ (-b)) (y - z)) volume :=
@@ -115,7 +119,7 @@ lemma Fi_int {y w : E3} (hyw : y ≠ w) : Integrable (Fi a b y w) volume := by
         _ ≤ _ := le_add_of_nonneg_left (by positivity)
   nlinarith [mul_nonneg hd1 n1, mul_nonneg hd2 n2]
 
--- Normalization factor in the convolution identity.
+/-- 复合常数。 -/
 noncomputable def cF (a b : ℝ) : ℝ := ∫ z, Fi a b e1 0 z
 
 include ha ha' hb hb' hab in
@@ -131,7 +135,7 @@ lemma cF_pos : 0 < cF a b := by
   simp
 
 include hab in
-
+/-- **Riesz 核的复合。** -/
 theorem riesz_comp {y w : E3} (hyw : y ≠ w) : ∫ z, Fi a b y w z = cF a b * eu (y - w) ^ (-1 : ℝ) := by
   set G : E3 → ℝ := fun x => ∫ z, Fi a b x 0 z with hG
   have h0 : ∫ z, Fi a b y w z = G (y - w) := by
@@ -162,7 +166,7 @@ theorem riesz_comp {y w : E3} (hyw : y ≠ w) : ∫ z, Fi a b y w z = cF a b * e
     rw [k3, ← mul_assoc, ← Real.rpow_natCast t 3, ← Real.rpow_add ht]; norm_num
 
 include ha ha' hb hb' hab in
-
+/-- `|·|^{-b} * |·|^{-a} * Δκ = -c κ`。 -/
 theorem riesz_inv {κ : Sm} (h : Cs κ) (y : E3) : Integrable (fun z => eu (y - z) ^ (-b) * (Kc a (lap κ) : E3 → ℝ) z) volume ∧
     ∫ z, eu (y - z) ^ (-b) * (Kc a (lap κ) : E3 → ℝ) z = -(cF a b * cN * (κ : E3 → ℝ) y) := by
   have ha0 : 0 ≤ a := by linarith
@@ -203,7 +207,7 @@ theorem riesz_inv {κ : Sm} (h : Cs κ) (y : E3) : Integrable (fun z => eu (y - 
     simp only [hf]
     rw [integral_const_mul, riesz_comp hab (Ne.symm hw)]; ring
   rw [e2, integral_const_mul]
-
+  -- Newton 位势，平移
   set κ' : Sm := ⟨fun z => (κ : E3 → ℝ) (y - z), (sm κ).comp (contDiff_const.sub contDiff_id : ContDiff ℝ ∞ fun z : E3 => y - z)⟩ with hκ'
   have hc' : Cs κ' := h.comp_homeomorph (Homeomorph.subLeft y)
   have e3 : ∀ z, (lap κ' : E3 → ℝ) z = (lap κ : E3 → ℝ) (y - z) := by

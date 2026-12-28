@@ -1,4 +1,9 @@
-/- Counting the causes of a noise revelation. See `weight_ge`. -/
+/-
+§15.3：原因、前因链与计数（引理 15.4 的第一半）。
+
+`Sta`：与胞腔无关的坏块的来源：最粗的场不正则的 `L^J`-块、`D`、`𝖰` 之外。
+原因 `Kau`：不正则的胞腔、不正则的 `L^J`-块、幅度坏块、`D`、`𝖰` 之外。
+-/
 import ConformalPhi4.RevealAlg
 import ConformalPhi4.Chains
 import Mathlib.Topology.MetricSpace.Pseudo.Pi
@@ -18,13 +23,13 @@ namespace Alg
 open Classical in
 section
 
--- Initial exclusions independent of the cell observations.
+/-- 与胞腔无关的坏块的来源。 -/
 structure Sta (A : Alg) where
   Cs : Finset Blk
   Cs_lev : ∀ Q ∈ Cs, Q.lev = A.J
   pQ : Blk → ℕ
   D : Finset Pos
-
+  /-- `𝖰 = {2 |x| ≤ ρ₀}` -/
   ρ₀ : ℤ
   sb_iff : ∀ j a, A.sb j a ↔ (∃ Q ∈ Cs, 1 ≤ pQ Q ∧ max 1 (A.J + 1 - pQ Q) ≤ j ∧ A.NN Q ⟨j, a⟩) ∨
     (1 ≤ j ∧ ∃ d ∈ D, Tch A.L ⟨0, d⟩ ⟨j, a⟩) ∨ (1 ≤ j ∧ ∃ k, ρ₀ < 2 * |ctr A.L ⟨j, a⟩ k| + side A.L ⟨j, a⟩)
@@ -33,21 +38,21 @@ structure Sta (A : Alg) where
 
 variable {A : Alg} (T : A.Sta)
 
--- Possible causes for rejection of a block.
+/-- 原因的类型。 -/
 abbrev Kau := A.C ⊕ {Q // Q ∈ T.Cs} ⊕ {Q // Q ∈ A.Qs} ⊕ Bool
 
--- Point in the ambient space.
+/-- 点。 -/
 abbrev Pt := Fin 3 → ℝ
 
--- Center of a block.
+/-- 中心。 -/
 def ct (L : ℕ) (x : Blk) : Pt := fun k => (ctr L x k : ℝ)
 
--- Cube of specified side around a block center.
+/-- 以 `x` 的中心为中心、边长 `w` 的闭方体。 -/
 def bx (L : ℕ) (x : Blk) (w : ℤ) : Set Pt := {y | ∀ k, 2 * |y k - ct L x k| ≤ (w : ℝ)}
 
 variable {T}
 
--- Neighborhood excluded by one cause.
+/-- 集合 `N_a`。 -/
 def NS : Kau T → Set Pt
   | .inl c => bx A.L c.1 ((4 * A.L + 1) * side A.L c.1)
   | .inr (.inl Q) => bx A.L Q.1 ((4 * A.L + 1) * side A.L Q.1)
@@ -55,35 +60,38 @@ def NS : Kau T → Set Pt
   | .inr (.inr (.inr true)) => {y | ∃ d ∈ T.D, y ∈ bx A.L ⟨0, d⟩ 1}
   | .inr (.inr (.inr false)) => {y | ∃ k, (T.ρ₀ : ℝ) < 2 * |y k|}
 
--- Layer of the cause.
+/-- 层 `i_a`。 -/
 def lv : Kau T → ℕ
   | .inl c => c.1.lev
   | .inr (.inl _) => A.J
   | .inr (.inr (.inl Q)) => Q.1.lev
   | .inr (.inr (.inr _)) => 0
 
--- First layer on which the exclusion applies.
+/-- 起点 `m_a`。 -/
 def st (σ : A.C → Yc) : Kau T → ℕ
   | .inl c => A.m c (σ c)
   | .inr (.inl Q) => max 1 (A.J + 1 - T.pQ Q.1)
   | .inr (.inr (.inl Q)) => Q.1.lev
   | .inr (.inr (.inr _)) => 1
 
--- Validity of a cause for the observed history.
+/-- 确实是原因（相对于已揭示的 `E`）。 -/
 def vd (E : Finset A.C) (σ : A.C → Yc) : Kau T → Prop
   | .inl c => c ∈ E ∧ 1 ≤ A.p c.1 (σ c)
   | .inr (.inl Q) => 1 ≤ T.pQ Q.1
   | .inr (.inr (.inl Q)) => A.AB E σ Q.1
   | .inr (.inr (.inr _)) => True
 
--- Endpoint of a predecessor chain.
+/-- 终端原因。 -/
 def tm : Kau T → Prop
   | .inr (.inr (.inr _)) => True
   | _ => False
 
+/-! ### 坏块附近有原因 -/
+
 lemma ct_mem {x : Blk} {w : ℤ} (hw : 0 ≤ w) : ct A.L x ∈ bx A.L x w := fun k => by
   simp only [sub_self, abs_zero, mul_zero]; exact_mod_cast hw
 
+/-- 方体 `N(x, w)` 与块 `y` 相遇，则其中有一点与 `y` 的中心的距离 `≤ side y / 2`。 -/
 lemma bx_near {x y : Blk} {w : ℤ} (hw : 0 ≤ w) (h : ∀ k, 2 * |ctr A.L x k - ctr A.L y k| ≤ w + side A.L y) :
     ∃ z ∈ bx A.L x w, dist (ct A.L y) z ≤ (side A.L y : ℝ) / 2 := by
   have hs : (0 : ℝ) ≤ side A.L y := by exact_mod_cast (side_pos A.odd.pos y).le
@@ -113,6 +121,7 @@ lemma ct_dist {x y : Blk} {d : ℤ} (hd : 0 ≤ d) (h : ∀ k, |ctr A.L x k - ct
   refine (dist_pi_le_iff (by exact_mod_cast hd)).2 fun k => ?_
   rw [Real.dist_eq]; simp only [ct]; exact_mod_cast h k
 
+/-- 坏块 `(j', a')` 的中心附近有一个原因，它的起点 `≤ j'`。 -/
 lemma bad_cause {E : Finset A.C} {σ : A.C → Yc} {j : ℕ} {a : Pos} (h : if j = 0 then a ∉ A.Bx else A.bad E σ j a) :
     ∃ b : Kau T, vd E σ b ∧ st σ b ≤ max 1 j ∧ ∃ z ∈ NS b, dist (ct A.L ⟨j, a⟩) z ≤ (side A.L ⟨j, a⟩ : ℝ) / 2 := by
   have hs := side_pos A.odd.pos (⟨j, a⟩ : Blk)
@@ -160,6 +169,7 @@ lemma bad_cause {E : Finset A.C} {σ : A.C → Yc} {j : ℕ} {a : Pos} (h : if j
       have h7 : (0 : ℝ) < side A.L Q := by exact_mod_cast h5
       linarith
 
+/-- 不在 `Ω_j` 中的块附近有原因。 -/
 lemma near_cause {E : Finset A.C} {σ : A.C → Yc} {j : ℕ} (hj1 : 1 ≤ j) (hj : j ≤ A.J) {a : Pos} (h : a ∉ A.Ω E σ j) :
     ∃ b : Kau T, vd E σ b ∧ st σ b ≤ j ∧ ∃ z ∈ NS b, dist (ct A.L ⟨j, a⟩) z ≤ 12 * (A.L : ℝ) ^ j := by
   obtain ⟨j', h1, a', h2, h3⟩ := near_bad A.large j hj a h
@@ -174,15 +184,18 @@ lemma near_cause {E : Finset A.C} {σ : A.C → Yc} {j : ℕ} (hj1 : 1 ≤ j) (h
   have : (0 : ℝ) < (A.L : ℝ) ^ j := by positivity
   linarith
 
+/-! ### 前因链 -/
+
 variable {S : Strat A.C}
 
--- Time at which a cause first occurs.
+/-- 出现的时间。 -/
 noncomputable def tim (S : Strat A.C) (σ : A.C → Yc) : Kau T → ℕ
   | .inl c => 2 * (pre S σ c).card + 2
   | .inr (.inl _) => 0
   | .inr (.inr (.inl Q)) => 2 * (univ.filter fun c : A.C => Q.1.lev ≤ c.1.lev ∧ A.Infl c.1 Q.1).sup (fun c => (pre S σ c).card) + 3
   | .inr (.inr (.inr _)) => 0
 
+/-- 胞腔 `c` 揭示时已有的原因，时间更早。 -/
 lemma tim_lt {σ : A.C → Yc} {c : A.C} (hc : c ∈ Ef S σ) {b : Kau T} (hb : vd (pre S σ c) σ b) :
     tim S σ b < 2 * (pre S σ c).card + 2 := by
   have key : ∀ d ∈ pre S σ c, (pre S σ d).card < (pre S σ c).card := fun d hd => by
@@ -198,7 +211,7 @@ lemma tim_lt {σ : A.C → Yc} {c : A.C} (hc : c ∈ Ef S σ) {b : Kau T} (hb : 
   · obtain ⟨_, _, h2, _⟩ := hb
     simp only [tim]
     rcases (univ.filter fun d : A.C => Q.1.lev ≤ d.1.lev ∧ A.Infl d.1 Q.1).eq_empty_or_nonempty with h3 | h3
-    ·
+    · -- 至少 `Q` 上方的胞腔影响 `Q`
       exfalso
       have h4 : (⟨Q.1, T.Qs_cell _ Q.2⟩ : A.C) ∈ univ.filter fun d : A.C => Q.1.lev ≤ d.1.lev ∧ A.Infl d.1 Q.1 := by
         refine mem_filter.2 ⟨mem_univ _, le_rfl, fun k => ?_⟩
@@ -226,6 +239,7 @@ variable (hS : S.nxt = A.nxt) {σ : A.C → Yc}
 
 include hS
 
+/-- 外露的胞腔附近，它揭示以前就有原因。 -/
 lemma cell_pred {c : A.C} (hc : c ∈ Ef S σ) (hJ : c.1.lev < A.J) : ∃ b : Kau T, vd (Ef S σ) σ b ∧ st σ b ≤ c.1.lev + 1 ∧
     tim S σ b < 2 * (pre S σ c).card + 2 ∧ ∃ z ∈ NS b, dist (ct A.L c.1) z ≤ 13 * (A.L : ℝ) ^ (c.1.lev + 1) := by
   obtain ⟨_, ⟨b, h1, h2⟩, _⟩ := pre_spec hS hc
@@ -261,11 +275,12 @@ lemma bx_diam {x : Blk} {w : ℤ} (hw : 0 ≤ w) {y z : Pt} (hy : y ∈ bx A.L x
   rw [abs_sub_comm (ct A.L x k)] at h3
   rw [Real.dist_eq]; linarith
 
+/-- **(15.9)**：不在 `Ω_j` 中的块，附近的（起点 `≤ j` 的）原因的权之和 `≥ 1`。 -/
 theorem weight_ge {j : ℕ} (hj1 : 1 ≤ j) (hj : j ≤ A.J) {a : Pos} (h : a ∉ Ωf S σ j) :
     1 ≤ ∑ b ∈ univ.filter fun b : Kau T => vd (Ef S σ) σ b ∧ st σ b ≤ j ∧ ∃ x ∈ NS b, dist (ct A.L ⟨j, a⟩) x ≤ 120 * (A.L : ℝ) ^ j,
       if tm b then 1 else Chains.weight A.L (lv b) j := by
   have hL1 : (1 : ℝ) ≤ A.L := by exact_mod_cast A.odd.pos
-
+  -- 只取起点不超过 `j` 的原因
   let P : Kau T → Prop := fun b => vd (Ef S σ) σ b ∧ st σ b ≤ j
   have hd1 : ∀ (x : Blk), (((4 * A.L + 1) * side A.L x : ℤ) : ℝ) ≤ 5 * (A.L : ℝ) ^ (x.lev + 1) := fun x => by
     simp only [side]; push_cast; rw [pow_succ]
@@ -306,7 +321,7 @@ theorem weight_ge {j : ℕ} (hj1 : 1 ≤ j) (hj : j ≤ A.J) {a : Pos} (h : a �
       have : (0 : ℝ) < (A.L : ℝ) ^ (c.1.lev + 1) := by positivity
       simp only [lv]; linarith
     · simp only [lv] at hl; omega
-    ·
+    · -- `Q` 上方的胞腔
       set c : A.C := ⟨Q.1, T.Qs_cell _ Q.2⟩ with hc
       have hcm : Q.1.lev ≤ c.1.lev ∧ A.Infl c.1 Q.1 := ⟨le_rfl, fun k => by
         have := side_pos A.odd.pos Q.1

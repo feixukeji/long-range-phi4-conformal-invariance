@@ -1,4 +1,6 @@
-/- Iteration of the energy bounds. See `nb_le`. -/
+/-
+命题 15.15：自举，数值的代入，I。
+-/
 import ConformalPhi4.GloZ
 import ConformalPhi4.NumB
 
@@ -23,8 +25,7 @@ section
 variable {m : Md} {v : VB m.s} {η : ℝ} {mw : ℕ} {h : HΔ m.s} {K : ℝ}
 
 variable (m v η mw h K) in
-
--- Uniform bounds needed in the three-scale induction.
+/-- 全部常数以 `K` 为界，体积的因子以 `ρ₀` 的幂为界。 -/
 structure Un : Prop where
   K2 : 2 ≤ K
   sm : SM v
@@ -48,13 +49,11 @@ structure Un : Prop where
   hθ : θv v ≤ 1 - 1 / K
 
 variable (m) in
-
--- Number of iterations of the local bound.
+/-- 步数。 -/
 noncomputable def nn' : ℕ := ⌈(m.s.ρ₀ : ℝ) ^ (0.002 : ℝ)⌉₊
 
 variable (m) in
-
--- Unit of spatial margin in the induction.
+/-- 区域的单位。 -/
 def UU : ℤ := m.s.ρ₀ / 32
 
 variable (U : Un m v η mw h K) (F : NF K (m.s.ρ₀ : ℝ)) {J : ℕ}
@@ -77,7 +76,7 @@ lemma UU_bd : (m.s.ρ₀ : ℝ) / 100 ≤ UU m ∧ (UU m : ℝ) ≤ m.s.ρ₀ / 
   constructor <;> linarith
 
 include U F in
-
+/-- 边距。 -/
 lemma mar_le (hJ : (m.s.L : ℝ) ^ J ≤ (m.s.ρ₀ : ℝ) ^ (0.76 : ℝ)) : (nn' m : ℤ) * mar m J mw (nn' m) ((m.s.ρ₀ : ℝ) ^ (0.99 : ℝ)) ≤ UU m := by
   have h1 := F.f1
   set X := (m.s.ρ₀ : ℝ) with hX
@@ -128,7 +127,7 @@ lemma mar_le1 (hJ : (m.s.L : ℝ) ^ J ≤ (m.s.ρ₀ : ℝ) ^ (0.76 : ℝ)) : ma
   linarith
 
 include U F in
-
+/-- 每一步的条件。 -/
 lemma cnd_st (hJt : J ≤ m.s.J) (hJ : (m.s.L : ℝ) ^ J ≤ (m.s.ρ₀ : ℝ) ^ (0.76 : ℝ)) (a : ℤ) (ha : a ≤ 11) :
     Cnd m v J ∅ η mw h ((m.s.ρ₀ : ℝ) ^ (0.99 : ℝ)) ((a + 1) * UU m) (a * UU m) (nn' m) (nn' m) ∧ (((a + 1) * UU m : ℤ) : ℝ) + 2 * (m.s.L : ℝ) ^ J < m.Rg := by
   have h1 := F.f1
@@ -150,7 +149,7 @@ lemma cnd_st (hJt : J ≤ m.s.J) (hJ : (m.s.L : ℝ) ^ J ≤ (m.s.ρ₀ : ℝ) ^
     linarith
 
 include U F in
-
+/-- `θ^n` 可忽略。 -/
 lemma θ_sm (hJt : J ≤ m.s.J) : θv v ^ nn' m * (Real.log (2 / Zc v) + Cr (v.low J ∅)) ≤ 1 ∧ (1 / 2 : ℝ) ^ nn' m * Real.log (2 / Zc v) ≤ 1 := by
   have hK := U.K2
   have hK0 : 0 < K := by linarith
@@ -181,7 +180,7 @@ lemma θ_sm (hJt : J ≤ m.s.J) : θv v ^ nn' m * (Real.log (2 / Zc v) + Cr (v.l
       _ ≤ 1 := hθ
 
 include U F in
-
+/-- 远处的场。 -/
 lemma far_sm {j a : ℝ} (hJ : (m.s.L : ℝ) ^ J ≤ (m.s.ρ₀ : ℝ) ^ j) (ha : a = 3 + (j - 0.99) * 4.38) :
     ((m.s.L : ℝ) ^ J / (m.s.ρ₀ : ℝ) ^ (0.99 : ℝ)) ^ (438 / 100 : ℝ) * Real.log (2 / Zc v) ≤ K * (m.s.ρ₀ : ℝ) ^ a := by
   have h1 := F.f1
@@ -198,7 +197,7 @@ lemma far_sm {j a : ℝ} (hJ : (m.s.L : ℝ) ^ J ≤ (m.s.ρ₀ : ℝ) ^ j) (ha 
     _ = _ := by rw [← Real.rpow_add hX0, ha]
 
 include F in
-
+/-- 层数。 -/
 lemma J_sm (hJ : (m.s.L : ℝ) ^ J ≤ (m.s.ρ₀ : ℝ) ^ (0.76 : ℝ)) : (J : ℝ) ≤ (m.s.ρ₀ : ℝ) ^ (0.01 : ℝ) := by
   have h1 := F.f1
   set X := (m.s.ρ₀ : ℝ) with hX

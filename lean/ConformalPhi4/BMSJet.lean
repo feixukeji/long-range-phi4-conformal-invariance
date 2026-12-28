@@ -1,8 +1,9 @@
-/- Jet in the renormalization group. See `diagonalJet_le_activityJet`. -/
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 import Mathlib.Analysis.Complex.Basic
 import Mathlib.Data.ENNReal.BigOperators
+
+/-! B0 的 Fréchet 导数范数与沿线喷射的比较。 -/
 
 open scoped ENNReal
 
@@ -10,12 +11,12 @@ namespace ConformalPhi4.BMS
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 
--- Operator size on the product of direction unit balls.
+/-- 对分别落在方向单位球中的参数取上确界。 -/
 noncomputable def sharp (p : Seminorm ℝ F) {j : ℕ}
     (D : F [×j]→L[ℝ] ℂ) : ℝ≥0∞ :=
   ⨆ f : Fin j → {u : F // p u ≤ 1}, ENNReal.ofReal ‖D (fun i => (f i).val)‖
 
--- Weighted jet of the activity at a fixed field.
+/-- B0 的九阶逐场范数，允许无穷大。 -/
 noncomputable def activityJet (p : Seminorm ℝ F) (h : ℝ) (K : F → ℂ) (φ : F) : ℝ≥0∞ :=
   ∑ j ∈ Finset.range 10,
     ENNReal.ofReal (h ^ j / j.factorial) * sharp p (iteratedFDeriv ℝ j K φ)
@@ -34,6 +35,7 @@ lemma iteratedDeriv_affine {K : F → ℂ} (hK : ContDiff ℝ 9 K)
   rw [iteratedFDeriv_comp_add_left, add_zero]
   simp only [hT, one_smul]
 
+/-- 九阶完整方向界控制半径 `h` 内的所有低阶对角喷射。 -/
 theorem diagonalJet_le_activityJet (p : Seminorm ℝ F) {h : ℝ} (hh : 0 < h)
     {K : F → ℂ} (hK : ContDiff ℝ 9 K) (φ f : F) (hf : p f ≤ h)
     {n : ℕ} (hn : n ≤ 9) :

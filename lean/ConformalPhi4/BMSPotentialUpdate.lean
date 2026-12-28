@@ -1,6 +1,7 @@
-/- Potential update in the renormalization group. See `potential_nextCouplings_of_sums`. -/
 import ConformalPhi4.BMSExtractionGeometry
 import ConformalPhi4.BMSEstimates
+
+/-! A11 中抽取项的分块积分与 Wick 势。 -/
 
 open Finset MeasureTheory Set
 
@@ -40,6 +41,7 @@ theorem covariancePower_integrable (D : CovarianceData K₁ σ L ε) (hL : 0 < L
   apply covariancePower_zero_of_norm D hL p
   exact le_of_lt (by simpa [Metric.mem_closedBall, dist_zero_right] using hz)
 
+/-- Summing local covariance sections yields the coefficients used in nextCouplings. -/
 theorem sum_covarianceSection (D : CovarianceData K₁ σ L ε) (hL : 0 < L) (p : ℕ)
     {l : Blk} {x : E3} (hx : x ∈ cb l) :
     ∑ W ∈ sm L l, covarianceSection L (scalingDimension ε) D.cov p W x =
@@ -71,6 +73,8 @@ theorem covarianceSection_bound (D : CovarianceData K₁ σ L ε) (hL : 0 < L)
     (Filter.Eventually.of_forall (fun _ => norm_nonneg _))).trans_eq ?_)
   exact integral_sub_left_eq_self (fun z => ‖k z‖) volume x
 
+
+/-- The sum of the Q extraction terms after the Q vacuum term is removed. -/
 theorem sum_extractQ_sub_vacuum (D : CovarianceData K₁ σ L ε) (hL : 0 < L) (gL : ℂ)
     {hσ : 2 ≤ σ} {l : Blk} (φ : Field σ hσ {l}) :
     ∑ W ∈ sm L l, (extractQ L (scalingDimension ε) D.cov gL W φ -
@@ -173,8 +177,10 @@ private theorem integral_shrink_kids (hL : Odd L) {l : Blk} (hl : l.lev = 1)
     Module.finrank_fintype_fun_eq_card, Fintype.card_fin] at heq
   rw [heq, smul_smul, mul_inv_cancel₀ (pow_ne_zero _ hp.ne'), one_smul]
 
-open Classical in
 
+open Classical in
+/-- After reblocking, an R extraction with constant scalar sums and vanishing mixed sums
+changes only the two Wick couplings. -/
 theorem sum_localExtractR_sub_vacuum (hL : Odd L) (d c : ℝ) {hσ : 2 ≤ σ}
     {l : Blk} (hl : l.lev = 1) (φ : Field σ hσ {l})
     (a : Finset Blk → Fin 6 → ℂ) (a₄ a₂ : ℂ)
@@ -274,6 +280,7 @@ theorem sum_localExtractR_sub_vacuum (hL : Odd L) (d c : ℝ) {hσ : 2 ≤ σ}
   push_cast
   ring
 
+
 private theorem potential_add {hσ : 2 ≤ σ} {X : Finset Blk} (φ : Field σ hσ X)
     (g m g' m' : ℂ) (c : ℝ) :
     potential Set.univ g m c φ + potential Set.univ g' m' c φ =
@@ -294,6 +301,7 @@ private theorem potential_add {hσ : 2 ≤ σ} {X : Finset Blk} (φ : Field σ h
   dsimp only
   ring
 
+/-- Algebraic potential update after the scalar extraction sums have been identified. -/
 theorem potential_nextCouplings_of_sums (D : CovarianceData K₁ σ L ε) (hL : Odd L)
     {hσ : 2 ≤ σ} {l : Blk} (hl : l.lev = 1) (φ : Field σ hσ {l}) (g m : ℂ)
     (a : Finset Blk → Fin 6 → ℂ)

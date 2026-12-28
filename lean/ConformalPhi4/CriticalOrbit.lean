@@ -1,4 +1,12 @@
-/- The critical orbit in a small box. See `critical_unique`. -/
+/-
+引理 8.1（临界轨道）的抽象形式。
+
+[2] 用 Banach 不动点定理构造临界流形，而所在的空间不完备（Abdesselam 指出）。第 4 稿改用打靶法。
+这里证明打靶法只需要：余项有界、连续，`V` 分量保持在球中，以及 Lipschitz 界。`V` 不要求完备。
+
+对应：`u = (μ, v)`，`v = (g̃, R, w)`；`lam = L^{(3+ε)/2}`；`rho` 是 [2] (6.5) 的 `ρ̃`；
+`U` 是其余分量的一步映射。前提来自 [2] 的 (6.4)–(6.7)、(6.15)、(6.16)、Lemma 5.9、Lemma 6.1、6.4。
+-/
 import Mathlib.Analysis.Normed.Module.Basic
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Topology.Order.IntermediateValue
@@ -17,15 +25,15 @@ namespace CriticalOrbit
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
--- Closed bounds on stable and mass coordinates.
+/-- 盒 `|μ| ≤ r`，`‖v‖ ≤ r'`。 -/
 def box (V : Type*) [NormedAddCommGroup V] (r r' : ℝ) : Set (ℝ × V) :=
   {u | |u.1| ≤ r ∧ ‖u.2‖ ≤ r'}
 
--- Recursion with a single expanding coordinate.
+/-- 一步映射 `(μ, v) ↦ (lam μ + ρ̃(μ,v), U(μ,v))`。 -/
 def step (lam : ℝ) (rho : ℝ × V → ℝ) (U : ℝ × V → V) (u : ℝ × V) : ℝ × V :=
   (lam * u.1 + rho u, U u)
 
--- Hypotheses for the shooting argument.
+/-- 存在性的前提。 -/
 structure FlowHyp (lam : ℝ) (rho : ℝ × V → ℝ) (U : ℝ × V → V) (r r' δ : ℝ) : Prop where
   r_pos : 0 < r
   lam_pos : 0 < lam
@@ -37,7 +45,7 @@ structure FlowHyp (lam : ℝ) (rho : ℝ × V → ℝ) (U : ℝ × V → V) (r r
 
 variable {lam : ℝ} {rho : ℝ × V → ℝ} {U : ℝ × V → V} {r r' δ : ℝ}
 
--- Clamp the mass to its allowed interval.
+/-- 把 `μ` 截到 `[-r, r]`。 -/
 def clamp (r : ℝ) (u : ℝ × V) : ℝ × V := (max (-r) (min r u.1), u.2)
 
 lemma continuous_clamp (r : ℝ) : Continuous (clamp (V := V) r) := by
@@ -52,14 +60,15 @@ lemma clamp_eq {u : ℝ × V} (hu : |u.1| ≤ r) : clamp r u = u := by
   · simp only [clamp, min_eq_right h2, max_eq_right h1]
   · rfl
 
--- Continuous extension by truncating the mass.
+/-- 截断后的映射，处处连续（在 `‖v‖ ≤ r'` 上）。 -/
 def cstep (lam : ℝ) (rho : ℝ × V → ℝ) (U : ℝ × V → V) (r : ℝ) (u : ℝ × V) : ℝ × V :=
   (lam * u.1 + rho (clamp r u), U (clamp r u))
 
+/-- **临界值的存在**（引理 8.1(a)）：任给 `‖v₀‖ ≤ r'`，存在 `|μ₀| ≤ r`，使轨道永远留在盒中。 -/
 theorem exists_critical (h : FlowHyp lam rho U r r' δ) {v₀ : V} (hv₀ : ‖v₀‖ ≤ r') :
     ∃ μ₀ : ℝ, |μ₀| ≤ r ∧ ∀ k, (step lam rho U)^[k] (μ₀, v₀) ∈ box V r r' := by
   set G := cstep lam rho U r with hG
-
+  -- 截断轨道的 `v` 分量总在球中
   have hv : ∀ (μ : ℝ) k, ‖(G^[k] (μ, v₀)).2‖ ≤ r' := by
     intro μ k
     cases k with
@@ -113,7 +122,7 @@ theorem exists_critical (h : FlowHyp lam rho U r r' δ) {v₀ : V} (hv₀ : ‖v
     isOpen_lt continuous_const (continuous_fst.comp (hcont k))
   have hOmo : IsOpen Om := isOpen_iUnion fun k =>
     isOpen_lt (continuous_fst.comp (hcont k)) continuous_const
-
+  -- 若每条轨道都离开，则 `[-r, r]` 不连通
   have hex : ∃ μ ∈ Icc (-r) r, μ ∉ Op ∧ μ ∉ Om := by
     by_contra hno
     push Not at hno
@@ -144,7 +153,7 @@ theorem exists_critical (h : FlowHyp lam rho U r r' δ) {v₀ : V} (hv₀ : ‖v
         clamp_eq (hbd k), step]
   exact ⟨μ₀, abs_le.2 hμ₀, fun k => by rw [heq]; exact ⟨hbd k, hv μ₀ k⟩⟩
 
--- Lipschitz estimates implying uniqueness and contraction.
+/-- 唯一性与收缩的前提（[2] Lemma 6.1、6.4）。文中 `κ = 1 - ε`，`ρ = 1 + ε`。 -/
 structure FlowLip (lam : ℝ) (rho : ℝ × V → ℝ) (U : ℝ × V → V) (r r' κ η ρ : ℝ) : Prop where
   κ_nonneg : 0 ≤ κ
   κ_le : κ ≤ 1
@@ -153,6 +162,8 @@ structure FlowLip (lam : ℝ) (rho : ℝ × V → ℝ) (U : ℝ × V → V) (r r
   U_lip : ∀ u ∈ box V r r', ∀ u' ∈ box V r r', ‖U u - U u'‖ ≤ κ * ‖u - u'‖
   rho_lip : ∀ u ∈ box V r r', ∀ u' ∈ box V r r', |rho u - rho u'| ≤ η * ‖u - u'‖
 
+/-- **引理 8.1(b)**：两条留在盒中的轨道之差满足 `‖u_k - u_k'‖ ≤ κ^k ‖u_0 - u_0'‖`，且
+`μ` 分量之差不超过其余分量之差。 -/
 theorem contraction {κ η ρ : ℝ} (h : FlowLip lam rho U r r' κ η ρ) {u u' : ℝ × V}
     (hu : ∀ k, (step lam rho U)^[k] u ∈ box V r r')
     (hu' : ∀ k, (step lam rho U)^[k] u' ∈ box V r r') :
@@ -165,7 +176,7 @@ theorem contraction {κ η ρ : ℝ} (h : FlowLip lam rho U r r' κ η ρ) {u u'
   have hs' : ∀ k, a' (k + 1) = step lam rho U (a' k) := fun k => Function.iterate_succ_apply' _ _ _
   have hU : ∀ k, ‖(a (k + 1)).2 - (a' (k + 1)).2‖ ≤ κ * ‖a k - a' k‖ := fun k => by
     rw [hs, hs']; exact h.U_lip _ (hu k) _ (hu' k)
-
+  -- 在锥中则增长
   have hcone : ∀ k, ‖(a k).2 - (a' k).2‖ ≤ |(a k).1 - (a' k).1| →
       ρ * |(a k).1 - (a' k).1| ≤ |(a (k + 1)).1 - (a' (k + 1)).1| := by
     intro k hk
@@ -233,6 +244,7 @@ theorem contraction {κ η ρ : ℝ} (h : FlowLip lam rho U r r' κ η ρ) {u u'
       _ ≤ κ * (κ ^ k * ‖u - u'‖) := mul_le_mul_of_nonneg_left ih h.κ_nonneg
       _ = _ := by ring
 
+/-- **临界值唯一**（引理 8.1(a)）。 -/
 theorem critical_unique {κ η ρ : ℝ} (h : FlowLip lam rho U r r' κ η ρ) {v₀ : V} {μ₀ μ₀' : ℝ}
     (hu : ∀ k, (step lam rho U)^[k] (μ₀, v₀) ∈ box V r r')
     (hu' : ∀ k, (step lam rho U)^[k] (μ₀', v₀) ∈ box V r r') : μ₀ = μ₀' := by

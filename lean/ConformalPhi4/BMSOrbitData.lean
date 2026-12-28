@@ -1,9 +1,9 @@
-/- Orbit data in the renormalization group. See `K_lift`. -/
 import ConformalPhi4.BMSCriticalFamily
 import ConformalPhi4.BMSLayerStep
 import ConformalPhi4.BMSRealStep
 import ConformalPhi4.BMSFieldMeasurable
 
+/-! 临界轨道的耦合、Wick 方差和全层活动度。 -/
 open MeasureTheory Finset
 namespace ConformalPhi4.BMS
 open Flow Flow.FC Tiling Layers Classical
@@ -11,7 +11,6 @@ noncomputable section
 
 variable {ρ : Mollifier R3} {N : NoiseBasis ρ} {P : Plan N} {e : ℝ}
 
--- Critical orbit with a choice of covariance shells.
 structure Orbit (P : Plan N) (e : ℝ) where
   S : Stage P e
   J : ℕ → S.rg.Shell
@@ -23,19 +22,12 @@ structure Orbit (P : Plan N) (e : ℝ) where
 namespace Orbit
 
 variable (O : Orbit P e)
--- Centered state at level i.
 abbrev u := O.S.path O.J O.g O.m
--- Uncentered input at level i.
 abbrev x (i : ℕ) := O.S.rg.input (O.u i)
--- Pair of Wick covariances.
 abbrev D (i : ℕ) := (O.J i).D.cov
--- Running quartic coefficient.
 abbrev gk (i : ℕ) := O.S.gbar + (O.u i).1
--- Running mass.
 abbrev μk (i : ℕ) := (O.u i).2.1
--- Current Wick variance.
 abbrev ck (i : ℕ) := (O.D i).C 0
--- Wick variance after averaging the fluctuation.
 abbrev ct (i : ℕ) := (P.L:ℝ) ^ (-(2 * scalingDimension e)) * (O.D i).Cp 0
 
 theorem cp (i : ℕ) : (O.D i).Cp = (O.D (i+1)).C := (O.norm.next i).trans (O.norm.wick _).symm
@@ -98,14 +90,13 @@ theorem init_w : (O.x 0).w = 0 := by
 
 theorem init_r : (O.x 0).R = fun _ _ => 0 := rfl
 
--- Activity in normalized coordinates.
+/-- 规范场上的第 i 层活动度。 -/
 def kNorm (i : ℕ) (X : Finset Blk) (φ : Sm) : ℂ :=
   stepInputK P.L 0 (O.D i).C (O.x i) X (restrictSmooth O.S.rg.σ O.S.rg.hσ X φ)
 
--- Real value of the normalized activity.
 def kReal (i : ℕ) (X : Finset Blk) (φ : Sm) : ℝ := (O.kNorm i X φ).re
 
--- Activity on the physical field, zero outside polymer supports.
+/-- 在物理场上求值，非法聚合物补零。 -/
 def K (X : Finset Blk) (φ : Sm) : ℝ :=
   if h : ∃ i, IsPoly P.L i X then
     O.kReal h.choose (X.image (blockAtLayer 0)) (lv O.S.par P.L h.choose φ)

@@ -1,4 +1,6 @@
-/- Comparison of two renormalization steps. See `two`. -/
+/-
+引理 14.2(b)：由 `StepHyp` 得到成对的一步估计的前提 `TwoHyp`，`τ = 1/(C δ)`。
+-/
 import ConformalPhi4.PairNew
 import ConformalPhi4.PairNext
 
@@ -33,7 +35,7 @@ lemma Fx_eq (q : Dat E T p) (b : Bool) (W : Finset Blk) {l : Blk} (hl : l.lev = 
   funext φ; rw [Fx, if_pos hl]
 
 set_option maxHeartbeats 2000000 in
-
+/-- **两组数据满足成对的一步估计的前提。** -/
 theorem two (hodd : Odd L) (hB2 : E.B2) (hp : p.Ok E K_S) :
     ∃ C : ℝ, ∃ m : ℕ, ∃ η : ℝ, 0 < C ∧ ∀ (q : Dat E T p) (τ : ℝ), 0 < τ → C * q.δ * τ ≤ 1 →
       TwoHyp F p.n 0 τ p.Rr p.cP (2 ^ 10) q.P q.ζ (fun b x => E.loc x (cV q.U.g q.U.μ ((q.D b).C 0)))
@@ -89,7 +91,7 @@ theorem two (hodd : Odd L) (hB2 : E.B2) (hp : p.Ok E K_S) :
     have h2 : (2 * L + 1) ^ 3 ≤ Dg L := by unfold Dg; omega
     exact_mod_cast h1.trans h2
   have hcs : ∀ l : Blk, ((sm L l).card : ℝ) ≤ Dg L := fun l => Nat.cast_le.2 (card_sm hL l)
-
+  -- 抽取系数
   have hFco : ∀ b (l : Blk), l.lev = 1 → ∀ W, ∀ {ω₄ ω₁ : ℝ},
       ((∀ y ∈ cb l, |E.aQ q.U (q.D b) W y 0| ≤ ω₄) ∧
         ∀ x ∈ kids L {l}, |aR T q.P (q.ζ b) q.U (q.D b) W x 0| ≤ ω₄ ∧ |aR T q.P (q.ζ b) q.U (q.D b) W x 2| ≤ ω₁ ∧

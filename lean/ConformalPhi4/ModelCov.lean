@@ -1,4 +1,6 @@
-/- Covariance and field parameters. See `kS_cov`. -/
+/-
+主模型的方差等于 `C_{-∞}` 的二次型。
+-/
 import ConformalPhi4.ModelLaw
 import ConformalPhi4.FourCov2
 import ConformalPhi4.GloK
@@ -16,6 +18,7 @@ namespace FC
 
 open Tiling ConformalPhi4.Lattice Reveal Reveal.Alg CD Cpt Cluster FourCov FracGauss
 
+/-- 坐标。 -/
 lemma vol_ofLp : MeasurePreserving (fun x : R3 => (WithLp.ofLp x : E3)) volume volume := EuclideanSpace.volume_preserving_symm_measurableEquiv_toLp (Fin 3)
 
 lemma ofLp_smooth : ContDiff ℝ ∞ fun x : R3 => (WithLp.ofLp x : E3) := (EuclideanSpace.equiv (Fin 3) ℝ).contDiff
@@ -26,13 +29,13 @@ lemma int_R3 (f : E3 → ℝ) : ∫ x : R3, f (WithLp.ofLp x) = ∫ y : E3, f y 
 lemma lint_R3 (f : E3 → ℝ≥0∞) : ∫⁻ x : R3, f (WithLp.ofLp x) = ∫⁻ y : E3, f y :=
   vol_ofLp.lintegral_comp_emb (MeasurableEquiv.toLp 2 (Fin 3 → ℝ)).symm.measurableEmbedding f
 
--- Embed a smooth compactly supported kernel in Schwartz space.
+/-- 紧支光滑函数看成 `ℝ³` 上的 Schwartz 函数。 -/
 noncomputable def sch (g : Sm) (hg : Cs g) : 𝓢(R3, ℝ) :=
   (show HasCompactSupport fun x : R3 => (g : E3 → ℝ) (WithLp.ofLp x) from hg.comp_homeomorph (EuclideanSpace.equiv (Fin 3) ℝ).toHomeomorph).toSchwartzMap ((sm g).comp ofLp_smooth)
 
 lemma sch_apply (g : Sm) (hg : Cs g) (x : R3) : sch g hg x = (g : E3 → ℝ) (WithLp.ofLp x) := rfl
 
--- Reflected translate of the mollifier.
+/-- `w ↦ ρ(y - w)`。 -/
 noncomputable def hsc (ρ : Sm) (hρ : Cs ρ) (y : E3) : 𝓢(R3, ℝ) :=
   (show HasCompactSupport fun x : R3 => (ρ : E3 → ℝ) (y - WithLp.ofLp x) from hρ.comp_homeomorph ((EuclideanSpace.equiv (Fin 3) ℝ).toHomeomorph.trans (Homeomorph.subLeft y))).toSchwartzMap
     ((sm ρ).comp (contDiff_const.sub ofLp_smooth))
@@ -43,6 +46,7 @@ namespace CD
 
 variable (D : CD)
 
+/-- 噪声核写成卷积。 -/
 lemma kS_cvv (y : E3) {τ : ℝ} (hτ : 0 < τ) (z : R3) : D.kS [] y (τ, WithLp.ofLp z) = τ ^ (-D.Δ - 2) * cvv τ (hsc D.ρ D.ρc y) (sch D.g D.gc) z := by
   rw [kS, if_pos hτ]
   show τ ^ (-D.Δ - 2) * (cvl D.ρ (D.gt τ) : E3 → ℝ) (y - WithLp.ofLp z) = _
@@ -55,7 +59,7 @@ lemma kS_cvv (y : E3) {τ : ℝ} (hτ : 0 < τ) (z : R3) : D.kS [] y (τ, WithLp
   show (D.ρ : E3 → ℝ) (y - WithLp.ofLp z - (w - WithLp.ofLp z)) * (1 * (D.g : E3 → ℝ) (τ⁻¹ • (w - WithLp.ofLp z))) = _
   rw [one_mul]; congr 2; abel
 
--- Finite linear combination of the test kernels.
+/-- 有限线性组合。 -/
 noncomputable def hsum (S : Finset E3) (t : S → ℝ) : 𝓢(R3, ℝ) := ∑ q : S, t q • hsc D.ρ D.ρc q
 
 lemma cvv_int (h G : 𝓢(R3, ℝ)) (τ : ℝ) (z : R3) : Integrable fun w => h w * G (τ⁻¹ • (w - z)) := by
@@ -75,7 +79,7 @@ lemma cvv_sum (S : Finset E3) (t : S → ℝ) (G : 𝓢(R3, ℝ)) (τ : ℝ) (z 
   rw [h1, integral_finset_sum _ fun q _ => (cvv_int _ G τ z).const_mul (t q)]
   exact Finset.sum_congr rfl fun q _ => integral_const_mul _ _
 
--- Spectral normalization of the full covariance.
+/-- 归一化：`g` 的倍数选得使协方差恰为 `C_{-∞}`。 -/
 def Nrm : Prop := kap (3 - 2 * D.Δ) (sch D.g D.gc) (EuclideanSpace.single (0 : Fin 3) (1 : ℝ)) = 1
 
 lemma sch_rad (hr : Rad (D.g : E3 → ℝ)) (A : R3 ≃ₗᵢ[ℝ] R3) (x : R3) : sch D.g D.gc (A x) = sch D.g D.gc x := by
@@ -115,6 +119,7 @@ lemma cov_h (hr : Rad (D.g : E3 → ℝ)) (hn : D.Nrm) (h : 𝓢(R3, ℝ)) :
   rw [hn', one_mul, covF, d3] at hs
   exact hs
 
+/-- **噪声向量的范数是 `C_{-∞}` 的二次型。** -/
 theorem kS_cov (hr : Rad (D.g : E3 → ℝ)) (hn : D.Nrm) (S : Finset E3) (t : S → ℝ) :
     ∫⁻ p : ℝ × E3, ENNReal.ofReal ((∑ q : S, t q * D.kS [] q p) ^ 2) = ENNReal.ofReal (covForm D.Δ (D.hsum S t)) := by
   have hm0 : Measurable fun p : ℝ × E3 => ∑ q : S, t q * D.kS [] q p := Finset.measurable_sum _ fun q _ => (D.kS_meas [] q).const_mul _

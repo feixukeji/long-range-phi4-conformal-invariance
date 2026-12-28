@@ -1,4 +1,14 @@
-/- Activity bounds. See `sum_gw_nact_le`. -/
+/-
+归并后的活动度的钉住界（引理 9.1(b) 的用法，允许一部分块“冻结”）。
+
+对象 `a ∈ S` 有支集 `s a ⊆ Λ` 与权 `w a ≥ 0`；`Fz` 是冻结的块，两个对象只能通过不冻结的块接触。
+`g(Z) = ∏_{x ∈ Z} γ(x)`，`γ ≥ 1`。若对每个不冻结的块 `x`，`∑_{a ∋ x} g(s a) w(a) e^{|s a ∖ Fz|} ≤ μ`，
+每个块至多接触 `D` 个不冻结的块，`D μ ≤ 1`，则对每个块 `x`（冻结的也在内）
+
+  `∑_{Z ∋ x} g(Z) ∑_{𝒞 连通, ⋃ s = Z} ∏ w ≤ ∑_{a ∋ x} g(s a) w(a) e^{|s a ∖ Fz|}`。
+
+冻结的块上没有 `μ` 型的假设；支集全部冻结的对象在右边的因子恰是 `1`。
+-/
 import ConformalPhi4.ClusterBound
 import ConformalPhi4.Extraction
 
@@ -17,15 +27,15 @@ section
 
 variable {ι α : Type*} [DecidableEq α] {T : ι → ι → Prop} {s : α → Finset ι}
 
--- Contact through an unfrozen block.
+/-- 通过不冻结的块接触。 -/
 def link (T : ι → ι → Prop) (Fz : Finset ι) (s : α → Finset ι) (a b : α) : Prop :=
   ∃ x ∈ s a \ Fz, ∃ y ∈ s b \ Fz, T x y
 
--- Contact restricted to the indicated family.
+/-- 两个对象都在 `S` 中的接触。 -/
 def linkS (T : ι → ι → Prop) (Fz : Finset ι) (s : α → Finset ι) (S : Finset α) (a b : α) : Prop :=
   a ∈ S ∧ b ∈ S ∧ link T Fz s a b
 
--- Product of the weights on covered blocks.
+/-- 块权的乘积。 -/
 def gw (γ : ι → ℝ) (Z : Finset ι) : ℝ := ∏ x ∈ Z, γ x
 
 lemma gw_nonneg {γ : ι → ℝ} (hγ : ∀ x, 1 ≤ γ x) (Z : Finset ι) : 0 ≤ gw γ Z :=
@@ -52,7 +62,7 @@ lemma gw_supp_le {γ : ι → ℝ} (hγ : ∀ x, 1 ≤ γ x) (𝒞 : Finset α) 
     rw [supp, biUnion_insert, prod_insert ha]
     exact (gw_union_le hγ _ _).trans (mul_le_mul_of_nonneg_left ih (gw_nonneg hγ _))
 
--- Scalar sum of compatible activities after regrouping.
+/-- 数值的归并活动度；`V` 是族的相容条件。 -/
 noncomputable def nact (T : ι → ι → Prop) (s : α → Finset ι) (S : Finset α) (V : Finset α → Prop)
     (w : α → ℝ) (Z : Finset ι) : ℝ :=
   act T s S (fun 𝒞 => if V 𝒞 then ∏ a ∈ 𝒞, w a else 0) Z
@@ -64,11 +74,13 @@ lemma nact_nonneg {S : Finset α} {V : Finset α → Prop} {w : α → ℝ} (hw 
   · exact prod_nonneg fun a _ => hw a
   · exact le_rfl
 
+/-- 连通性只看不同对象之间的关系。 -/
 lemma conn_congr {r r' : α → α → Prop} {𝒞 : Finset α}
     (h : ∀ a ∈ 𝒞, ∀ b ∈ 𝒞, a ≠ b → r a b → r' a b) (hc : Conn r 𝒞) : Conn r' 𝒞 := by
   refine ⟨hc.1, fun 𝒜 h𝒜 hne hcl => hc.2 𝒜 h𝒜 hne fun x hx y hy hyn hxy => ?_⟩
   exact hcl x hx y hy hyn (h x (h𝒜 hx) y hy (fun he => hyn (he ▸ hx)) hxy)
 
+/-- **钉住界。** -/
 theorem sum_gw_nact_le (hsymm : ∀ x y, T x y → T y x) {Λ Fz : Finset ι} {S : Finset α}
     (hS : ∀ a ∈ S, s a ⊆ Λ) {V : Finset α → Prop}
     (hV : ∀ 𝒞 ⊆ S, V 𝒞 → ∀ a ∈ 𝒞, ∀ b ∈ 𝒞, a ≠ b → tch T s a b → link T Fz s a b)
@@ -84,7 +96,7 @@ theorem sum_gw_nact_le (hsymm : ∀ x y, T x y → T y x) {Λ Fz : Finset ι} {S
   set P : Finset α → ℝ := fun 𝒞 => ∏ a ∈ 𝒞, w' a with hP
   have hP0 : ∀ 𝒞, 0 ≤ P 𝒞 := fun 𝒞 => prod_nonneg fun a _ => hw'0 a
   set Q := (S.powerset.filter (Conn (tch T s))).filter V with hQ
-
+  -- 第一步
   have h1 : ∑ Z ∈ Λ.powerset.filter (fun Z => x ∈ Z), gw γ Z * nact T s S V w Z ≤
       ∑ 𝒞 ∈ Q.filter (fun 𝒞 => x ∈ supp s 𝒞), P 𝒞 := by
     have h2 : ∀ Z, gw γ Z * nact T s S V w Z ≤ ∑ 𝒞 ∈ Q.filter (fun 𝒞 => supp s 𝒞 = Z), P 𝒞 := by
@@ -118,7 +130,7 @@ theorem sum_gw_nact_le (hsymm : ∀ x y, T x y → T y x) {Λ Fz : Finset ι} {S
     · intro Z _ Z' _ hne
       exact disjoint_left.2 fun 𝒞 h h' => hne ((mem_filter.1 h).2.symm.trans (mem_filter.1 h').2)
   refine h1.trans ?_
-
+  -- 第二步：挑出含 `x` 的对象
   have h4 : ∑ 𝒞 ∈ Q.filter (fun 𝒞 => x ∈ supp s 𝒞), P 𝒞 ≤
       ∑ a ∈ S.filter (fun a => x ∈ s a), ∑ 𝒞 ∈ Q.filter (fun 𝒞 => a ∈ 𝒞), P 𝒞 := by
     calc _ ≤ ∑ 𝒞 ∈ Q.filter (fun 𝒞 => x ∈ supp s 𝒞),
@@ -141,7 +153,7 @@ theorem sum_gw_nact_le (hsymm : ∀ x y, T x y → T y x) {Λ Fz : Finset ι} {S
   set r : α → α → Prop := linkS T Fz s S with hr
   have hls : ∀ a b, r a b → r b a := by
     rintro a b ⟨ha, hb, x, hx, y, hy, h⟩; exact ⟨hb, ha, y, hy, x, hx, hsymm _ _ h⟩
-
+  -- 第三步：钉住 `a`
   have h5 : ∑ 𝒞 ∈ Q.filter (fun 𝒞 => a ∈ 𝒞), P 𝒞 ≤ w' a * pinned r w' (S.erase a) a := by
     rw [pinned, mul_sum]
     refine sum_le_of_injOn (fun 𝒞 => 𝒞.erase a) ?_ ?_ ?_ ?_

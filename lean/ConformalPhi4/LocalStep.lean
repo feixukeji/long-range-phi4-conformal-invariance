@@ -1,4 +1,8 @@
-/- Local terms in the polymer expansion. See `Knew_local`. -/
+/-
+局部性：一步之后在 `Z` 上的活动度只依赖 `Z` 中的数据（命题 15.5 证明中的 (iii)，即 (I1)）。
+
+`Agree` 列出两组数据在 `Z` 上一致的含义；结论 `Knew_local`、`kNew_local`。
+-/
 import ConformalPhi4.FunBound
 
 open Finset
@@ -16,6 +20,7 @@ section
 
 variable {ι : Type*}
 
+/-- 归并活动度的局部性。 -/
 lemma act_local {α M : Type*} [DecidableEq α] [CommRing M] {T : ι → ι → Prop} {s s' : α → Finset ι}
     {S S' : Finset α} {Φ Φ' : Finset α → M} {Z : Finset ι}
     (h1 : ∀ a, (a ∈ S ∧ s a ⊆ Z) ↔ (a ∈ S' ∧ s' a ⊆ Z)) (h2 : ∀ a ∈ S, s a ⊆ Z → s a = s' a)
@@ -52,7 +57,7 @@ lemma act_local {α M : Type*} [DecidableEq α] [CommRing M] {T : ι → ι → 
     have h7 : ∀ a ∈ 𝒞, s a = s' a := fun a ha => h2 a (h8 a ha).1 (h8 a ha).2
     exact h3 𝒞 (fun a ha => (h8 a ha).1) h4 (fun a ha => (h8 a ha).2) (by rw [hsupp 𝒞 h7]; exact h6)
 
--- Agreement of the geometric data on the indicated region.
+/-- 两组几何数据在 `Z` 上一致。 -/
 structure AgreeG (q q' : ι → ι) (Λ Λ' : Finset ι) (Sm Sm' : Finset (Finset ι)) (Z : Finset ι) :
     Prop where
   sub : Z ⊆ Λ.image q
@@ -139,7 +144,7 @@ lemma AgreeG.fiber (h : AgreeG q q' Λ Λ' Sm Sm' Z) {l : ι} (hl : l ∈ Z) :
 
 variable {R R' : Type*} [CommRing R] [CommRing R']
 
--- Agreement of the local activities at fixed background field.
+/-- 泛函数据在 `Z` 上一致（固定粗场）。 -/
 structure AgreeF (q q' : ι → ι) (Λ Λ' : Finset ι) (Sm Sm' : Finset (Finset ι)) (Z : Finset ι)
     (𝔼 : R → ℝ) (𝔼' : R' → ℝ) (v v' : ι → ℝ) (K : Finset ι → R) (K' : Finset ι → R')
     (P : ι → R) (P' : ι → R') (f f' fi fi' : Finset ι → ι → ℝ) (v'' v''' cst cst' : ι → ℝ) :
@@ -247,7 +252,7 @@ lemma AgreeF.K₂_eq
     exact prod_congr rfl fun l hl => h.fi_eq W (hW W hW') l (hW W hW' (mem_sdiff.1 hl).1)
 
 set_option maxHeartbeats 1000000 in
-
+/-- **(I1)**：一步之后的活动度的局部性。 -/
 theorem Knew_local
     (h : AgreeF q q' Λ Λ' Sm Sm' Z 𝔼 𝔼' v v' K K' P P' f f' fi fi' v'' v''' cst cst') :
     Knew T q Λ Sm 𝔼 v K P f fi v'' cst Z = Knew T q' Λ' Sm' 𝔼' v' K' P' f' fi' v''' cst' Z := by

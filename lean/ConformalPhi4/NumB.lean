@@ -1,4 +1,6 @@
-/- Scalar inequalities for the induction. See `nf_ev`. -/
+/-
+自举的数值：三步的指数 0.76 → 0.55 → 0.30。`X` 是区域的大小，`K` 是全部常数的上界。
+-/
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
@@ -42,7 +44,7 @@ lemma ex_ev (C a c' : ℝ) {q c p : ℝ} (hc : 0 < c) (hq : q < p) (hp : 0 < p) 
     _ = Real.exp (X ^ (p / 2) + c' * X ^ q + -(c * X ^ p)) := by rw [Real.exp_add, Real.exp_add]
     _ ≤ 1 := Real.exp_le_one_iff.2 (by linarith)
 
--- Collection of numerical inequalities used in the induction on layers.
+/-- 需要的全部不等式。 -/
 structure NF (K X : ℝ) : Prop where
   f1 : 1000 ≤ X
   mar : 2 * X ^ (0.002 : ℝ) * (X ^ (0.99 : ℝ) + 1 + 7 * K * X ^ (0.76 : ℝ) + 2 * K ^ 2 * X ^ (0.762 : ℝ)) ≤ X / 100
@@ -63,6 +65,7 @@ structure NF (K X : ℝ) : Prop where
   P2 : K * X ^ 4 * (X ^ 8 * (((2 * K + 1) ^ 3 * X ^ (0.01 : ℝ) + 1) * max (Real.exp (-X ^ (0.9 : ℝ))) (Real.exp (-(X ^ (0.56 : ℝ) / (2 * K)))))) ≤ Real.exp (-X ^ (0.5 : ℝ)) / 2
   fin : K * X ^ (-0.0222 : ℝ) ≤ 1
 
+/-- 指数的一般形式。 -/
 lemma exg (A a c' : ℝ) {q c p b' s : ℝ} (hc : 0 < c) (hq : q < p) (hs : s < p) (hp : 0 < p) (hs0 : 0 ≤ s) (hb : 0 ≤ b') (hq0 : 0 ≤ q) (hc' : 0 ≤ c') :
     ∀ᶠ X : ℝ in atTop, A * X ^ a * (Real.exp (c' * X ^ q) * Real.exp (-(c * X ^ p))) ≤ Real.exp (-(b' * X ^ s)) := by
   have hm : max q s < p := max_lt hq hs
@@ -168,6 +171,7 @@ lemma ev_P {K p₁ p₂ s : ℝ} (hK : 2 ≤ K) (hs : 0 ≤ s) (h1 : s < p₁) (
     _ = A * X ^ 13 * Mx / 2 := by rw [hA]; ring
     _ ≤ _ := by linarith
 
+/-- **`X` 充分大时全部不等式成立。** -/
 theorem nf_ev {K : ℝ} (hK : 2 ≤ K) : ∀ᶠ X : ℝ in atTop, NF K X := by
   have hK0 : 0 ≤ K := by linarith
   have hP1 := ev_P (p₁ := 1) (p₂ := 1.06) (s := 0.9) hK (by norm_num) (by norm_num) (by norm_num)

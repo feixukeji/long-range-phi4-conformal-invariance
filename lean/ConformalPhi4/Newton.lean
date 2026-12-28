@@ -1,4 +1,9 @@
-/- The Newton potential. See `newton`. -/
+/-
+三维的 Newton 位势与幂函数的可积性。
+
+* `eu x = |x|₂`（欧氏范数）；`E3` 的范数是上确界范数，`‖x‖ ≤ eu x ≤ 2‖x‖`。
+* `newton`：`∫ |z|⁻¹ (-Δκ)(z) dz = c κ(0)`，`c > 0`，`κ` 光滑紧支。
+-/
 import ConformalPhi4.SmConv
 import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
@@ -20,10 +25,10 @@ lemma sum_ap {ι : Type*} (s : Finset ι) (f : ι → Sm) (x : E3) : ((∑ i ∈
   | empty => simp
   | insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, ← ih]; rfl
 
--- Squared Euclidean distance to the origin.
+/-- `|x|₂²`。 -/
 def r2 (x : E3) : ℝ := ∑ i, x i ^ 2
 
--- Euclidean radius.
+/-- `|x|₂`。 -/
 noncomputable def eu (x : E3) : ℝ := √(r2 x)
 
 lemma r2_nonneg (x : E3) : 0 ≤ r2 x := Finset.sum_nonneg fun _ _ => sq_nonneg _
@@ -66,19 +71,19 @@ lemma r2_diff (x : E3) : HasFDerivAt r2 (∑ i, (2 * x i) • (ContinuousLinearM
   have h := (hasFDerivAt_apply (𝕜 := ℝ) i x).pow 2
   simpa using h
 
--- Laplacian as a sum of coordinate derivatives.
+/-- Laplace 算子。 -/
 noncomputable def lap (f : Sm) : Sm := ∑ ν, pd ν (pd ν f)
 
 lemma lap_apply (f : Sm) (x : E3) : (lap f : E3 → ℝ) x = ∑ ν, (pd ν (pd ν f) : E3 → ℝ) x := by
   rw [lap, sum_ap]
 
--- Regularized radial power.
+/-- `(|x|² + a²)^p`。 -/
 noncomputable def Rp (a p : ℝ) (ha : 0 < a) : Sm := ⟨fun x => (r2 x + a ^ 2) ^ p, by
   refine (contDiff_iff_contDiffAt (𝕜 := ℝ) (E := E3) (F := ℝ) (n := ((⊤ : ℕ∞) : WithTop ℕ∞))).2 fun x => ?_
   have h1 : ContDiffAt ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (fun x : E3 => r2 x + a ^ 2) x := by unfold r2; fun_prop
   exact h1.rpow_const_of_ne (by have := r2_nonneg x; positivity)⟩
 
--- Smooth coordinate function.
+/-- 坐标函数。 -/
 def crdS (ν : Fin 3) : Sm := ⟨fun x => x ν, (contDiff_apply ℝ ℝ ν : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) fun x : E3 => x ν)⟩
 
 lemma pd_Rp (a p : ℝ) (ha : 0 < a) (ν : Fin 3) (x : E3) : (pd ν (Rp a p ha) : E3 → ℝ) x = 2 * p * x ν * (r2 x + a ^ 2) ^ (p - 1) := by
@@ -112,8 +117,11 @@ lemma lap_Rp (a p : ℝ) (ha : 0 < a) (x : E3) : (lap (Rp a p ha) : E3 → ℝ) 
   rw [mul_assoc (4 * p * (p - 1)) (r2 x), h2]
   simp only [nsmul_eq_mul]; push_cast; ring
 
+/-! ### 幂的可积性 -/
+
 lemma fr3 : Module.finrank ℝ E3 = 3 := by simp
 
+/-- `‖x‖^{-s}` 在原点附近可积，`s < 3`。 -/
 lemma int_near {s : ℝ} (hs : s < 3) (R : ℝ) : IntegrableOn (fun x : E3 => ‖x‖ ^ (-s)) (Metric.closedBall 0 R) := by
   have h1 : Integrable (fun x : E3 => (Iic R).indicator (fun y : ℝ => y ^ (-s)) ‖x‖) volume := by
     rw [integrable_fun_norm_addHaar (μ := (volume : Measure E3)) (f := (Iic R).indicator fun y : ℝ => y ^ (-s)), fr3]
@@ -165,14 +173,18 @@ lemma eu_far {s : ℝ} (hs : 3 < s) {R : ℝ} (hR : 0 < R) : IntegrableOn (fun x
   (int_far hs hR).mono' (eu_meas _).aestronglyMeasurable (ae_of_all _ fun x => by
     rw [Real.norm_of_nonneg (Real.rpow_nonneg (eu_nonneg x) _)]; exact eu_rpow_le (by linarith) x)
 
+/-- 局部可积。 -/
 lemma eu_li {s : ℝ} (h0 : 0 ≤ s) (hs : s < 3) : LocallyIntegrable (fun x : E3 => eu x ^ (-s)) volume := fun x =>
   ⟨Metric.closedBall 0 (‖x‖ + 1), mem_of_superset (Metric.ball_mem_nhds x one_pos) fun y hy => by
     rw [Metric.mem_ball, dist_eq_norm] at hy
     rw [Metric.mem_closedBall, dist_zero_right]
     have := norm_sub_norm_le y x; linarith, eu_near h0 hs _⟩
 
+/-- 与连续紧支函数的积可积。 -/
 lemma eu_mul {s : ℝ} (h0 : 0 ≤ s) (hs : s < 3) {f : E3 → ℝ} (hf : Continuous f) (hc : HasCompactSupport f) : Integrable (fun x => eu x ^ (-s) * f x) volume :=
   (eu_li h0 hs).integrable_smul_right_of_hasCompactSupport hf hc
+
+/-! ### Newton 位势 -/
 
 lemma lap_cpt {κ : Sm} (h : Cs κ) : Cs (lap κ) := by
   have h1 : ∀ ν, HasCompactSupport (pd ν (pd ν κ) : E3 → ℝ) := fun ν => pd_cpt (pd_cpt h ν) ν
@@ -198,7 +210,7 @@ lemma lap_cvl {ρ h : Sm} (hρ : Cs ρ) : cvl (lap ρ) h = cvl ρ (lap h) := by
   refine Finset.sum_congr rfl fun ν _ => ?_
   rw [← pd_cvl_left (pd_cpt hρ ν), ← pd_cvl_left hρ, ← pd_cvl_right hρ, ← pd_cvl_right hρ]
 
--- Normalization of the regularized Newton kernel.
+/-- 常数 `∫ 3 (|z|²+1)^{-5/2} dz`（等于 `4π`）。 -/
 noncomputable def cN : ℝ := ∫ z : E3, 3 * (r2 z + 1) ^ (-(5 / 2) : ℝ)
 
 lemma cN_int : Integrable (fun z : E3 => 3 * (r2 z + 1) ^ (-(5 / 2) : ℝ)) volume := by
@@ -214,6 +226,7 @@ lemma cN_pos : 0 < cN := by
   refine integral_pos_of_integrable_nonneg_nonzero (x := 0) (by unfold r2; exact continuous_const.mul ((by fun_prop : Continuous fun z : E3 => ∑ i, z i ^ 2 + 1).rpow_const fun x => Or.inl (by have := r2_nonneg x; unfold r2 at this; positivity))) cN_int
     (fun z => by have := r2_nonneg z; positivity) (by simp [r2])
 
+/-- **Newton 位势**：`∫ |z|⁻¹ (Δκ)(z) dz = -c κ(0)`。 -/
 theorem newton {κ : Sm} (h : Cs κ) : ∫ z : E3, eu z ^ (-1 : ℝ) * (lap κ : E3 → ℝ) z = -(cN * (κ : E3 → ℝ) 0) := by
   have e1 : ∀ a : ℝ, 0 < a → ∫ z : E3, (r2 z + a ^ 2) ^ (-(1 / 2) : ℝ) * (lap κ : E3 → ℝ) z = -∫ z : E3, (3 * (r2 z + 1) ^ (-(5 / 2) : ℝ)) * (κ : E3 → ℝ) (a • z) := by
     intro a ha
@@ -241,7 +254,7 @@ theorem newton {κ : Sm} (h : Cs κ) : ∫ z : E3, eu z ^ (-1 : ℝ) * (lap κ :
           rw [← Real.rpow_natCast a 2, ← Real.rpow_mul ha.le, ← Real.rpow_natCast a 5, ← Real.rpow_neg ha.le]; norm_num
         show a ^ 3 * ((κ : E3 → ℝ) (a • z) * -(3 * a ^ 2 * (r2 (a • z) + a ^ 2) ^ (-(5 / 2) : ℝ))) = -(3 * (r2 z + 1) ^ (-(5 / 2) : ℝ) * (κ : E3 → ℝ) (a • z))
         rw [k1]; field_simp
-
+  -- 两边取极限
   have l1 : Tendsto (fun a : ℝ => ∫ z : E3, (r2 z + a ^ 2) ^ (-(1 / 2) : ℝ) * (lap κ : E3 → ℝ) z) (𝓝[>] 0) (𝓝 (∫ z : E3, eu z ^ (-1 : ℝ) * (lap κ : E3 → ℝ) z)) := by
     refine tendsto_integral_filter_of_dominated_convergence (fun z => ‖eu z ^ (-1 : ℝ) * (lap κ : E3 → ℝ) z‖) ?_ ?_ ((eu_mul (by norm_num) (by norm_num) (sm_cont (lap κ)) (lap_cpt h)).norm) ?_
     · refine eventually_nhdsWithin_of_forall fun a (ha : 0 < a) => ?_

@@ -1,5 +1,6 @@
-/- Verification of the covariance and flow hypotheses. See `noiseCovariance_smooth`. -/
 import ConformalPhi4.PremiseCovariancePointwise
+
+/-! Reassembling the Wick covariances from the smooth fluctuation shells. -/
 
 open MeasureTheory Finset Filter Set Topology
 
@@ -7,7 +8,6 @@ namespace ConformalPhi4.Flow.FC
 
 open Tiling
 
--- One term of the sum of fluctuation covariances.
 private noncomputable def covarianceTerm (D : CD) (P : CPar) {L : ℕ}
     (hL : Odd L) (h180 : 180 ≤ L) (i n : ℕ) : Sm :=
   scl (((L : ℝ) ^ (-(2 * D.Δ))) ^ n) (((L : ℝ)⁻¹) ^ n) (noiseGammaSmooth D P hL h180 (i + n))
@@ -69,6 +69,7 @@ private theorem covariance_tail_tendsto (D : CD) {L : ℕ} (hL : 1 < L) (i : ℕ
   simp_rw [covariance_rescaled_tail D (by omega : 0 < L) i _ z]
   simpa only [integral_zero, mul_zero] using hD.const_mul (((L : ℝ) ^ i) ^ (2 * D.Δ))
 
+/-- A smooth representative of the actual Wick covariance, with uniform derivative bounds. -/
 theorem noiseCovariance_smooth (D : CD) (P : CPar) {L : ℕ} (hL : Odd L) (h180 : 180 ≤ L)
     (hΔ₁ : (7 / 10 : ℝ) ≤ D.Δ) (hΔ₂ : D.Δ ≤ 3 / 4) (i : ℕ) :
     ∃ C : Sm, (C : E3 → ℝ) = noiseCovariance D L i ∧

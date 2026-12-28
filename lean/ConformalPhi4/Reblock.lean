@@ -1,4 +1,13 @@
-/- Regrouping polymers into coarse blocks. See `rg_step`. -/
+/-
+涨落积分与重新分块（[2] (4.7)–(4.12)，文稿引理 9.2 的第一步），有限区域 `Λ`，纯代数。
+
+`ι` 是单位块，`κ` 是 `L`-块，`q : ι → κ` 是所属关系。`R` 是涨落场与粗场的泛函环，`R'` 是粗场的泛函环，
+`𝔼 : R → R'` 是对涨落场的积分，`Int` 是可积性（`𝔼` 只对可积的元素可加）。唯一的概率输入是有限程
+独立性 `indep`：支在不接触的 `L`-块集上的泛函，积分因子化。`q` 可以是任意映射，所以可变尺度的铺砌
+（一部分块并成 `L`-块，其余的块不变）也包括在内。结论：
+
+  `𝔼 𝒵[ṽ + P, K] = 𝒵'[ṽ_L, 𝒮]`，`𝒮` 由连通团给出。
+-/
 import ConformalPhi4.Extraction
 import Mathlib.Algebra.Ring.Subring.Basic
 
@@ -17,7 +26,7 @@ section
 
 variable {ι κ R R' : Type*} [CommRing R] [CommRing R']
 
--- Abstract average over independent fluctuation components.
+/-- 涨落积分的抽象：`c` 是常数（只依赖粗场的泛函）的嵌入，`Loc Z` 是只依赖 `Z` 上的场的泛函。 -/
 structure Fluct (T' : κ → κ → Prop) (c : R' →+* R) (𝔼 : R → R') (Int : R → Prop)
     (Loc : Finset κ → Subring R) : Prop where
   const : ∀ a b, 𝔼 (c a * b) = a * 𝔼 b
@@ -27,7 +36,7 @@ structure Fluct (T' : κ → κ → Prop) (c : R' →+* R) (𝔼 : R → R') (In
   int_const : ∀ a {b}, Int b → Int (c a * b)
   add : ∀ {a b}, Int a → Int b → 𝔼 (a + b) = 𝔼 a + 𝔼 b
   mono : ∀ {Z Z'}, Z ⊆ Z' → Loc Z ≤ Loc Z'
-
+  /-- 有限程：`Γ` 的程不超过 `L`，所以不接触的 `L`-块集上的涨落场独立。 -/
   indep : ∀ {Z Z'}, Apart T' Z Z' → ∀ a ∈ Loc Z, ∀ b ∈ Loc Z', 𝔼 (a * b) = 𝔼 a * 𝔼 b
 
 lemma Fluct.int_sum {T' : κ → κ → Prop} {c : R' →+* R} {𝔼 : R → R'} {Int : R → Prop}
@@ -53,27 +62,27 @@ lemma Fluct.sum {T' : κ → κ → Prop} {c : R' →+* R} {𝔼 : R → R'} {In
 
 variable (q : ι → κ) (T : ι → ι → Prop)
 
--- Coarse support of a polymer or one block factor.
+/-- 对象（聚合物 `X` 带 `K(X)`，或单位块 `Δ` 带 `P(Δ)`）的 `L`-闭包。 -/
 noncomputable def cl : Finset ι ⊕ ι → Finset κ :=
   Sum.elim (fun X => X.image q) (fun i => {q i})
 
--- Fine blocks occupied by a family of objects.
+/-- 对象族占据的单位块。 -/
 noncomputable def occ (𝒞 : Finset (Finset ι ⊕ ι)) : Finset ι := U 𝒞.toLeft ∪ 𝒞.toRight
 
--- Compatibility of polymers and uncovered block factors.
+/-- 相容：聚合物互不接触，`P` 块不在聚合物中。 -/
 def Ok (𝒞 : Finset (Finset ι ⊕ ι)) : Prop :=
   PW (Apart T) id 𝒞.toLeft ∧ Disjoint 𝒞.toRight (U 𝒞.toLeft)
 
--- Fine blocks inside the coarse region.
+/-- `L`-块集 `Z` 中的单位块。 -/
 noncomputable def units (Λ : Finset ι) (Z : Finset κ) : Finset ι := Λ.filter fun i => q i ∈ Z
 
--- Integrated weight of a compatible family.
+/-- 一个对象族的积分权：`𝔼[∏ K ∏ P] ∏_{Δ ⊂ Z, 未占据} ṽ(Δ)`。 -/
 noncomputable def wgt (Λ : Finset ι) (𝔼 : R → R') (v : ι → R') (K : Finset ι → R) (P : ι → R)
     (𝒞 : Finset (Finset ι ⊕ ι)) : R' :=
   if Ok T 𝒞 then 𝔼 ((∏ X ∈ 𝒞.toLeft, K X) * ∏ i ∈ 𝒞.toRight, P i) *
     wt v (units q Λ (supp (cl q) 𝒞) \ occ 𝒞) else 0
 
--- Connected activity after fluctuation integration.
+/-- **`𝒮 = S(K)^♮`**，[2] (4.11)：`L`-闭包连通且并为 `Z` 的团之和。 -/
 noncomputable def 𝒮 (T' : κ → κ → Prop) (Λ : Finset ι) (𝔼 : R → R') (v : ι → R') (K : Finset ι → R) (P : ι → R)
     (Z : Finset κ) : R' :=
   act T' (cl q) ((polys Λ).disjSum Λ) (wgt q T Λ 𝔼 v K P) Z
@@ -133,7 +142,7 @@ lemma wgt_union {T' : κ → κ → Prop} (hrefl' : ∀ x, T' x x) (hsymm : ∀ 
   obtain ⟨hd, ha⟩ := far_iff.1 h
   have hZ : Apart T' (supp (cl q) 𝒜) (supp (cl q) ℬ) := apart_supp.2 fun a ha' =>
     apart_symm hsymm' (apart_supp.2 fun b hb => apart_symm hsymm' (ha a ha' b hb))
-
+  -- 占据的单位块互不接触
   have hocc : ∀ i ∈ occ 𝒜, ∀ j ∈ occ ℬ, ¬ T i j := fun i hi j hj ht =>
     hZ _ (mem_supp_cl hi) _ (mem_supp_cl hj) (hq i j ht)
   have hoccne : ∀ i ∈ occ 𝒜, i ∉ occ ℬ := fun i hi hj =>
@@ -186,6 +195,7 @@ lemma wgt_union {T' : κ → κ → Prop} (hrefl' : ∀ x, T' x x) (hsymm : ∀ 
   rw [hprod, hE.indep hZ _ (hLoc 𝒜) _ (hLoc ℬ), hunits, wt_union v hdu]
   ring
 
+/-- **重新分块**：`𝔼 𝒵[ṽ + P, K] = 𝒵'[ṽ_L, 𝒮]`，`ṽ_L(l) = ∏_{Δ ⊂ l} ṽ(Δ)`。 -/
 theorem reblock {T' : κ → κ → Prop} (hrefl' : ∀ x, T' x x) (hsymm : ∀ x y, T x y → T y x)
     (hsymm' : ∀ x y, T' x y → T' y x) (hq : ∀ x y, T x y → T' (q x) (q y)) {c : R' →+* R}
     {𝔼 : R → R'} {Int : R → Prop} {Loc : Finset κ → Subring R} (hE : Fluct T' c 𝔼 Int Loc)
@@ -228,7 +238,7 @@ theorem reblock {T' : κ → κ → Prop} (hrefl' : ∀ x, T' x x) (hsymm : ∀ 
     (wgt_union hrefl' hsymm hsymm' hq hE v hK hP Λ)
     (fun Z => wt (fun l => wt v (Λ.filter fun i => q i = l)) (Λ.image q \ Z))
   refine Eq.trans ?_ key
-
+  -- 展开 `∏ (c ṽ + P)`
   have e0 : ∀ 𝒴 : Finset (Finset ι), wt (fun i => c (v i) + P i) (Λ \ U 𝒴) * ∏ Y ∈ 𝒴, K Y =
       ∑ 𝒟 ∈ (Λ \ U 𝒴).powerset, c (wt v ((Λ \ U 𝒴) \ 𝒟)) *
         ((∏ Y ∈ 𝒴, K Y) * ∏ i ∈ 𝒟, P i) := by
@@ -302,6 +312,8 @@ theorem reblock {T' : κ → κ → Prop} (hrefl' : ∀ x, T' x x) (hsymm : ∀ 
     rw [h1, h3, wt_union v h6]
     ring
 
+/-- **一步重整化群的代数恒等式**：涨落积分、重新分块、抽取合在一起，
+`𝔼 𝒵[ṽ + P, K] = 𝒵'[w', ℰ(𝒮, F)]`（[2] 第 3、4 节的组合内容；`F₀` 可并入 `f`）。 -/
 theorem rg_step {T' : κ → κ → Prop} (hrefl' : ∀ x, T' x x) (hsymm : ∀ x y, T x y → T y x)
     (hsymm' : ∀ x y, T' x y → T' y x) (hq : ∀ x y, T x y → T' (q x) (q y)) {c : R' →+* R}
     {𝔼 : R → R'} {Int : R → Prop} {Loc : Finset κ → Subring R} (hE : Fluct T' c 𝔼 Int Loc)

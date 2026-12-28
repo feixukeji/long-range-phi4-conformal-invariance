@@ -1,4 +1,13 @@
-/- Functional bounds for a single step. See `fun_step`. -/
+/-
+可变尺度的一步重整化群：泛函部分（命题 15.5 证明中的 (i)、(ii)，引理 9.2 的体的情形是它的特例）。
+
+`Knew` 是一步之后的活动度，由三次归并得到。`fun_step` 是精确恒等式
+
+  `𝔼 𝒵_Λ[ṽ + P, K] = (∏ c) · 𝒵_{Λ'}[v'', Knew]`，
+
+`v''` 是用**一切**含该块的小集算出的（体的）新权，与 `Λ'` 中实际用到的小集之差归入 `P₃`（文稿的 `𝖣`）。
+`bd_Knew` 是估计：给出单项的界（`Est`），`Knew` 的界就是 `Step.kNew`。
+-/
 import ConformalPhi4.NumStep
 
 open Finset
@@ -16,6 +25,9 @@ section
 
 variable {ι R : Type*} [CommRing R]
 
+/-! ### 精确恒等式（对固定的粗场） -/
+
+/-- 平凡的涨落。 -/
 lemma fluct_id (T : ι → ι → Prop) :
     Fluct (R := ℝ) (R' := ℝ) T (RingHom.id ℝ) id (fun _ => True) (fun _ => ⊤) where
   const := fun _ _ => rfl
@@ -27,28 +39,29 @@ lemma fluct_id (T : ι → ι → Prop) :
   mono := fun _ => le_rfl
   indep := fun _ _ _ _ _ => rfl
 
--- Product of old weights in each new block.
+/-- 每个新块的权：其中各旧块的权之积。 -/
 noncomputable def vL (q : ι → ι) (Λ : Finset ι) (v : ι → ℝ) (l : ι) : ℝ :=
   wt v (Λ.filter fun i => q i = l)
 
--- Correction for missing extraction terms near the boundary.
+/-- 边界修正：实际的新权与 `c · v''` 之差。 -/
 noncomputable def P₃ (q : ι → ι) (Λ : Finset ι) (Sm : Finset (Finset ι)) (v : ι → ℝ)
     (f : Finset ι → ι → ℝ) (v'' cst : ι → ℝ) (l : ι) : ℝ :=
   newW (vL q Λ v) f Sm l - cst l * v'' l
 
--- Activity after extraction.
+/-- 抽取后的活动度。 -/
 noncomputable def K₂ (T : ι → ι → Prop) (q : ι → ι) (Λ : Finset ι) (Sm : Finset (Finset ι))
     (𝔼 : R → ℝ) (v : ι → ℝ) (K : Finset ι → R) (P : ι → R) (f fi : Finset ι → ι → ℝ)
     (Z : Finset ι) : ℝ :=
   extr T (Λ.image q) (vL q Λ v) (𝒮 q T T Λ 𝔼 v K P) f fi Sm Z
 
--- Output after including the boundary correction.
+/-- **一步之后的活动度。** -/
 noncomputable def Knew (T : ι → ι → Prop) (q : ι → ι) (Λ : Finset ι) (Sm : Finset (Finset ι))
     (𝔼 : R → ℝ) (v : ι → ℝ) (K : Finset ι → R) (P : ι → R) (f fi : Finset ι → ι → ℝ)
     (v'' cst : ι → ℝ) (Z : Finset ι) : ℝ :=
   (∏ l ∈ Z, cst l)⁻¹ * 𝒮 id T T (Λ.image q) id (fun l => cst l * v'' l)
     (K₂ T q Λ Sm 𝔼 v K P f fi) (P₃ q Λ Sm v f v'' cst) Z
 
+/-- 提出常数因子。 -/
 lemma gasOn_const (T : ι → ι → Prop) (hrefl : ∀ x, T x x) (Λ : Finset ι) (v cst : ι → ℝ)
     (hc : ∀ l ∈ Λ, cst l ≠ 0) (A : Finset ι → ℝ) :
     gasOn T Λ (fun l => cst l * v l) A =
@@ -68,6 +81,7 @@ lemma gasOn_const (T : ι → ι → Prop) (hrefl : ∀ x, T x x) (Λ : Finset �
   have h6 : (∏ Y ∈ 𝒴, ∏ l ∈ Y, cst l) ≠ 0 := prod_ne_zero_iff.2 h5
   field_simp
 
+/-- **一步的精确恒等式。** -/
 theorem fun_step {T : ι → ι → Prop} {q : ι → ι} {Λ : Finset ι} (hrefl : ∀ x, T x x)
     (hsymm : ∀ x y, T x y → T y x) (hq : ∀ x y, T x y → T (q x) (q y)) {c : ℝ →+* R} {𝔼 : R → ℝ}
     {Int : R → Prop} {Loc : Finset ι → Subring R} (hE : Fluct T c 𝔼 Int Loc) (v : ι → ℝ)

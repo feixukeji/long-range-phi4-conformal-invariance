@@ -1,4 +1,11 @@
-/- The special conformal Ward identity. See `ExpWardData.scalingLimitData`. -/
+/-
+第 12.4 节的极限论证（L2 层）。
+
+  * `ward_of_decay`：恒等式 (12.1)、插入 `𝒪` 的衰减界、`C_ξ → 0`、`I_ξ → 0` 推出
+    `E_ν[φ(δ*_ξ f) e^{φ(f)}] = 0`（定理 12.7 的最后一步）。
+  * `ExpWard.moment`：指数形式的 Ward 恒等式推出矩形式（第 13.2 节“取 `t₁⋯tₙ` 的系数”）。
+    证明不用极化恒等式：逐次沿 `f + s h` 在 `s = 0` 处求导。
+-/
 import ConformalPhi4.MeasureLevel
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
@@ -10,11 +17,16 @@ set_option linter.unusedSectionVars false
 
 namespace ConformalPhi4
 
+/-! ### 由衰减得到 Ward 恒等式 -/
+
 section Decay
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
+/-- 定理 12.7 的最后一步。`σ` 至多线性增长；`T N m x` 是 `Λ³ E^T[e^{φ(f)}; 𝒪(Λx)]`，以
+`C q^N (1+|x|)^{-p}` 为界，`p > d + 1`（文中 `d = 3`，`p = 3 + 2Δ - 3η₀ > 4`）；
+`W N m` 是 (12.1) 的左边。先 `m → ∞` 再 `N → ∞`。 -/
 theorem ward_of_decay (μ : Measure E) [μ.IsAddHaarMeasure] {σ : E → ℝ} {B : ℝ} (hB : 0 ≤ B)
     (hσ : ∀ x, |σ x| ≤ B * (1 + ‖x‖)) {p : ℝ} (hp : (Module.finrank ℝ E : ℝ) + 1 < p)
     {T : ℕ → ℕ → E → ℝ} {C q : ℝ} (hC : 0 ≤ C) (hq0 : 0 ≤ q) (hq1 : q < 1)
@@ -28,7 +40,7 @@ theorem ward_of_decay (μ : Measure E) [μ.IsAddHaarMeasure] {σ : E → ℝ} {B
   have hint : Integrable (fun x : E => (1 + ‖x‖) ^ (-(p - 1))) μ :=
     integrable_one_add_norm (by linarith)
   have hK0 : 0 ≤ K := integral_nonneg fun x => by positivity
-
+  -- 积分项的界
   have hJ : ∀ N m, |∫ x, σ x * T N m x ∂μ| ≤ B * C * K * q ^ N := by
     intro N m
     have h1 : ∀ x, ‖σ x * T N m x‖ ≤ B * C * q ^ N * (1 + ‖x‖) ^ (-(p - 1)) := by
@@ -69,12 +81,14 @@ theorem ward_of_decay (μ : Measure E) [μ.IsAddHaarMeasure] {σ : E → ℝ} {B
 
 end Decay
 
+/-! ### 指数形式 ⟹ 矩形式 -/
+
 namespace ExpWard
 
 variable {Ω : Type*} [MeasurableSpace Ω] {ν : Measure Ω}
 variable {V : Type*} [AddCommGroup V] [Module ℝ V]
 
--- Exponential integrability after multiplication by the observable.
+/-- `Y` 乘任何 `e^{X f}` 都可积。 -/
 def Good (ν : Measure Ω) (X : V →ₗ[ℝ] (Ω → ℝ)) (Y : Ω → ℝ) : Prop :=
   ∀ f : V, Integrable (fun o => Y o * Real.exp (X f o)) ν
 
@@ -123,6 +137,7 @@ lemma Good.add {Y Z : Ω → ℝ} (hY : Good ν X Y) (hZ : Good ν X Z) :
   refine h.congr (Eventually.of_forall fun o => ?_)
   simp only [Pi.add_apply, add_mul]
 
+/-- 沿 `f + s h` 求导。 -/
 lemma Good.hasDerivAt (hX : ∀ f, AEStronglyMeasurable (X f) ν) {Y : Ω → ℝ} (hY : Good ν X Y)
     (f h : V) : HasDerivAt (fun s : ℝ => ∫ o, Y o * Real.exp (X (f + s • h) o) ∂ν)
       (∫ o, Y o * X h o * Real.exp (X f o) ∂ν) 0 := by
@@ -159,12 +174,12 @@ lemma Good.hasDerivAt (hX : ∀ f, AEStronglyMeasurable (X f) ν) {Y : Ω → �
     refine h2.congr_deriv ?_
     ring
 
--- Product of the indicated linear observations.
+/-- `∏ X(h)`。 -/
 def M (X : V →ₗ[ℝ] (Ω → ℝ)) : List V → Ω → ℝ
   | [], _ => 1
   | h :: l, o => X h o * M X l o
 
--- Sum with the variation applied in one slot at a time.
+/-- `∑ᵢ X(D hᵢ) ∏_{j≠i} X(hⱼ)`。 -/
 def S (X : V →ₗ[ℝ] (Ω → ℝ)) (D : V →ₗ[ℝ] V) : List V → Ω → ℝ
   | [], _ => 0
   | h :: l, o => X (D h) o * M X l o + X h o * S X D l o
@@ -191,6 +206,7 @@ lemma good_S (hX : ∀ f, AEStronglyMeasurable (X f) ν)
     refine (this f).congr (Eventually.of_forall fun o => ?_)
     simp only [S]; ring
 
+/-- 归纳断言：`∫ (X(D f) ∏ X(hⱼ) + ∑ᵢ X(D hᵢ) ∏_{j≠i} X(hⱼ)) e^{X f} = 0`。 -/
 theorem integral_eq_zero (hX : ∀ f, AEStronglyMeasurable (X f) ν)
     (h1 : ∀ f, Integrable (fun o => Real.exp (X f o)) ν)
     (hW : ∀ f, ∫ o, X (D f) o * Real.exp (X f o) ∂ν = 0) (l : List V) :
@@ -247,6 +263,7 @@ lemma S_ofFn {n : ℕ} (h : Fin n → V) (o : Ω) :
       · subst hij; simp
       · rw [Function.update_of_ne hij, Function.update_of_ne fun h => hij (Fin.succ_injective _ h)]
 
+/-- **指数形式 ⟹ 矩形式。** -/
 theorem moment (hX : ∀ f, AEStronglyMeasurable (X f) ν)
     (h1 : ∀ f, Integrable (fun o => Real.exp (X f o)) ν)
     (hW : ∀ f, ∫ o, X (D f) o * Real.exp (X f o) ∂ν = 0) {n : ℕ} (h : Fin n → V) :
@@ -256,10 +273,12 @@ theorem moment (hX : ∀ f, AEStronglyMeasurable (X f) ν)
 
 end ExpWard
 
+/-! ### 应用到 `𝒮'` 上的测度 -/
+
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
--- Subspace of compactly supported Schwartz tests.
+/-- 紧支的 Schwartz 函数。 -/
 def testSpace (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E] :
     Submodule ℝ 𝓢(E, ℝ) where
   carrier := {f | HasCompactSupport f}
@@ -285,7 +304,7 @@ lemma hasCompactSupport_deltaStar (Δ : ℝ) (b : E) {f : E → ℝ} (hf : HasCo
     image_eq_zero_of_notMem_tsupport fun h' => hx (tsupport_fderiv_subset ℝ h')
   simp [deltaStar, h1, image_eq_zero_of_notMem_tsupport hx]
 
--- Adjoint infinitesimal action on compactly supported tests.
+/-- `δ*_{ξ_b}` 作为紧支试验函数空间上的线性映射。 -/
 noncomputable def deltaStarMap (Δ : ℝ) (b : E) : testSpace E →ₗ[ℝ] testSpace E where
   toFun f := ⟨(hasCompactSupport_deltaStar Δ b f.2).toSchwartzMap
     (contDiff_deltaStar Δ b f.1.smooth'), hasCompactSupport_deltaStar Δ b f.2⟩
@@ -308,14 +327,15 @@ noncomputable def deltaStarMap (Δ : ℝ) (b : E) : testSpace E →ₗ[ℝ] test
     simp only [deltaStar, h', ContinuousLinearMap.smul_apply, SchwartzMap.smul_apply, smul_eq_mul]
     ring
 
--- Evaluation of the random field on a compactly supported test.
+/-- 场对紧支试验函数的配对。 -/
 noncomputable def pairing (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] : testSpace E →ₗ[ℝ] (Field E → ℝ) where
   toFun f φ := φ f.1
   map_add' f g := by ext φ; exact map_add φ f.1 g.1
   map_smul' c f := by ext φ; exact map_smul φ c f.1
 
--- Exponential Ward identity and moment hypotheses for the limiting law.
+/-- **L2 层的接口**：逐点关联、标度不变、紧支试验函数的指数矩有限，以及指数形式的特殊共形
+Ward 恒等式（定理 12.7 的原样）。 -/
 structure ExpWardData (Δ : ℝ) (ν : Measure (Field E)) (S : ∀ n : ℕ, (Fin n → E) → ℝ) : Prop where
   corr : HasPointwiseCorrelations ν S
   inv : IsScaleInvariantField Δ ν
@@ -323,6 +343,7 @@ structure ExpWardData (Δ : ℝ) (ν : Measure (Field E)) (S : ∀ n : ℕ, (Fin
   ward : ∀ (b : E) (f g : 𝓢(E, ℝ)), HasCompactSupport f → (∀ x, g x = deltaStar Δ b f x) →
     ∫ φ : Field E, φ g * Real.exp (φ f) ∂ν = 0
 
+/-- 定理 12.7 的形式推出 L1 层的接口。 -/
 theorem ExpWardData.scalingLimitData {Δ : ℝ} {ν : Measure (Field E)}
     {S : ∀ n : ℕ, (Fin n → E) → ℝ} (h : ExpWardData Δ ν S) : ScalingLimitData Δ ν S := by
   refine ⟨h.corr, h.inv, fun b n f g hf hg => ?_⟩

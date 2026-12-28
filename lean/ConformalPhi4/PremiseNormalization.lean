@@ -1,11 +1,13 @@
-/- Verification of the covariance and flow hypotheses. See `mellin_uniform`. -/
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.Set
+
+/-! 归一化傅里叶幅度的 ε 一致界。 -/
 
 open MeasureTheory Set Filter Topology
 
 namespace ConformalPhi4.Flow.FC
 
+/-- 正连续剖面的 Mellin 积分在指数区间 `[0,1]` 上有一致正下界和有限上界。 -/
 theorem mellin_uniform {f : ℝ → ℝ} (hf : Continuous f) (hn : ∀ x, 0 ≤ f x)
     (h0 : 0 < f 0) (hi : IntegrableOn (fun t => (1 + t) * f t) (Ioi 0)) :
     ∃ lo hi : ℝ, 0 < lo ∧ ∀ q ∈ Icc (0 : ℝ) 1,

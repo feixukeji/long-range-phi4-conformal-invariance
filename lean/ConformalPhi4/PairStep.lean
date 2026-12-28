@@ -1,4 +1,11 @@
-/- Comparison of two renormalization steps. See `fluct_pair`. -/
+/-
+两组数据下的一步映射之差（引理 14.2(b) 的证明中，关于聚合物活动度的部分）。
+
+`nextK` 是附录 B 的 B9、B10、B12 的 `ℰ(S(K), F₀, F₁)`：对涨落场积分、重新分块、抽取。两组数据
+（涨落场 `ζ_b`、势 `V_b`、`Ṽ_b`、抽取函数 `F_b`、活动度 `K_b`，`b ∈ {0, 1}`）放在同一个概率空间上。
+`TwoHyp` 列出每个因子的界：两组数据各自的界（附录 B）与它们之差的界（`1/τ` 倍）。
+结论：`nextK` 之差的范数不超过数值界 `kNew` 的 `2/τ` 倍。
+-/
 import ConformalPhi4.ModelN
 import ConformalPhi4.JetAlt
 import ConformalPhi4.Lemma156
@@ -19,7 +26,7 @@ section
 variable {𝔽 : Type*} [AddCommGroup 𝔽] [Module ℝ 𝔽] [MeasurableSpace 𝔽] [MeasurableAdd₂ 𝔽]
   {L : ℕ}
 
--- Full activity resulting from the next transformation.
+/-- 一步映射中的活动度（附录 B 的 `ℰ(S(K), F₀, F₁)(Z)`）。 -/
 noncomputable def nextK (L : ℕ) {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω) (ζ : Ω → 𝔽)
     (V Vt : Blk → 𝔽 → ℝ) (Fn : Finset Blk → Blk → 𝔽 → ℝ) (E0 : Blk → ℝ) (K : Finset Blk → 𝔽 → ℝ)
     (Z : Finset Blk) (φ : 𝔽) : ℝ :=
@@ -27,6 +34,8 @@ noncomputable def nextK (L : ℕ) {Ω : Type*} [MeasurableSpace Ω] (P : Measure
     K₂ (Tch L) (up (L := L)) (kids L (nb Z)) (SmA L (nb Z)) (fun a : Ω → ℝ => ∫ ω, a ω ∂P)
       (fun x => Real.exp (-Vt x φ)) (fun X ω => K X (ζ ω + φ)) (fun x ω => Pfun V Vt (ζ ω) x φ)
       (fun W l => Real.exp (Fn W l φ)) (fun W l => Real.exp (-Fn W l φ)) Z
+
+/-! ### 抽取的代数（与 `EstOf` 相同，只对体的一步） -/
 
 variable {i : ℕ} {A : Finset Blk}
 
@@ -82,7 +91,9 @@ lemma cast_wt (Fn : Blk → ℝ) (A' : Finset Blk) :
     ((wt (fun l => Real.exp (Fn l)) A' : ℝ) : ℂ) = Complex.exp (∑ l ∈ A', ((Fn l : ℝ) : ℂ)) := by
   rw [wt, Complex.exp_sum]; push_cast; rfl
 
--- Component bounds for the two input data sets.
+/-! ### 前提 -/
+
+/-- 两组数据的单项的界。 -/
 structure TwoHyp (F : Fld 𝔽 L) (n i : ℕ) (τ R cP CH : ℝ) {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω)
     (ζ : Bool → Ω → 𝔽) (V Vt : Bool → Blk → 𝔽 → ℝ) (Fn : Bool → Finset Blk → Blk → 𝔽 → ℝ)
     (K : Bool → Finset Blk → 𝔽 → ℝ) (k : Finset Blk → ℝ) (H : Blk → Ω → 𝔽 → ℝ) : Prop where
@@ -115,6 +126,7 @@ variable {F : Fld 𝔽 L} {n : ℕ} {τ R cP CH : ℝ} {Ω : Type*} [MeasurableS
 
 namespace TwoHyp
 
+/-- **成对的抽取因子。** -/
 theorem alt_pair (h : TwoHyp F n i τ R cP CH P ζ V Vt Fn K k H) (hτ : 0 < τ) {R' : ℝ} (hR' : 1 < R')
     {A' : Finset Blk} (hA : ∀ l ∈ A', l.lev = i + 1) {α : Type*} [DecidableEq α] (𝒜 : Finset α)
     (b : ((_ : Blk) × Finset Blk) → ℂ) (e : α → ((_ : Blk) × Finset Blk) → ℂ)
@@ -179,7 +191,7 @@ theorem alt_pair (h : TwoHyp F n i τ R cP CH P ζ V Vt Fn K k H) (hτ : 0 < τ)
   refine ⟨hsm false, hsm true, h4 false, h4 true, h5.trans (le_of_eq ?_)⟩
   ring
 
--- Contour cost of a single extraction factor.
+/-- 抽取因子的大小。 -/
 noncomputable def ρP (n : ℕ) (R : ℝ) : ℝ := 2 * (n + 1) * 8 ^ 8 * (2 / (R - 1))
 
 lemma ρP_nonneg (n : ℕ) (hR : 2 < R) : 0 ≤ ρP n R := by
@@ -325,7 +337,7 @@ theorem extrNeg (h : TwoHyp F n i τ R cP CH P ζ V Vt Fn K k H) (hτ : 0 < τ) 
     (pow_boundP n hR (card_pos.2 hne) ((card_le_card hA').trans (Bulk.card_U_le h𝒲)))
 
 set_option maxHeartbeats 2000000 in
-
+/-- **成对的涨落积分。** -/
 theorem fluct_pair (h : TwoHyp F n i τ R cP CH P ζ V Vt Fn K k H) (hτ : 0 < τ) (hodd : Odd L)
     (hA : ∀ l ∈ A, l.lev = i + 1) (hcP : 0 ≤ cP) (hCH : 1 ≤ CH) {𝒞 : Finset (Finset Blk ⊕ Blk)}
     (h𝒞 : 𝒞 ⊆ (polys (kids L A)).disjSum (kids L A)) (hV : V₁ (Tch L) (kids L A) 𝒞) (hne : 𝒞.Nonempty) :
@@ -359,7 +371,7 @@ theorem fluct_pair (h : TwoHyp F n i τ R cP CH P ζ V Vt Fn K k H) (hτ : 0 < �
   have hZA : Z ⊆ A := fun l hl => by
     obtain ⟨x, hx, rfl⟩ := mem_image.1 (hZO hl)
     exact (mem_kids hodd hA).1 (hOk hx)
-
+  -- 逐点的界
   set c0 : ℝ := 2 * (2 ^ 𝒴.card * ∏ X ∈ 𝒴, k X) * (2 ^ 𝒟.card * cP ^ 𝒟.card) with hc0
   have hkp : 0 ≤ ∏ X ∈ 𝒴, k X := prod_nonneg fun X _ => h.hk X
   have hc00 : 0 ≤ c0 := by positivity
@@ -396,7 +408,7 @@ theorem fluct_pair (h : TwoHyp F n i τ R cP CH P ζ V Vt Fn K k H) (hτ : 0 < �
       exact hOZ x hx
     exact (mul_le_mul_of_nonneg_left ((h.HI O hOlev φ).2.trans h9) hc00).trans
       (le_of_eq (mul_assoc c0 _ _).symm)
-
+  -- 未占据的块
   set Q := units (up (L := L)) (kids L A) Z \ occ 𝒞 with hQ
   have hQZ : ∀ x ∈ Q, up (L := L) x ∈ Z := fun x hx => by
     have h9 := (mem_sdiff.1 hx).1

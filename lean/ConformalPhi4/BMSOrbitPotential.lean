@@ -1,16 +1,15 @@
-/- Orbit potential in the renormalization group. See `fineT_sum`. -/
 import ConformalPhi4.BMSOrbitNoise
 import ConformalPhi4.BMSExtractionSymmetry
 import ConformalPhi4.ShapeSm
 import ConformalPhi4.PotBd
 
+/-! 升层前后的 Wick 块势与实际抽取恒等式。 -/
 open Finset MeasureTheory
 open scoped Pointwise
 namespace ConformalPhi4.BMS
 open Flow Flow.FC Tiling Layers Classical
 noncomputable section
 
--- Wick polynomial at a specified variance.
 def wc (g m c x : ℝ) := g*x^4 + (m-6*g*c)*x^2 + (3*g*c^2-m*c)
 
 theorem wc_scale {L : ℕ} (hl : 0 < L) (d g m c x : ℝ) :
@@ -51,16 +50,11 @@ theorem loc_lift (P : CPar) {L : ℕ} (hL : Odd L) (i : ℕ) (x : Blk) (g m c : 
 
 namespace Orbit
 variable {ρ : Mollifier R3} {N : NoiseBasis ρ} {P : Plan N} {e : ℝ} (O : Orbit P e)
--- Field data along the orbit.
 abbrev fldO := fld O.S.par P.L P.odd
 
--- Current fine-block potential.
 def fineV (i : ℕ) (x : Blk) := O.space.loc x (FSp.cV (O.gk i) (O.μk i) (O.ck i))
--- Fine-block potential with the next Wick ordering.
 def fineT (i : ℕ) (x : Blk) := O.space.loc x (FSp.cV (O.gk i) (O.μk i) (O.ct i))
--- Potential at the level of the block.
 def V (x : Blk) := O.fineV x.lev x
--- Fluctuation-averaged potential at that level.
 def Vt (x : Blk) := O.fineT x.lev x
 
 theorem nice_fineV (i : ℕ) (x : Blk) : O.fldO.Nice {x} (O.fineV i x) :=
@@ -84,11 +78,8 @@ theorem loc_norm {x : Blk} {i : ℕ} (h : x.lev = i) (g m c : ℝ) (φ : Sm) :
   rw [space, loc_val, h]
   rfl
 
--- Rescaled quartic coupling.
 def largeG (i : ℕ) := (P.L:ℝ)^e * O.gk i
--- Rescaled mass coefficient.
 def largeM (i : ℕ) := (P.L:ℝ)^((3+e)/2) * O.μk i
--- Pointwise interaction density.
 def density (i : ℕ) (φ : Sm) (y : E3) :=
   wc (O.largeG i) (O.largeM i) ((O.D i).Cp 0) ((φ : E3 → ℝ) y)
 

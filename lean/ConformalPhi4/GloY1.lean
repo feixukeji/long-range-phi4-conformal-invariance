@@ -1,4 +1,6 @@
-/- Global energy bounds for the infrared limit. See `tail_low`. -/
+/-
+自举的一步，II：较低的水平的场的指数尾。
+-/
 import ConformalPhi4.GloX
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -22,19 +24,18 @@ section
 variable {m : Md} {v : VB m.s} {J J' : ℕ} {η : ℝ} {mw : ℕ} {r r' : ℤ} {Λ : ℝ} {h : HΔ m.s} {d : ℝ} {k q : ℕ}
 
 variable (m) in
-
--- Upper bound on the number of neighboring cells.
+/-- 附近的胞腔的个数的界。 -/
 noncomputable def nb (J : ℕ) : ℝ := J * (2 * (m.s.L : ℝ) + 1) ^ 3
 
 lemma nb_nonneg : 0 ≤ nb m J := by have := m.s.L0; unfold nb; positivity
 
 variable (m J J') in
-
--- Exceptional event for the nearby noises or the coarse field.
+/-- 场与附近的噪声超过 `T` 的事件。 -/
 noncomputable def evo (z : Pos) (T : ℝ) : Option m.C → Set m.Om
   | none => {u | T < bn m.s.D.Δ (m.s.N + 2) ((m.s.L : ℝ) ^ J') (fun i => (z i : ℝ)) (m.bJ J u)}
   | some c => {u | T < m.s.D.om m.s.L (m.s.N + 5) c.1 (u.1 c).1}
 
+/-- 包含关系。 -/
 lemma evo_sub (hJ' : J' ≤ J) (z : Pos) {T T₁ : ℝ} (hT10 : 0 ≤ T₁) (hT : T₁ + √(c0 m.s) * (nb m J * T₁) ≤ T) :
     {u | T < bn m.s.D.Δ (m.s.N + 2) ((m.s.L : ℝ) ^ J') (fun i => (z i : ℝ)) (m.bJ J' u)} ⊆ ⋃ o ∈ insert none ((m.NB J J' z).image some), evo m J J' z T₁ o := fun u hu => by
   have hu' : T < bn m.s.D.Δ (m.s.N + 2) ((m.s.L : ℝ) ^ J') (fun i => (z i : ℝ)) (m.bJ J' u) := hu
@@ -48,6 +49,7 @@ lemma evo_sub (hJ' : J' ≤ J) (z : Pos) {T T₁ : ℝ} (hT10 : 0 ≤ T₁) (hT 
   have h5 := mul_le_mul_of_nonneg_left h4 (Real.sqrt_nonneg (c0 m.s))
   linarith
 
+/-- **较低的水平的最粗的场的指数尾。** -/
 theorem tail_low (T0 : m.Tls J ∅ (m.WW₀ v) (ww m J mw) η r (Real.exp (-Λ)) (Real.exp (-Λ))) (C : Cnd m v J ∅ η mw h d r r' k q) (hRg : (r : ℝ) + 2 * (m.s.L : ℝ) ^ J < m.Rg)
     (hJ' : J' ≤ J) {z : Pos} {r'' : ℤ} (hz : ∀ i, |z i| ≤ r'') (hr'' : r'' + (m.s.L : ℤ) ^ (J + 1) + mar m J mw k d ≤ r') {T : ℝ} (hT : 0 ≤ T)
     (hB : 4 * Ks v mw h * Bst v J d k q ≤ (T / (1 + √(c0 m.s) * nb m J)) ^ 2) :

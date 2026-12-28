@@ -1,5 +1,6 @@
-/- Layer step in the renormalization group. See `step_map`. -/
 import ConformalPhi4.BMSLayerAct
+
+/-! B9 与 B10 的逐层重标记。积分与函数输入暂时保持一般形式。 -/
 
 open Finset
 namespace ConformalPhi4.BMS.Layers
@@ -32,9 +33,7 @@ theorem map_vL (i : ℕ) (Λ : Finset Blk) (v : Blk → ℝ) :
   congr 1
   exact filter_congr fun x _ => (show liftB i (up (L := L) x) = liftB i l ↔ up (L := L) x = l from (inj i).eq_iff)
 
--- Ordering data for a relabeled layer.
 def Fm (i : ℕ) := Sum.map (liftX i) (liftB i)
--- Field coordinates after relabeling.
 def Em (i : ℕ) := Sum.map (liftX i) (liftX i)
 
 theorem cl_map (i : ℕ) (a : Finset Blk ⊕ Blk) :
@@ -78,7 +77,6 @@ theorem fluct_map (h : 0 < L) (i : ℕ) (Λ : Finset Blk)
   rw [polys_map, map_disj (liftX i) (liftB i) (polys Λ) Λ, ← Fm, act_map h _ (Fm i) (sum_inj (injX i) (inj i)) (cl_map i)]
   simp_rw [wgt_map h]
 
--- Pull an activity back to the reference layer.
 def pull (i : ℕ) (f : Finset Blk → Blk → ℝ) (W : Finset Blk) := f (liftX i W) ∘ liftB i
 
 theorem newW_map (i : ℕ) (S : Finset (Finset Blk)) (w : Blk → ℝ) (f : Finset Blk → Blk → ℝ) :

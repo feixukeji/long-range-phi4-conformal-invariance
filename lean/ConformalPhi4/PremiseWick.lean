@@ -1,5 +1,6 @@
-/- Verification of the covariance and flow hypotheses. See `scaled_bare_wick`. -/
 import ConformalPhi4.PremiseMollifier
+
+/-! 分数协方差二次型的尺度换元和裸 Wick 方差。 -/
 
 open MeasureTheory Filter
 open scoped SchwartzMap FourierTransform RealInnerProductSpace
@@ -26,6 +27,7 @@ private lemma fourier_normalized_scale {s : ℝ} (hs : 0 < s) (h h' : 𝓢(R3, �
   simp_rw [hpoint]
   rw [integral_smul, hscale, smul_smul, inv_mul_cancel₀ (pow_pos hs 3).ne', one_smul]
 
+/-- 分数协方差二次型在保质量的试验函数伸缩下按 `s^{-2Δ}` 缩放。 -/
 lemma covForm_scale {Δ : ℝ} {s : ℝ} (hs : 0 < s) (h h' : 𝓢(R3, ℝ))
     (e : ∀ w, h' w = (s ^ 3)⁻¹ * h (s⁻¹ • w)) :
     covForm Δ h' = s ^ (-(2 * Δ)) * covForm Δ h := by
@@ -57,6 +59,7 @@ lemma covForm_scale {Δ : ℝ} {s : ℝ} (hs : 0 < s) (h h' : 𝓢(R3, ℝ))
   congr 1
   ring
 
+/-- 原磨光函数的裸 Wick 方差搬到长度 `aℓ` 的单位坐标。 -/
 theorem scaled_bare_wick (ρ : Mollifier R3) (Δ : ℝ) {a ℓ : ℝ} (ha : 0 < a) (hℓ : 0 < ℓ) :
     (ρ.scaled hℓ).wickConst Δ one_pos = (a * ℓ) ^ (2 * Δ) * ρ.wickConst Δ ha := by
   have hs : 0 < a * ℓ := mul_pos ha hℓ

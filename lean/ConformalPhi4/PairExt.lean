@@ -1,4 +1,6 @@
-/- Comparison of two renormalization steps. See `F_diff`. -/
+/-
+两组数据的 `exp(-Ṽ_L - ∑ z F)` 之差（抽取一步的前提）。
+-/
 import ConformalPhi4.PairPot
 import ConformalPhi4.BulkFlow
 
@@ -18,13 +20,13 @@ namespace FSp
 
 variable {E : FSp F} {g₀ A : ℝ}
 
--- Exponential factor in the comparison of extraction terms.
+/-- 指数。 -/
 noncomputable def expo (E : FSp F) (l : Blk) (g μ c : ℝ) (aQ : Finset Blk → E3 → Fin 6 → ℝ)
     (aR : Finset Blk → Blk → Fin 6 → ℝ) (z : Finset Blk → ℂ) (φ : 𝔽) : ℂ :=
   ((-∑ x ∈ kids L {l}, E.loc x (cV g μ c) φ : ℝ) : ℂ) + ∑ W ∈ sm L l, z W * ((E.Fl l (aQ W) (aR W) φ : ℝ) : ℂ)
 
 set_option maxHeartbeats 1000000 in
-
+/-- **`exp(-Ṽ_L - ∑ z F)` 之差。** -/
 theorem F_diff (hB2 : E.B2) (hodd : Odd L) (j : ℕ) {R D K_S B ω₄ ω₁ : ℝ} (hg₀ : 0 < g₀) (A : ℝ) (n : ℕ) (hR : 0 ≤ R)
     (hD : 0 < D) (hKS : 0 ≤ K_S) (hS : ∀ x φ, F.p x φ ^ 2 ≤ K_S * (1 + F.Q x φ + E.q x φ)) (hB : 0 ≤ B)
     (hω₄ : 0 ≤ ω₄) (hω₁ : 0 ≤ ω₁) (hω₁B : ω₁ ≤ B) (hω₄B : ω₄ ≤ B) (hs : Fsm E g₀ R D K_S ω₄ ω₁) :
@@ -60,7 +62,7 @@ theorem F_diff (hB2 : E.B2) (hodd : Odd L) (j : ℕ) {R D K_S B ω₄ ω₁ : �
   have hpl : ∀ ψ, ∀ x ∈ K, F.p x ψ ≤ F.p l ψ := fun ψ x hx => by
     have := F.p_up x ψ; rwa [hupl x hx] at this
   have hfx : ∀ x ∈ K, F.p x f ≤ 1 := fun x hx => (hpl f x hx).trans hf
-
+  -- 复化的指数
   set AA : ℝ → ℝ → ℝ → (Finset Blk → E3 → Fin 6 → ℝ) → (Finset Blk → Blk → Fin 6 → ℝ) → ℂ → ℂ :=
     fun g μ c aQ aR ζ => -E.VC K g μ c φ f ζ + ∑ W ∈ sm L l, z W * E.FlC l (aQ W) (aR W) φ f ζ with hAA
   have hAr : ∀ g μ c aQ aR (s : ℝ), AA g μ c aQ aR s = E.expo l g μ c aQ aR z (φ + s • f) := by
@@ -77,7 +79,7 @@ theorem F_diff (hB2 : E.B2) (hodd : Odd L) (j : ℕ) {R D K_S B ω₄ ω₁ : �
   have hQ := F.Q_nonneg l φ
   set P := F.p l φ with hP
   have hP0 : 0 ≤ P := apply_nonneg _ _
-
+  -- 下界
   have hlow : ∀ {g μ c : ℝ} {aQ : Finset Blk → E3 → Fin 6 → ℝ} {aR : Finset Blk → Blk → Fin 6 → ℝ},
       Good g₀ A g μ c → (∀ W ∈ sm L l, Fco (L := L) l (aQ W) (aR W) B ω₄ ω₁) → ∀ ζ : ℂ, ‖ζ‖ ≤ 2 →
         (AA g μ c aQ aR ζ).re ≤ C₀ - (c₂ * t - F.Q l φ / 4) := by
@@ -107,7 +109,7 @@ theorem F_diff (hB2 : E.B2) (hodd : Odd L) (j : ℕ) {R D K_S B ω₄ ω₁ : �
       rw [sum_const, nsmul_eq_mul, mul_div_assoc', div_le_iff₀ hD, mul_comm]
       exact mul_le_mul_of_nonneg_left hsm (by positivity)
     rw [hC₀]; linarith
-
+  -- 差
   have hdif : ∀ ζ : ℂ, ‖ζ‖ ≤ 2 → ‖AA g μ c aQ aR ζ - AA g' μ' c' aQ' aR' ζ‖ ≤ D₁ * (1 + P + P) ^ d * δ := by
     intro ζ hζ
     set U := E.CL * (1 + |A| + B) ^ d * (1 + P + P) ^ d * δ with hU

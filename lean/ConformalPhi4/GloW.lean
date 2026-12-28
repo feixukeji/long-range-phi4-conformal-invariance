@@ -1,4 +1,6 @@
-/- Global energy bounds for the infrared limit. See `NB_card`. -/
+/-
+较低的水平的最粗的场由较高水平的最粗的场与中间各层的噪声控制。
+-/
 import ConformalPhi4.GloV
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -46,6 +48,7 @@ lemma bn_sum {Δ : ℝ} {n : ℕ} {t : ℝ} (ht : 0 < t) (z : E3) {ι : Type*} (
   | empty => simp [bn_zero]
   | insert a S ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha]; exact (bn_add ht z _ _).trans (add_le_add le_rfl ih)
 
+/-- 一个胞腔的噪声的场在较小的尺度上的范数。 -/
 lemma bn_Ic (s : SD) (c : Blk) (ξ : Xc) {t : ℝ} (ht : 0 < t) (htc : t ≤ (s.L : ℝ) ^ c.lev) (z : E3) :
     bn s.D.Δ (s.N + 2) t z (s.D.Ic s.L c ξ) ≤ √(c0 s) * s.D.om s.L (s.N + 5) c ξ ∧ ((∀ x ∈ bx2 t z, x ∉ Bc s.L c) → bn s.D.Δ (s.N + 2) t z (s.D.Ic s.L c ξ) = 0) := by
   obtain ⟨hC0, hC⟩ := (bn_sob s.D (s.N + 2)).choose_spec
@@ -99,10 +102,10 @@ section
 variable {m : Md} {J J' : ℕ}
 
 variable (m J J') in
-
--- Cells in the intervening layers whose support meets a prescribed neighborhood.
+/-- 层在 `J'` 与 `J` 之间、支集在 `z` 附近的胞腔。 -/
 noncomputable def NB (z : Pos) : Finset m.C := Finset.univ.filter fun c => (J' < c.1.lev ∧ c.1.lev ≤ J) ∧ ∀ i, |ctr m.s.L c.1 i - z i| ≤ (m.s.L : ℤ) ^ (c.1.lev + 1)
 
+/-- 场的分解。 -/
 lemma bJ_dec (h : J' ≤ J) (u : m.Om) : m.bJ J' u = m.bJ J u + ∑ c ∈ Finset.univ.filter (fun c : m.C => J' < c.1.lev ∧ c.1.lev ≤ J), m.s.D.Ic m.s.L c.1 (u.1 c).1 := by
   unfold bJ
   rw [add_assoc]
@@ -112,6 +115,7 @@ lemma bJ_dec (h : J' ≤ J) (u : m.Om) : m.bJ J' u = m.bJ J u + ∑ c ∈ Finset
     ext c; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union]; omega
   · refine Finset.disjoint_filter.2 fun c _ h1 h2 => h1 h2.2
 
+/-- **较低的水平的最粗的场的范数。** -/
 theorem bJ_low (h : J' ≤ J) (z : Pos) (u : m.Om) :
     bn m.s.D.Δ (m.s.N + 2) ((m.s.L : ℝ) ^ J') (fun i => (z i : ℝ)) (m.bJ J' u) ≤ bn m.s.D.Δ (m.s.N + 2) ((m.s.L : ℝ) ^ J') (fun i => (z i : ℝ)) (m.bJ J u) +
       √(c0 m.s) * ∑ c ∈ m.NB J J' z, m.s.D.om m.s.L (m.s.N + 5) c.1 (u.1 c).1 := by
@@ -142,6 +146,7 @@ theorem bJ_low (h : J' ≤ J) (z : Pos) (u : m.Om) :
       constructor <;> linarith [h2.1, h2.2, h3.1, h3.2]
     exact_mod_cast h6
 
+/-- 附近的胞腔的个数。 -/
 lemma NB_card (z : Pos) : ((m.NB J J' z).card : ℝ) ≤ J * (2 * (m.s.L : ℝ) + 1) ^ 3 := by
   have hLp : (0 : ℤ) < m.s.L := by exact_mod_cast m.s.odd.pos
   set F : Finset (ℕ × Pos) := (Finset.Ioc 0 J).biUnion fun i => (Fintype.piFinset fun k : Fin 3 => Finset.Icc (z k / (m.s.L : ℤ) ^ i - m.s.L) (z k / (m.s.L : ℤ) ^ i + m.s.L)).image fun a => (i, a) with hF

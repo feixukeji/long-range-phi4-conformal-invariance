@@ -1,4 +1,11 @@
-/- The special conformal Ward identity. See `inversion_covariance`. -/
+/-
+特殊共形 Ward 恒等式（弱形式，乘积型试验函数）⟹ 反演协变。
+
+思路：反演 `J` 把 `ξ_b(x) = 2⟨b,x⟩x - |x|² b` 拉直成常向量场 `-b`。所以
+`T y = ∏ |y_i|^{-2Δ} S (J y)` 沿 `b` 方向的弱导数为零，由 `eq_of_weak_translation`
+它沿不碰到原点的线段不变。再用恒等式 `J (J (x+e) - e) + e = R_e (J x)`，
+加上 `S` 的平移、旋转不变性，得 `S x = ∏ |x_i|^{-2Δ} S (J x)`。
+-/
 import ConformalPhi4.Inversion
 import ConformalPhi4.WeakTranslation
 import Mathlib.MeasureTheory.Function.Jacobian
@@ -14,7 +21,7 @@ namespace ConformalPhi4
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
--- Special conformal Killing field.
+/-- 特殊共形 Killing 场 `ξ_b(x) = 2⟨b,x⟩x - |x|² b`。 -/
 def xi (b x : E) : E := (2 * ⟪b, x⟫) • x - (‖x‖ ^ 2) • b
 
 lemma inner_xi (b x : E) : ⟪x, xi b x⟫ = ⟪b, x⟫ * ‖x‖ ^ 2 := by
@@ -22,7 +29,7 @@ lemma inner_xi (b x : E) : ⟪x, xi b x⟫ = ⟪b, x⟫ * ‖x‖ ^ 2 := by
     real_inner_comm b x]
   ring
 
--- Differential of inversion away from the origin.
+/-- `J` 在 `x ≠ 0` 处的导数。 -/
 noncomputable def dJ (x : E) : E →L[ℝ] E := (‖x‖ ^ 2)⁻¹ • ((refl x : E ≃ₗᵢ[ℝ] E) : E →L[ℝ] E)
 
 lemma hasFDerivAt_J {x : E} (hx : x ≠ 0) : HasFDerivAt J (dJ x) x := by
@@ -33,6 +40,7 @@ lemma hasFDerivAt_J {x : E} (hx : x ≠ 0) : HasFDerivAt J (dJ x) x := by
     rw [dist_zero_right, sub_zero, one_div, inv_pow]; rfl
   rw [h2]; exact h
 
+/-- 反演把 `ξ_b` 拉直：`DJ(x) ξ_b(x) = -b`。 -/
 lemma dJ_xi (b : E) {x : E} (hx : x ≠ 0) : dJ x (xi b x) = -b := by
   have hM : ‖x‖ ^ 2 ≠ 0 := pow_ne_zero _ (norm_ne_zero_iff.2 hx)
   have : dJ x (xi b x) = (‖x‖ ^ 2)⁻¹ • refl x (xi b x) := rfl
@@ -42,6 +50,7 @@ lemma dJ_xi (b : E) {x : E} (hx : x ≠ 0) : dJ x (xi b x) = -b := by
 section
 variable [FiniteDimensional ℝ E]
 
+/-- 等距的行列式为 `±1`。 -/
 lemma abs_det_isometry (A : E ≃ₗᵢ[ℝ] E) : |LinearMap.det (A.toLinearEquiv : E →ₗ[ℝ] E)| = 1 := by
   set b := stdOrthonormalBasis ℝ E
   have h1 := b.det_to_matrix_orthonormalBasis (b.map A)
@@ -62,17 +71,18 @@ end
 variable {ι : Type*} [Fintype ι]
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
 
--- Configurations of pairwise distinct points.
+/-- 互异点构形空间。 -/
 def Conf (ι E : Type*) : Set (ι → E) := {x | Function.Injective x}
 
--- Weak special conformal identity on product tests.
+/-- `S` 满足维数 `Δ` 的特殊共形 Ward 恒等式的弱形式。被积函数的系数是
+`∑ᵢ (δ*_{ξ_b} f_i)(x_i) ∏_{j≠i} f_j(x_j)`，`δ*_ξ f = -div(ξ f) + 2Δ⟨b,x⟩ f`，`div ξ_b = 2d⟨b,x⟩`。 -/
 def SpecialWard [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
     (Δ : ℝ) (S : (ι → E) → F) : Prop :=
   ∀ (b : E) (f : ι → E → ℝ), IsProdTest (Conf ι E) f →
     ∫ x, (- fderiv ℝ (prodFun f) x (fun i => xi b (x i))
       + 2 * (Δ - Module.finrank ℝ E) * (∑ i, ⟪b, x i⟫) * prodFun f x) • S x = 0
 
--- Conformal weight of inversion.
+/-- `|x|^{-2Δ}`，写成 `(|x|²)^{-Δ}`。 -/
 noncomputable def wt (Δ : ℝ) (x : E) : ℝ := (‖x‖ ^ 2) ^ (-Δ)
 
 lemma fderiv_prodFun_apply [DecidableEq ι] {f : ι → E → ℝ} {f' : ι → E →L[ℝ] ℝ} {x : ι → E}
@@ -88,11 +98,11 @@ lemma fderiv_prodFun_apply [DecidableEq ι] {f : ι → E → ℝ} {f' : ι → 
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
--- Correlation transformed by inversion.
+/-- 经反演变换的关联函数。 -/
 noncomputable def twist (Δ : ℝ) (S : (ι → E) → F) (y : ι → E) : F :=
   (∏ i, wt Δ (y i)) • S (fun i => J (y i))
 
--- Configurations avoiding the origin and the diagonals.
+/-- `twist` 的定义域：互异且都不为零。 -/
 def Conf₀ (ι E : Type*) [Zero E] : Set (ι → E) := {y | Function.Injective y ∧ ∀ i, y i ≠ 0}
 
 lemma isOpen_conf : IsOpen (Conf ι E) := by
@@ -128,13 +138,14 @@ lemma continuousOn_twist {Δ : ℝ} {S : (ι → E) → F} (hS : ContinuousOn S 
       ContinuousAt.comp (f := fun y : ι → E => y i) (continuousAt_J (hy.2 i))
         (continuous_apply i).continuousAt
 
+/-- 权 `(|x|²)^p` 沿 `ξ_b` 的导数是 `2p⟨b,x⟩` 倍自身。 -/
 lemma hasFDerivAt_normSq_rpow (p : ℝ) {x : E} (hx : x ≠ 0) :
     HasFDerivAt (fun x : E => (‖x‖ ^ 2) ^ p)
       ((p * (‖x‖ ^ 2) ^ (p - 1)) • (2 • innerSL ℝ x)) x :=
   (hasStrictFDerivAt_norm_sq x).hasFDerivAt.rpow_const
     (Or.inl (pow_ne_zero _ (norm_ne_zero_iff.2 hx)))
 
--- Pullback of a test under simultaneous inversion.
+/-- 把试验函数 `h` 拉回：`f x = (|x|²)^p h (J x)`。 -/
 noncomputable def pull (p : ℝ) (h : E → ℝ) (x : E) : ℝ := (‖x‖ ^ 2) ^ p * h (J x)
 
 lemma hasFDerivAt_pull {p : ℝ} {h : E → ℝ} (hh : Differentiable ℝ h) {x : E} (hx : x ≠ 0) :
@@ -157,6 +168,7 @@ lemma contDiffAt_J {x : E} (hx : x ≠ 0) : ContDiffAt ℝ ∞ (J : E → E) x :
   have h : ‖x‖ ^ 2 ≠ 0 := pow_ne_zero _ (norm_ne_zero_iff.2 hx)
   exact ((contDiff_norm_sq ℝ).contDiffAt.inv h).smul contDiffAt_id
 
+/-- 拉回后仍是乘积型试验函数。 -/
 lemma isProdTest_pull (p : ℝ) {h : ι → E → ℝ} (hh : IsProdTest (Conf₀ ι E) h)
     (h0 : ∀ i, (0 : E) ∉ tsupport (h i)) :
     IsProdTest (Conf ι E) (fun i => pull p (h i)) ∧
@@ -193,13 +205,14 @@ lemma isProdTest_pull (p : ℝ) {h : ι → E → ℝ} (hh : IsProdTest (Conf₀
       rwa [← hyx, J_J]
     exact h1.1 (show J (x a) = J (x a') by rw [haa])
 
+/-- `twist` 沿对角平移方向 `(b,…,b)` 的弱导数为零。 -/
 theorem weak_twist {Δ : ℝ} {S : (ι → E) → F} (hW : SpecialWard Δ S) (b : E)
     (h : ι → E → ℝ) (hh : IsProdTest (Conf₀ ι E) h) :
     ∫ y, (fderiv ℝ (prodFun h) y fun _ => b) • twist Δ S y = 0 := by
   classical
   by_cases hne : ∀ i, (tsupport (h i)).Nonempty
   swap
-  ·
+  · -- 某个因子恒为零
     push Not at hne
     obtain ⟨i, hi⟩ := hne
     have : prodFun h = fun _ => 0 := by
@@ -243,7 +256,7 @@ theorem weak_twist {Δ : ℝ} {S : (ι → E) → F} (hW : SpecialWard Δ S) (b 
     intro y
     rw [show (Φ' y).det = ∏ i, (dJ (y i)).det from ContinuousLinearMap.det_pi _, Finset.abs_prod]
     exact Finset.prod_congr rfl fun i _ => abs_det_dJ (y i)
-
+  -- 两边的被积函数在 `A` 外为零
   have hout : ∀ g : ι → E → ℝ, (∀ i, (0 : E) ∉ tsupport (g i)) → ∀ x ∉ A,
       prodFun g x = 0 ∧ fderiv ℝ (prodFun g) x = 0 := by
     intro g hg x hx
@@ -253,7 +266,7 @@ theorem weak_twist {Δ : ℝ} {S : (ι → E) → F} (hW : SpecialWard Δ S) (b 
       hg i (hi ▸ tsupport_prodFun_subset g hmem i (mem_univ i))
     exact ⟨image_eq_zero_of_notMem_tsupport hx',
       image_eq_zero_of_notMem_tsupport fun hmem => hx' (tsupport_fderiv_subset ℝ hmem)⟩
-
+  -- 逐点恒等式
   have hpt : ∀ y ∈ A, |(Φ' y).det| * (- fderiv ℝ (prodFun f) (Φ y) (fun i => xi b (Φ y i))
       + 2 * (Δ - d) * (∑ i, ⟪b, Φ y i⟫) * prodFun f (Φ y))
       = (∏ i, wt Δ (y i)) * fderiv ℝ (prodFun h) y (fun _ => b) := by
@@ -300,7 +313,7 @@ theorem weak_twist {Δ : ℝ} {S : (ι → E) → F} (hW : SpecialWard Δ S) (b 
       rw [hp]; ring
     rw [← e2]
     ring
-
+  -- 换元
   have step1 : ∫ x in A, (- fderiv ℝ (prodFun f) x (fun i => xi b (x i))
       + 2 * (Δ - d) * (∑ i, ⟪b, x i⟫) * prodFun f x) • S x = 0 := by
     rw [setIntegral_eq_integral_of_forall_compl_eq_zero]
@@ -317,6 +330,7 @@ theorem weak_twist {Δ : ℝ} {S : (ι → E) → F} (hW : SpecialWard Δ S) (b 
   · intro y hy
     simp [(hout h h0 y hy).2]
 
+/-- 单位向量，避开有限条直线（`d ≥ 2`）。 -/
 lemma exists_unit_avoiding (hd : 2 ≤ Module.finrank ℝ E) (x : ι → E) :
     ∃ e : E, ‖e‖ = 1 ∧ ∀ i, e ∉ Submodule.span ℝ {x i} := by
   classical
@@ -338,7 +352,8 @@ lemma exists_unit_avoiding (hd : 2 ≤ Module.finrank ℝ E) (x : ι → E) :
   have := Submodule.smul_mem _ ‖u‖ hi
   rwa [smul_smul, mul_inv_cancel₀ (norm_ne_zero_iff.2 hu0), one_smul] at this
 
--- Invert a configuration by integrating the conjugated translation identity.
+/-- **反演协变**。`S` 在互异点构形上连续，平移、旋转不变，满足特殊共形 Ward 恒等式，`d ≥ 2`；
+则 `S x = ∏ |x_i|^{-2Δ} S (J x)`。 -/
 theorem inversion_covariance (hd : 2 ≤ Module.finrank ℝ E) {Δ : ℝ} {S : (ι → E) → F}
     (hS : ContinuousOn S (Conf ι E))
     (htr : ∀ (a : E), ∀ x ∈ Conf ι E, S (fun i => x i + a) = S x)
@@ -352,7 +367,7 @@ theorem inversion_covariance (hd : 2 ≤ Module.finrank ℝ E) {Δ : ℝ} {S : (
   set y : ι → E := fun i => J (x i + e) with hy
   have hyc : y ∈ Conf₀ ι E :=
     ⟨fun i j hij => hx (add_right_cancel (J_injective hij)), fun i => J_ne_zero (hy0 i)⟩
-
+  -- 线段 `y - s e` 不碰到原点
   have hseg : ∀ s ∈ Icc (0 : ℝ) 1, y + s • (fun _ : ι => -e) ∈ Conf₀ ι E := by
     intro s hs
     refine ⟨fun i j hij => hyc.1 (by simpa using hij), fun i hi => ?_⟩
@@ -371,7 +386,7 @@ theorem inversion_covariance (hd : 2 ≤ Module.finrank ℝ E) {Δ : ℝ} {S : (
     exact ⟨(s⁻¹ - 1)⁻¹, by rw [h3, smul_smul, inv_mul_cancel₀ h4, one_smul]⟩
   have key := eq_of_weak_translation isOpen_conf₀ (continuousOn_twist (Δ := Δ) hS)
     (fun _ : ι => -e) (fun h hh => weak_twist hW (-e) h hh) y hseg
-
+  -- 两端的取值
   have hR : twist Δ S y = (∏ i, wt Δ (y i)) • S x := by
     rw [twist, ← htr e x hx]
     congr 2; ext i; simp [hy]

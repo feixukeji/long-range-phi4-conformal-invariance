@@ -1,4 +1,6 @@
-/- Global energy bounds for the infrared limit. See `Hy.int_TA`. -/
+/-
+推论 15.11 对外层噪声积分：`V` 的界，以最粗的场的二阶矩、四次的尾项与亏量表示。
+-/
 import ConformalPhi4.GloB
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -17,7 +19,7 @@ open Tiling ConformalPhi4.Lattice Reveal Reveal.Alg CD Cpt Cluster
 open Classical in
 section
 
--- Sum of the discounted volume factors in the energy iteration.
+/-- `Σ θ^i (块数)`。 -/
 noncomputable def Nθ {s : SD} (v : VB s) (mw : ℕ) : ℝ := ∑' i : ℕ, θv v ^ i * ((4 + 2 * (i + 1) * (140 + Cn s * mw)) * (s.L : ℝ) + 1) ^ 3
 
 lemma Nθ_sm {s : SD} (v : VB s) (mw : ℕ) : Summable fun i : ℕ => θv v ^ i * ((4 + 2 * (i + 1) * (140 + Cn s * mw)) * (s.L : ℝ) + 1) ^ 3 := by
@@ -42,7 +44,7 @@ lemma nJ_sum {s : SD} (v : VB s) (mw n : ℕ) : ∑ i ∈ Finset.range n, θv v 
   simp only [nJ_step]
   exact (Nθ_sm v mw).sum_le_tsum _ fun i _ => by have := θv_pos v; have := s.L0; positivity
 
--- Fourth moment restricted to a large-cell event.
+/-- 噪声的四次项的尾部，对任意的胞腔。 -/
 noncomputable def F4 (s : SD) (w η : ℝ) (c : Blk) (y : Yc) : ℝ :=
   if η * w ^ 4 * (s.L : ℝ) ^ (3 * c.lev) < s.D.om s.L (s.N + 2) c y.1 ^ 2 then w⁻¹ ^ 4 * ((s.L : ℝ) ^ (3 * c.lev))⁻¹ * s.D.om s.L (s.N + 2) c y.1 ^ 4 else 0
 
@@ -59,7 +61,7 @@ namespace Md
 
 variable (m : Md) (v : VB m.s) (J : ℕ) (Ds : Finset Pos)
 
--- Induction bounds on the coarse field and tails.
+/-- 归纳中的量：区域 `|x| ≤ r` 中最粗的场的二阶矩、四次的矩与噪声的尾项。 -/
 structure Hy (𝒲 : m.Om → ℝ≥0∞) (w η : ℝ) (r : ℤ) (S S₄ T₄ : ℝ) : Prop where
   S0 : 0 ≤ S
   S40 : 0 ≤ S₄
@@ -73,7 +75,7 @@ variable {m v J Ds} {𝒲 : m.Om → ℝ≥0∞} (G : m.GW v 𝒲) {w η : ℝ} 
 lemma bQ_meas (P : Blk) : Measurable fun u => (m.lo J Ds).bQ (m.bJ J u) P := (bn_meas _ _ _ _).comp (m.bJ_meas J)
 
 include G in
-
+/-- 最粗的场的贡献的积分。 -/
 lemma Hy.int_Bt (H : m.Hy J Ds 𝒲 w η r S S₄ T₄) {z : Pos} {ρ : ℕ} (hz : ∀ k, |z k| + ρ ≤ r) :
     ∫⁻ u, ENNReal.ofReal (Bt (v.low J Ds) (m.bJ J u) z ρ) * 𝒲 u ∂m.P ≤
       ENNReal.ofReal (((cg 0 (K0 (m.lo J Ds)) + 5 * 247 ^ 3 * (m.s.L : ℝ) ^ 3) * S + 2 * v.A₀ * c4 (m.lo J Ds) * S₄) * nJ (m.lo J Ds) ρ * ZZ 𝒲) := by
@@ -116,7 +118,7 @@ lemma Hy.int_Bt (H : m.Hy J Ds 𝒲 w η r S S₄ T₄) {z : Pos} {ρ : ℕ} (hz
   calc (F.card : ℝ) * ((a1 * S + a2 * S₄) * ZZ 𝒲) ≤ nJ (m.lo J Ds) ρ * ((a1 * S + a2 * S₄) * ZZ 𝒲) := mul_le_mul_of_nonneg_right hcard (by positivity)
     _ = _ := by ring
 
--- Inclusion of a lower cell in the full model.
+/-- 一个低层胞腔看作整个模型的胞腔。 -/
 def up1 (hJ : J ≤ m.s.J) (c : m.Cq J Ds) : m.C := ⟨c.1, m.lo_Cl hJ c.2⟩
 
 lemma up1_inj (hJ : J ≤ m.s.J) : Function.Injective (up1 (Ds := Ds) hJ) := fun c c' h => Subtype.ext (by
@@ -125,7 +127,7 @@ lemma up1_inj (hJ : J ≤ m.s.J) : Function.Injective (up1 (Ds := Ds) hJ) := fun
 
 lemma mrg_up (hJ : J ≤ m.s.J) (c : m.Cq J Ds) (σ : m.Cq J Ds → Yc) (u : m.Om) : (m.mrg J Ds σ u).1 (up1 hJ c) = σ c := dif_pos c.2
 
--- Tail cost of one original cell.
+/-- 一个胞腔的尾项。 -/
 noncomputable def F4u (𝒲 : m.Om → ℝ≥0∞) (w η : ℝ) (c : m.C) (u : m.Om) : ℝ≥0∞ := ENNReal.ofReal (F4 m.s w η c.1 (u.1 c)) * 𝒲 u
 
 include G in
@@ -149,8 +151,7 @@ lemma TA_eq (hJ : J ≤ m.s.J) (hw : 0 ≤ w) (z : Pos) (ρ : ℕ) (u : m.Om) : 
   exact Finset.sum_congr rfl fun c _ => TA_one G hJ hw u c
 
 variable (J Ds) in
-
--- Tail cost at fixed outer noise.
+/-- 固定外层噪声的一项。 -/
 noncomputable def F4v (𝒲 : m.Om → ℝ≥0∞) (w η : ℝ) (c : m.C) (u : m.Om) : ℝ≥0∞ := ∫⁻ σ, F4u 𝒲 w η c (m.mrg J Ds σ u) ∂(μC (s := m.lo J Ds) (m.bJ J u))
 
 include G in
@@ -160,7 +161,7 @@ include G in
 lemma F4v_int (hJ : J ≤ m.s.J) (c : m.C) : ∫⁻ u, F4v J Ds 𝒲 w η c u ∂m.P = ∫⁻ u, F4u 𝒲 w η c u ∂m.P := (m.lint (Ds := Ds) hJ (F4u_meas G c)).symm
 
 include G in
-
+/-- 噪声的尾项的积分。 -/
 lemma Hy.int_TA (H : m.Hy J Ds 𝒲 w η r S S₄ T₄) (hJ : J ≤ m.s.J) (hw : 0 ≤ w) {z : Pos} {ρ : ℕ} (hz : ∀ k, |z k| + ρ ≤ r) :
     (Measurable fun u => ENNReal.ofReal (TA (s := m.lo J Ds) (m.bJ J u) (Wu J Ds 𝒲 u) z w η ρ)) ∧
     ∫⁻ u, ENNReal.ofReal (TA (s := m.lo J Ds) (m.bJ J u) (Wu J Ds 𝒲 u) z w η ρ) ∂m.P ≤ ENNReal.ofReal (T₄ * ZZ 𝒲) := by

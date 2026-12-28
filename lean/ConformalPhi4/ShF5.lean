@@ -1,4 +1,6 @@
-/- Shifts of the field. See `Yu_sq`. -/
+/-
+引理 15.12：未揭示的部分的二阶矩。
+-/
 import ConformalPhi4.ShF4
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -21,13 +23,14 @@ variable {s : SD} {v : VB s} {b : Sm} {g : Sm} (hg : Cs g)
 
 lemma GQ_mono {F F' : Finset Blk} (h : F ⊆ F') {G : Blk → ℝ} (hG : GQ s F' g G) : GQ s F g G := ⟨hG.1, fun Q hQ => hG.2 Q (h hQ)⟩
 
+/-- 终块只依赖已揭示的噪声。 -/
 lemma fin_stab {S : Strat (s.alg b).C} {σ τ : (s.alg b).C → Yc} (h : ∀ c ∈ Ef S σ, σ c = τ c) : Ef S τ = Ef S σ ∧ fin' S τ = fin' S σ := by
   have h1 : Ef S τ = Ef S σ := finA_stab _ _ h
   have h2 : Ωf S τ = Ωf S σ := by
     unfold Ωf; rw [h1]; unfold Alg.Ω; rw [bad_dep h]
   exact ⟨h1, by unfold fin'; rw [h2]⟩
 
--- Total magnitude of the induced translation.
+/-- 响应的总量。 -/
 noncomputable def Ut (v : VB s) (b : Sm) (G : Blk → ℝ) (σ : (s.alg b).C → Yc) : ℝ := cU v * ∑ Q ∈ (fin' (St b (K0 s)) σ).filter (fun Q => 1 ≤ Q.lev), aQ s G Q
 
 lemma cU_nonneg (S : SM v) : 0 ≤ cU v := by
@@ -56,13 +59,13 @@ lemma Ut_meas (G : Blk → ℝ) : Measurable (Ut v b G) := by
   exact (Finset.measurable_sum _ fun Q _ => measurable_const.indicator (fin_ms b (K0 s) Q)).const_mul _
 
 variable (b g) in
-
--- Unobserved part of the noise pairing.
+/-- 未揭示的部分。 -/
 noncomputable def Yu (σ : (s.alg b).C → Yc) : ℝ := YA b g (Ef (St b (K0 s)) σ)ᶜ σ
 
 lemma Yu_meas : Measurable (Yu (s := s) b g) :=
   Reveal.fin_meas (S := St b (K0 s)) (f := fun E σ => YA b g Eᶜ σ) (fun _ => YA_meas _) (Fintype.card (s.alg b).C) ∅
 
+/-- 全空间上的指数矩。 -/
 theorem Yu_exp (S : SM v) (hN : 2 ≤ s.N) {G : Blk → ℝ} (hG : GQ s s.Cl g G) (ha : ∀ Q ∈ s.Cl, 1 ≤ Q.lev → aQ s G Q ≤ 1) :
     ∫⁻ σ, ENNReal.ofReal (Real.exp (Yu b g σ - Ut v b G σ)) * v.W0 b σ ∂(μC b) ≤ ENNReal.ofReal (Real.exp (‖s.D.Fs hg‖ ^ 2 / 2)) * ∫⁻ σ, v.W0 b σ ∂(μC b) := by
   have hWm : Measurable (v.W0 b) := (v.W0_wt b).meas
@@ -96,6 +99,7 @@ theorem Yu_exp (S : SM v) (hN : 2 ≤ s.N) {G : Blk → ℝ} (hG : GQ s s.Cl g G
   congr 3
   unfold Ut; ring
 
+/-- 逐点：`y² ≤ 2U² + 2K² + 16 e^{-K/2}(e^{y-U} + e^{-y-U})`。 -/
 lemma sq_exp {y U K : ℝ} (hU : 0 ≤ U) (hK : 0 ≤ K) : y ^ 2 ≤ 2 * U ^ 2 + 2 * K ^ 2 + 16 * Real.exp (-K / 2) * (Real.exp (y - U) + Real.exp (-y - U)) := by
   set T := |y| - U with hT
   have h1 : Real.exp T ≤ Real.exp (y - U) + Real.exp (-y - U) := by
@@ -143,6 +147,7 @@ lemma Fs_neg {D : CD} {g : Sm} (hg : Cs g) : ‖D.Fs (Cs.neg' hg)‖ = ‖D.Fs h
     exact integral_congr_ae (ae_of_all _ fun x => neg_mul _ _)
   rw [this, norm_neg]
 
+/-- **未揭示的部分的二阶矩**，对任意不超过 `W₀` 的权。 -/
 theorem Yu_sq (S : SM v) (hN : 2 ≤ s.N) {G : Blk → ℝ} (hG : GQ s s.Cl g G) (ha : ∀ Q ∈ s.Cl, 1 ≤ Q.lev → aQ s G Q ≤ 1)
     {W : ((s.alg b).C → Yc) → ℝ≥0∞} (hW : Wt W) (hle : ∀ σ, W σ ≤ v.W0 b σ) {K : ℝ} (hK : 0 ≤ K) :
     ∫⁻ σ, ENNReal.ofReal (Yu b g σ ^ 2) * W σ ∂(μC b) ≤ ∫⁻ σ, ENNReal.ofReal (2 * Ut v b G σ ^ 2 + 2 * K ^ 2) * W σ ∂(μC b) +

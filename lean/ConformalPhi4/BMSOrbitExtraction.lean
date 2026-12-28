@@ -1,6 +1,6 @@
-/- Orbit extraction in the renormalization group. See `flow`. -/
 import ConformalPhi4.BMSOrbitPotential
 
+/-! 实际抽取函数的规范坐标表达式和势的递推。 -/
 open Finset MeasureTheory
 namespace ConformalPhi4.BMS.Orbit
 open Flow Flow.FC Tiling Layers Classical
@@ -8,16 +8,12 @@ noncomputable section
 
 variable {ρ : Mollifier R3} {N : NoiseBasis ρ} {P : Plan N} {e : ℝ} (O : Orbit P e)
 
--- Local vacuum adjustment.
 abbrev f0 (i : ℕ) := FSp.F0 O.coord (O.law i) id (O.realState i) (O.D i)
--- Local field-dependent adjustment.
 abbrev fx (i : ℕ) := FSp.Fx O.coord (O.law i) id (O.realState i) (O.D i)
 
--- Scalar extraction on physical blocks.
 def F0 (W : Finset Blk) (l : Blk) :=
   if l.lev = 0 then 0 else O.f0 (l.lev-1) (W.image (blockAtLayer 1)) (blockAtLayer 1 l)
 
--- Polynomial extraction on physical blocks.
 def F1 (W : Finset Blk) (l : Blk) (φ : Sm) :=
   if l.lev = 0 then 0 else
     O.fx (l.lev-1) (W.image (blockAtLayer 1)) (blockAtLayer 1 l) (O.scale (l.lev-1) φ) -

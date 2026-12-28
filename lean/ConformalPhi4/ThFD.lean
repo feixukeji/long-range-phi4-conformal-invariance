@@ -1,4 +1,6 @@
-/- Removal of the infrared cutoff. See `bdm_le`. -/
+/-
+定理 F：停止水平低的概率。
+-/
 import ConformalPhi4.ThFC
 import ConformalPhi4.EnX
 import ConformalPhi4.Lemma157
@@ -21,6 +23,7 @@ section
 
 variable {s : SD} {v : VB s} {b : Sm}
 
+/-- 停止水平低的概率由坏块数的期望控制。 -/
 theorem bdm_le (p : Pos) {K ρ : ℕ} (hK : 1 ≤ K) (hKJ : K < s.J) (hρ : s.L ^ s.J ≤ ρ) :
     ENNReal.ofReal ((s.J : ℝ) - K) * bdm v b p K ≤ ENNReal.ofReal (Vq v b (v.W0 b) p ρ) := by
   have hW := v.W0_wt b

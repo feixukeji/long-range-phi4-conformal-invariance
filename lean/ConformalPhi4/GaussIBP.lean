@@ -1,4 +1,7 @@
-/- Gaussian fields and integration by parts. See `ibp`. -/
+/-
+高斯分部积分：`E[X F(φ)] = E[(D_k F)(φ)]`，`k(y) = E[X φ(y)]`，`φ` 是取值于 `C^∞(ℝ³)` 的高斯场。
+一维情形是 Stein 恒等式；一般情形把 `φ` 分解为 `ψ + (X/v) k`，`ψ` 与 `X` 独立。
+-/
 import ConformalPhi4.FieldC
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Independence
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
@@ -14,7 +17,6 @@ namespace Ward1
 
 open Flow.FC
 
--- Three-dimensional coordinate domain for the covariance identity.
 abbrev E3 := Fin 3 → ℝ
 
 lemma hasDerivAt_pdf (v : ℝ≥0) (hv : v ≠ 0) (x : ℝ) :
@@ -28,6 +30,7 @@ lemma hasDerivAt_pdf (v : ℝ≥0) (hv : v ≠ 0) (x : ℝ) :
   refine ((h1.exp).const_mul _).congr_deriv ?_
   simp only; ring
 
+/-- 一维 Stein 恒等式。 -/
 theorem stein {v : ℝ≥0} (hv : v ≠ 0) {g g' : ℝ → ℝ} (hg : ∀ x, HasDerivAt g (g' x) x)
     (h1 : Integrable (fun x => x * g x) (gaussianReal 0 v)) (h2 : Integrable g' (gaussianReal 0 v)) :
     ∫ x, x * g x ∂gaussianReal 0 v = v * ∫ x, g' x ∂gaussianReal 0 v := by
@@ -66,6 +69,7 @@ theorem stein {v : ℝ≥0} (hv : v ≠ 0) {g g' : ℝ → ℝ} (hg : ∀ x, Has
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
 
+/-- **高斯分部积分。** -/
 theorem ibp {φ : Ω → Sm} (hφ : Measurable φ) {X : Ω → ℝ} (hX : Measurable X)
     (hG : IsGaussianProcess (fun (t : Option E3) ω => t.elim (X ω) fun y => (φ ω : E3 → ℝ) y) P)
     (hX0 : ∫ ω, X ω ∂P = 0) {k : Sm} (hk : ∀ y, ∫ ω, X ω * (φ ω : E3 → ℝ) y ∂P = (k : E3 → ℝ) y)
@@ -97,7 +101,7 @@ theorem ibp {φ : Ω → Sm} (hφ : Measurable φ) {X : Ω → ℝ} (hX : Measur
     have h6 : HasDerivAt (fun r : ℝ => F (ψ + s • k + r • k)) (F' (ψ + s • k)) (s - s) := by rwa [sub_self]
     simpa using HasDerivAt.comp (h := fun r : ℝ => r - s) s h6 h5
   by_cases hv0 : v = 0
-  ·
+  · -- 退化情形
     have hX' : X =ᵐ[P] 0 := by
       have h3 : ∫ ω, X ω * X ω ∂P = 0 := by rw [← hvv, hv0]; rfl
       have h4 : Integrable (fun ω => X ω * X ω) P := by

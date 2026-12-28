@@ -1,4 +1,10 @@
-/- Local energy estimates. See `p155`. -/
+/-
+命题 15.10：把 §15.4 的可变尺度配分函数用到揭示算法的最终状态。
+
+`VB s`：体的临界流（命题 15.5 的前提）与势能。
+`W₀ b`：固定最粗的场 `b` 时的权。
+`Fr_val`：`F_𝔈(τ) = -ln κ - ln Zi(Ω; Φ)`，`Φ` 是 `𝔈` 中的噪声 `τ` 与 `b` 产生的场。
+-/
 import ConformalPhi4.PotBd
 import ConformalPhi4.CompetStrat
 
@@ -18,10 +24,10 @@ open Tiling ConformalPhi4.Lattice Reveal Reveal.Alg CD Cluster ActBound Cpt
 open Classical in
 section
 
--- Region of unit blocks used for the finite volume.
+/-- 第 0 层的块的范围。 -/
 noncomputable def SD.Bx (s : SD) : Finset Pos := Fintype.piFinset fun _ => Finset.Icc (-(s.M : ℤ)) s.M
 
--- Running potentials and the actual initial interaction.
+/-- 体的临界流与势能。 -/
 structure VB (s : SD) where
   P : CPar
   dφ : P.dφ = s.D.Δ
@@ -52,7 +58,7 @@ structure VB (s : SD) where
   V0 : Blk → Sm → ℝ
   V0n : ∀ x, (fld P s.L s.odd).Nice {x} (V0 x)
   V00 : ∀ x : Blk, x.lev = 0 → (∀ k, 2 * |x.pos k| ≤ s.ρ₀) → V0 x = B.V x
-
+  /-- 单位块上势能的下界 -/
   cV : ℝ
   cV0 : 0 ≤ cV
   V0lo : ∀ x φ, -cV ≤ V0 x φ
@@ -62,7 +68,7 @@ variable {s : SD} (v : VB s) (b : Sm)
 
 namespace VB
 
--- Normalization making the density bounded by one.
+/-- 归一化，使权 `≤ 1`。 -/
 noncomputable def κc : ℝ := Real.exp (-(v.cV * (s.Bx.image (Blk.mk 0)).card))
 
 lemma κ0 : 0 < v.κc := Real.exp_pos _
@@ -72,7 +78,7 @@ lemma κ1 (φ : Sm) : v.κc * ∏ x ∈ s.Bx.image (Blk.mk 0), Real.exp (-v.V0 x
   have : ∑ x ∈ s.Bx.image (Blk.mk 0), -v.V0 x φ ≤ (s.Bx.image (Blk.mk 0)).card • v.cV := Finset.sum_le_card_nsmul _ _ _ fun x _ => by linarith [v.V0lo x φ]
   rw [nsmul_eq_mul] at this; linarith
 
--- Unnormalized Boltzmann weight.
+/-- 未归一化的权。 -/
 noncomputable def Gu (φ : Sm) : ℝ := ∏ x ∈ s.Bx.image (Blk.mk 0), Real.exp (-v.V0 x φ)
 
 lemma Gu_pos (φ : Sm) : 0 < v.Gu φ := Finset.prod_pos fun _ _ => Real.exp_pos _
@@ -82,7 +88,7 @@ lemma Gu_meas : Measurable v.Gu := Finset.measurable_prod _ fun x _ => ((v.V0n x
 lemma Gu_bd (φ : Sm) : |v.Gu φ| ≤ v.κc⁻¹ := by
   rw [abs_of_pos (v.Gu_pos φ), ← one_div, le_div_iff₀ v.κ0, mul_comm]; exact v.κ1 φ
 
--- Normalized weight on the cell coordinates.
+/-- 权。 -/
 noncomputable def W0 (σ : (s.alg b).C → Yc) : ℝ≥0∞ := ENNReal.ofReal (v.κc * v.Gu (b + ∑ c, s.D.Ic s.L c.1 (σ c).1))
 
 lemma sum_meas : Measurable fun σ : (s.alg b).C → Yc => b + ∑ c, s.D.Ic s.L c.1 (σ c).1 :=
@@ -94,11 +100,13 @@ lemma W0_wt : Wt (v.W0 b) where
   le_one σ := ENNReal.ofReal_le_one.2 (v.κ1 _)
   fst σ τ h := by simp only [W0, h]
 
+/-- 不碰 `𝖰` 之外的块。 -/
 lemma Om_Q {S : Strat (s.alg b).C} {σ : (s.alg b).C → Yc} {j : ℕ} (hj : 1 ≤ j) {a : Pos} (ha : a ∈ Ωf S σ j) (k : Fin 3) :
     2 * |ctr s.L ⟨j, a⟩ k| + side s.L ⟨j, a⟩ ≤ s.ρ₀ := by
   by_contra h
   exact not_bad s.odd.pos hj ha (Or.inl (Or.inr (Or.inr ⟨hj, k, not_le.1 h⟩)))
 
+/-- `𝖰` 中的块的子块。 -/
 lemma child_Q {S : Strat (s.alg b).C} {σ : (s.alg b).C → Yc} {i : ℕ} {a : Pos} (ha : par s.L a ∈ Ωf S σ (i + 1)) (k : Fin 3) :
     2 * |a k| ≤ s.ρ₀ := by
   have h1 := Om_Q b (S := S) (σ := σ) (by omega) ha k
@@ -114,6 +122,7 @@ lemma child_Q {S : Strat (s.alg b).C} {σ : (s.alg b).C → Yc} {i : ℕ} {a : P
   have h8 : |a k| ≤ (s.L : ℤ) ^ i * |a k| := le_mul_of_one_le_left (abs_nonneg _) h7
   linarith
 
+/-- 条件配分函数。 -/
 theorem Zm_val {S : Strat (s.alg b).C} (hS : S.nxt = (s.alg b).nxt) (σ τ : (s.alg b).C → Yc) :
     Zm (v.W0 b) (Ef S σ) τ = ENNReal.ofReal (v.κc * v.B.Zi (Ωf S σ) v.V0 s.J (b + ∑ c ∈ Ef S σ, s.D.Ic s.L c.1 (τ c).1)) := by
   obtain ⟨S', h1, h2, _⟩ := Zi_Zg v.B v.hN (Ωf S σ) v.V0 (fun _ => 0)
@@ -147,6 +156,7 @@ lemma Fr_val {S : Strat (s.alg b).C} (hS : S.nxt = (s.alg b).nxt) (σ τ : (s.al
     Fr (v.W0 b) (Ef S σ) τ = -Real.log v.κc + -Real.log (v.B.Zi (Ωf S σ) v.V0 s.J (b + ∑ c ∈ Ef S σ, s.D.Ic s.L c.1 (τ c).1)) := by
   rw [Fr, v.Zm_val b hS, ENNReal.toReal_ofReal (mul_pos v.κ0 hp).le, Real.log_mul v.κ0.ne' hp.ne']; ring
 
+/-- 命题 15.5 用到最终的水平族。 -/
 theorem p155 (S : Strat (s.alg b).C) (σ : (s.alg b).C → Yc) :
     (∀ Φ, v.B.Reg v.C₁ (fin' S σ) Φ → 0 < v.B.Zi (Ωf S σ) v.V0 s.J Φ ∧
       -Real.log (v.B.Zi (Ωf S σ) v.V0 s.J Φ) = v.B.EΩ (Ωf S σ) s.J + ∑ x ∈ fin' S σ, v.B.Vv v.V0 x Φ +

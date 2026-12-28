@@ -1,19 +1,20 @@
-/- Kernel in the renormalization group. See `kernelDilation_bound`. -/
 import ConformalPhi4.Statement
 import Mathlib.MeasureTheory.Group.Prod
 import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 
+/-! B0 二阶置换核的带权本质有界表示。 -/
+
 open MeasureTheory MeasureTheory.Measure Filter Set
 open scoped ENNReal
 
 namespace ConformalPhi4.BMS
 
--- Power of distance in each component of the kernel norm.
+/-- `p = 0,1,2` 对应 B0 的三个幂次 `p+1`。 -/
 noncomputable def kernelExponent (p : Fin 3) : ℝ := (6 * ((p.val : ℝ) + 1) + 1) / 4
 
--- Negate one coordinate.
+/-- 反射指定的一个坐标。 -/
 noncomputable def reflectCoord (i : Fin 3) (x : R3) : R3 :=
   WithLp.toLp 2 fun j => if j = i then -x j else x j
 
@@ -24,19 +25,20 @@ theorem norm_reflectCoord (i : Fin 3) (x : R3) : ‖reflectCoord i x‖ = ‖x�
   change ‖(if j = i then -x j else x j)‖ ^ 2 = ‖x j‖ ^ 2
   split_ifs <;> simp
 
--- Three weighted kernel classes with symmetry and support.
+/-- 每个分量存储已经乘上 B0 权重的核。 -/
 structure WeightedKernels where
   data : Fin 3 → Lp ℂ ∞ (volume : Measure R3)
   supported : ∀ p, ∀ᵐ x : R3, 1 ≤ ‖x‖ → data p x = 0
   symmetric : ∀ (i p : Fin 3), (fun x => data p (reflectCoord i x)) =ᵐ[volume] (data p : R3 → ℂ)
 
--- Maximum essential supremum of the three weighted kernels.
+/-- 三个加权分量的本质上确界取最大值。 -/
 noncomputable def WeightedKernels.kernelNorm (w : WeightedKernels) : ℝ := ⨆ p, ‖w.data p‖
 
 theorem WeightedKernels.norm_data_le (w : WeightedKernels) (p : Fin 3) :
     ‖w.data p‖ ≤ w.kernelNorm :=
   le_ciSup (Set.finite_range (fun q : Fin 3 => ‖w.data q‖)).bddAbove p
 
+/-- B5 伸缩的逐分量标度因子至多为 `L^{-1/4}`。 -/
 theorem kernelScaleFactor_le (p : Fin 3) {ε L : ℝ} (hε : 0 ≤ ε) (hL : 1 ≤ L) :
     L ^ (2 * ((p.val : ℝ) + 1) * ((3 - ε) / 4) - kernelExponent p) ≤
       L ^ (-(1 / 4) : ℝ) := by
@@ -45,7 +47,7 @@ theorem kernelScaleFactor_le (p : Fin 3) {ε L : ℝ} (hε : 0 ≤ ε) (hL : 1 �
   have h : 0 ≤ (p.val : ℝ) * ε := mul_nonneg (Nat.cast_nonneg _) hε
   nlinarith
 
--- Unweighted representative extended by zero.
+/-- 恢复未加权的代表，并逐点置零于单位球外。 -/
 noncomputable def WeightedKernels.rep (w : WeightedKernels) (p : Fin 3) : R3 → ℂ :=
   (Metric.ball 0 1).indicator fun x =>
     (‖x‖ ^ kernelExponent p)⁻¹ • w.data p x
@@ -56,6 +58,7 @@ theorem WeightedKernels.rep_support (w : WeightedKernels) (p : Fin 3) {x : R3}
   rw [Metric.mem_ball, dist_zero_right] at h
   exact (not_lt_of_ge hx) h
 
+/-- 恢复未加权的核保持三个坐标反射。 -/
 theorem WeightedKernels.rep_reflect (w : WeightedKernels) (i p : Fin 3) :
     (fun x => w.rep p (reflectCoord i x)) =ᵐ[volume] w.rep p := by
   filter_upwards [w.symmetric i p] with x hx
@@ -69,6 +72,7 @@ theorem WeightedKernels.rep_reflect (w : WeightedKernels) (i p : Fin 3) :
   · rw [w.rep_support p (by rw [norm_reflectCoord]; exact le_of_not_gt hb),
       w.rep_support p (le_of_not_gt hb)]
 
+/-- 在去掉原点的零测集后，乘回权重恢复所存储的 `L∞` 分量。 -/
 theorem WeightedKernels.weight_rep (w : WeightedKernels) (p : Fin 3) :
     (fun x => (‖x‖ ^ kernelExponent p) • w.rep p x) =ᵐ[volume] (w.data p : R3 → ℂ) := by
   have hne : ∀ᵐ x : R3 ∂volume, x ≠ 0 :=
@@ -82,6 +86,7 @@ theorem WeightedKernels.weight_rep (w : WeightedKernels) (p : Fin 3) :
   · have hb' := le_of_not_gt hb
     rw [w.rep_support p hb', smul_zero, hw hb']
 
+/-- 评估对差变量的依赖时保持核代表的几乎处处相等。 -/
 theorem ae_eq_kernel_difference {w w' : R3 → ℂ} (h : w =ᵐ[volume] w') :
     (fun z : R3 × R3 => w (z.1 - z.2)) =ᵐ[(volume : Measure R3).prod volume]
       (fun z : R3 × R3 => w' (z.1 - z.2)) := by
@@ -90,6 +95,7 @@ theorem ae_eq_kernel_difference {w w' : R3 → ℂ} (h : w =ᵐ[volume] w') :
     quasiMeasurePreserving_fst
   exact (hfst.comp (measurePreserving_sub_prod μ μ).quasiMeasurePreserving).ae_eq h
 
+/-- B0 中核只通过差变量进入二重积分，限制到任意积分域也与代表无关。 -/
 theorem integral_kernel_difference_congr {w w' : R3 → ℂ} (h : w =ᵐ[volume] w')
     (Y : Set (R3 × R3)) (A : R3 × R3 → ℂ) :
     (∫ z in Y, w (z.1 - z.2) * A z ∂(volume : Measure R3).prod volume) =
@@ -98,7 +104,6 @@ theorem integral_kernel_difference_congr {w w' : R3 → ℂ} (h : w =ᵐ[volume]
     change w (z.1 - z.2) * A z = w' (z.1 - z.2) * A z
     rw [show w (z.1 - z.2) = w' (z.1 - z.2) from hz])
 
--- Coordinate reflection on the Euclidean space.
 private noncomputable def reflection (i : Fin 3) : R3 ≃ₗ[ℝ] R3 where
   toFun := reflectCoord i
   invFun := reflectCoord i
@@ -128,13 +133,14 @@ theorem reflectCoord_qmp (i : Fin 3) :
   LinearMap.quasiMeasurePreserving volume (reflection i : R3 →ₗ[ℝ] R3)
     (reflection i).isUnit_det'.ne_zero
 
--- Reflection realized as a linear isometry.
+/-- Coordinate reflection as a Euclidean linear isometry. -/
 noncomputable def reflectCoordIso (i : Fin 3) : R3 ≃ₗᵢ[ℝ] R3 where
   toLinearEquiv := reflection i
   norm_map' := norm_reflectCoord i
 
 namespace WeightedKernels
 
+/-- 零核。 -/
 noncomputable instance : Zero WeightedKernels where
   zero :=
     { data := fun _ => 0
@@ -142,6 +148,7 @@ noncomputable instance : Zero WeightedKernels where
       symmetric := fun i _ => ((reflectCoord_qmp i).ae_eq (Lp.coeFn_zero ℂ ∞ volume)).trans
         (Lp.coeFn_zero ℂ ∞ volume).symm }
 
+/-- 零核的未加权代表几乎处处为零。 -/
 theorem rep_zero (p : Fin 3) : (0 : WeightedKernels).rep p =ᵐ[volume] (fun _ => 0) := by
   filter_upwards [Lp.coeFn_zero ℂ ∞ (volume : Measure R3)] with x hx
   classical
@@ -152,6 +159,7 @@ theorem rep_zero (p : Fin 3) : (0 : WeightedKernels).rep p =ᵐ[volume] (fun _ =
     simp only [hx, Pi.zero_apply, smul_zero]
   · exact indicator_of_notMem hb _
 
+/-- 核按分量相加。 -/
 noncomputable instance : Add WeightedKernels where
   add w v :=
     { data := fun p => w.data p + v.data p
@@ -164,6 +172,7 @@ noncomputable instance : Add WeightedKernels where
         exact ((reflectCoord_qmp i).ae_eq h).trans
           (((w.symmetric i p).add (v.symmetric i p)).trans h.symm) }
 
+/-- 核按分量乘以复标量。 -/
 noncomputable instance : SMul ℂ WeightedKernels where
   smul c w :=
     { data := fun p => c • w.data p
@@ -180,7 +189,7 @@ private theorem ae_data_le (w : WeightedKernels) (p : Fin 3) :
   simpa only [Lp.norm_def, lpNorm, if_pos (Lp.aestronglyMeasurable (w.data p))] using
     (ae_le_lpNorm_exponent_top (Lp.memLp (w.data p)))
 
--- Scaled representative in weighted coordinates.
+/-- B5 伸缩在已加权的等价类上的代表。 -/
 noncomputable def dilatedData (L Δ : ℝ) (w : WeightedKernels) (p : Fin 3) (x : R3) : ℂ :=
   L ^ (2 * ((p.val : ℝ) + 1) * Δ - kernelExponent p) • w.data p (L • x)
 
@@ -199,7 +208,7 @@ private theorem memLp_dilatedData (L Δ : ℝ) (hL : 1 ≤ L) (w : WeightedKerne
     (quasiMeasurePreserving_smul volume (zero_lt_one.trans_le hL).ne')).const_smul
       (L ^ (2 * ((p.val : ℝ) + 1) * Δ - kernelExponent p) : ℝ)
 
--- Rescale the weighted kernels.
+/-- B5 的核伸缩，球外支集和坐标反射保持。 -/
 noncomputable def dilate (L Δ : ℝ) (hL : 1 ≤ L) (w : WeightedKernels) : WeightedKernels where
   data p := (memLp_dilatedData L Δ hL w p).toLp (dilatedData L Δ w p)
   supported p := by
@@ -221,6 +230,7 @@ noncomputable def dilate (L Δ : ℝ) (hL : 1 ≤ L) (w : WeightedKernels) : Wei
       rw [map_smul]
     simp [dilatedData, he, hx]
 
+/-- B5 的全核范数收缩。 -/
 theorem dilate_kernelNorm_le {ε L : ℝ} (hε : 0 ≤ ε) (hL : 1 ≤ L) (w : WeightedKernels) :
     (dilate L ((3 - ε) / 4) hL w).kernelNorm ≤ L ^ (-(1 / 4) : ℝ) * w.kernelNorm := by
   unfold kernelNorm at ⊢
@@ -236,10 +246,9 @@ theorem dilate_kernelNorm_le {ε L : ℝ} (hε : 0 ≤ ε) (hL : 1 ≤ L) (w : W
 
 end WeightedKernels
 
--- Three components of the ambient kernel space.
 abbrev KernelData := Fin 3 → Lp ℂ ∞ (volume : Measure R3)
 
--- Subspace with coordinate symmetries and unit support.
+/-- 保留反射和支集的核空间是三个加权等价类的线性子空间。 -/
 noncomputable def kernelSpace : Submodule ℝ KernelData where
   carrier := {d | ∃ w : WeightedKernels, w.data = d}
   zero_mem' := ⟨0, rfl⟩
@@ -250,13 +259,12 @@ noncomputable def kernelSpace : Submodule ℝ KernelData where
     rintro c _ ⟨u, rfl⟩
     exact ⟨(c : ℂ) • u, rfl⟩
 
--- Recover the weighted kernel structure from the subspace.
+/-- 由三个加权等价类的线性子空间回到 B0 的核表示。 -/
 noncomputable def toWeighted (w : kernelSpace) : WeightedKernels := w.property.choose
 
 theorem toWeighted_data (w : kernelSpace) : (toWeighted w).data = w.val :=
   w.property.choose_spec
 
--- View the weighted kernels in the normed subspace.
 noncomputable def ofWeighted (w : WeightedKernels) : kernelSpace := ⟨w.data, w, rfl⟩
 
 @[ext] theorem weighted_ext {u v : WeightedKernels} (h : u.data = v.data) : u = v := by
@@ -275,11 +283,12 @@ theorem norm_ofWeighted (w : WeightedKernels) : ‖ofWeighted w‖ = w.kernelNor
       w.norm_data_le
   · exact ciSup_le fun p => norm_le_pi_norm w.data p
 
+/-- 加权代表的伸缩在等价类上与点值表达式几乎处处一致。 -/
 private theorem dilate_data_ae {L : ℝ} (hL : 1 ≤ L) (Δ : ℝ) (w : WeightedKernels) (p : Fin 3) :
     ((w.dilate L Δ hL).data p : R3 → ℂ) =ᵐ[volume] w.dilatedData L Δ p := by
   exact MemLp.coeFn_toLp (WeightedKernels.memLp_dilatedData L Δ hL w p)
 
--- Linear dilation acting on the kernel space.
+/-- B5 的伸缩是核空间上的实线性映射。 -/
 noncomputable def kernelDilation {L : ℝ} (hL : 1 ≤ L) (Δ : ℝ) :
     kernelSpace →ₗ[ℝ] kernelSpace where
   toFun w := ofWeighted ((toWeighted w).dilate L Δ hL)

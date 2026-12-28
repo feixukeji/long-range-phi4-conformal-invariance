@@ -1,5 +1,6 @@
-/- Complex box in the renormalization group. See `input_adm`. -/
 import ConformalPhi4.BMSConcreteFlow
+
+/-! 真实盒的复直线邻域与 B12 的两个输入范数。 -/
 
 open scoped ENNReal
 open Finset
@@ -21,11 +22,9 @@ private theorem on_polymer_sum {σ L i : ℕ} {hσ : 2 ≤ σ}
 namespace RG
 variable (s : RG)
 
--- Linear increment of the step input.
 def direction (w : s.Point) : s.Input :=
   ⟨(w.1 : ℂ), (w.2.1 : ℂ), toWeighted w.2.2.2.val, w.2.2.1.val⟩
 
--- Complex line through two admissible inputs.
 abbrev line (u w : s.Point) (z : ℂ) := affineInput (s.input u) (s.direction w) z
 
 theorem line_zero (u w : s.Point) : s.line u w 0 = s.input u := by
@@ -85,11 +84,8 @@ theorem size_eq_zero {w : s.Point} (he : s.size w = 0) : w = 0 := by
     exact (@norm_eq_zero (↥realKernelSpace) _ w.2.2.2).mp hz
   exact Prod.ext h.1 (Prod.ext h.2.1 (Prod.ext h.2.2.1 hk))
 
--- Large-field bound on the line.
 abbrev F (R : RemainderData s.σ s.hσ) := globalFieldNorm s.L 0 0 s.h s.κ R
--- Zero-field bound on the line.
 abbrev Z (R : RemainderData s.σ s.hσ) := globalZeroNorm s.L 0 0 s.t R
--- Remainder size on the line.
 abbrev E := ENNReal.ofReal (s.ε ^ 2)
 
 set_option maxHeartbeats 1200000 in
@@ -126,7 +122,7 @@ theorem line_norm (u w : s.Point) (z : ℂ) :
     exact add_le_add (le_max_left _ _) (mul_le_mul_of_nonneg_left (le_max_left _ _) zero_le)
   · exact hZ.trans (add_le_add (le_max_right _ _) (mul_le_mul_of_nonneg_left (le_max_right _ _) zero_le))
 
--- Bounds for the complexified input.
+
 structure Box : Prop where
   quartic : 2 * s.a ≤ s.gbar / 2
   mass : 2 * s.b ≤ s.A * s.gbar ^ (2 - 1/64 : ℝ)

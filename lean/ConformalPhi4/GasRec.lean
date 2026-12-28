@@ -1,4 +1,6 @@
-/- The polymer partition function. See `moebius`. -/
+/-
+硬核聚合物气体的配分函数 `Ξ_X = ∑ ∏ z(Y)`：去掉一个块的递推，不接触区域的因子化。
+-/
 import ConformalPhi4.ConnStep
 
 open Finset
@@ -16,10 +18,10 @@ section
 
 variable {ι R : Type*} [CommRing R] (T : ι → ι → Prop)
 
--- Hard-core partition function on the selected set.
+/-- `Ξ_X = ∑_{𝒴} ∏_{Y ∈ 𝒴} z(Y)`，`𝒴` 取遍 `X` 中互不接触的聚合物族。 -/
 noncomputable def Xi (z : Finset ι → R) (X : Finset ι) : R := ∑ 𝒴 ∈ fams T X, ∏ Y ∈ 𝒴, z Y
 
--- Blocks separated from an occupied polymer.
+/-- `X` 中与 `Y` 不接触的块。 -/
 noncomputable def off (X Y : Finset ι) : Finset ι := X.filter fun x => ∀ y ∈ Y, ¬ T y x
 
 variable {T}
@@ -43,6 +45,7 @@ lemma off_subset (X Y : Finset ι) : off T X Y ⊆ X := filter_subset _ _
 lemma notMem_off (hrefl : ∀ x, T x x) {X Y : Finset ι} {b : ι} (hb : b ∈ Y) : b ∉ off T X Y := by
   intro h; exact (mem_filter.1 h).2 b hb (hrefl b)
 
+/-- **递推。** -/
 theorem Xi_rec (hrefl : ∀ x, T x x) (hsymm : ∀ x y, T x y → T y x) (z : Finset ι → R)
     {X : Finset ι} {b : ι} (hb : b ∈ X) :
     Xi T z X = Xi T z (X.erase b) +
@@ -119,6 +122,7 @@ theorem Xi_rec (hrefl : ∀ x, T x x) (hsymm : ∀ x y, T x y → T y x) (z : Fi
     obtain ⟨_, _, _, _, h6, _⟩ := key p hp
     rw [prod_insert h6]
 
+/-- 活动度为零的块可以去掉。 -/
 lemma Xi_erase_of_zero (hrefl : ∀ x, T x x) (hsymm : ∀ x y, T x y → T y x) {z : Finset ι → R}
     {X : Finset ι} {b : ι} (h : ∀ Y, b ∈ Y → z Y = 0) : Xi T z (X.erase b) = Xi T z X := by
   by_cases hb : b ∈ X
@@ -126,6 +130,7 @@ lemma Xi_erase_of_zero (hrefl : ∀ x, T x x) (hsymm : ∀ x y, T x y → T y x)
     rw [h Y (mem_filter.1 hY).2, zero_mul]
   · rw [erase_eq_of_notMem hb]
 
+/-- 连通的集合若含于两个不接触的集合之并，就含于其中之一。 -/
 lemma conn_sub {A B Y : Finset ι} (hAB : Apart T A B) (hY : Conn T Y) (h : Y ⊆ A ∪ B) {b : ι}
     (hbY : b ∈ Y) (hbA : b ∈ A) : Y ⊆ A := by
   have h1 := hY.2 (Y ∩ A) inter_subset_left ⟨b, mem_inter.2 ⟨hbY, hbA⟩⟩ fun x hx y hy hy' => by
@@ -133,6 +138,7 @@ lemma conn_sub {A B Y : Finset ι} (hAB : Apart T A B) (hY : Conn T Y) (h : Y �
     exact hAB x (mem_inter.1 hx).2 y h2
   exact inter_eq_left.1 h1
 
+/-- **不接触区域的因子化**，活动度支在连通的聚合物上。 -/
 theorem Xi_mul (hrefl : ∀ x, T x x) (hsymm : ∀ x y, T x y → T y x) {z : Finset ι → R}
     (hz : ∀ Y, ¬ Conn T Y → z Y = 0) (A : Finset ι) : ∀ B, Apart T A B →
       Xi T z (A ∪ B) = Xi T z A * Xi T z B := by
@@ -166,6 +172,9 @@ theorem Xi_mul (hrefl : ∀ x, T x x) (hsymm : ∀ x y, T x y → T y x) {z : Fi
     simp only [mem_filter, mem_powerset]
     exact ⟨fun h2 => ⟨h2.2, h2.1.2⟩, fun h2 => ⟨⟨h2.1.trans subset_union_left, h2.2⟩, h2.1⟩⟩
 
+/-! ### Möbius 反演 -/
+
+/-- 与一个元素无关的集合函数，交错和为零。 -/
 lemma alt_indep {b : ι} {Y : Finset ι} (hb : b ∈ Y) {g : Finset ι → ℝ}
     (hg : ∀ S ⊆ Y, g (S.erase b) = g S) : ∑ S ∈ Y.powerset, (-1 : ℝ) ^ (Y \ S).card * g S = 0 := by
   have h1 : ∀ S : Finset ι, b ∉ S → (insert b S).erase b = S := fun S h => erase_insert h
@@ -202,6 +211,7 @@ lemma alt_indep {b : ι} {Y : Finset ι} (hb : b ∈ Y) {g : Finset ι → ℝ}
     · simp [h, insert_erase h]
     · simp [h, erase_insert h]
 
+/-- **Möbius 反演**。 -/
 theorem moebius (g : Finset ι → ℝ) (X : Finset ι) :
     ∑ Y ∈ X.powerset, ∑ S ∈ Y.powerset, (-1 : ℝ) ^ (Y \ S).card * g S = g X := by
   have h1 : ∑ Y ∈ X.powerset, ∑ S ∈ Y.powerset, (-1 : ℝ) ^ (Y \ S).card * g S =

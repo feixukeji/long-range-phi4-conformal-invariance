@@ -1,4 +1,6 @@
-/- Estimates for the Riesz kernel. See `A_dec`. -/
+/-
+`A = -c⁻¹ Δ H` 的衰减：由 `∫_0^∞ τ^{-4-|l|} (∂^l Δ k)(x/τ) dτ = 0`（`x ≠ 0`）。
+-/
 import ConformalPhi4.RieszS
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 
@@ -13,6 +15,7 @@ namespace Flow
 
 namespace FC
 
+/-- `∂^l Δ = Σ_ν ∂^{l ν ν}`。 -/
 lemma pw_lap (l : List (Fin 3)) (f : Sm) : pw l (lap f) = ∑ ν, pw (l ++ [ν, ν]) f := by
   rw [lap, map_sum]
   exact Finset.sum_congr rfl fun ν _ => by rw [pw_append]; rfl
@@ -33,12 +36,13 @@ section one
 
 variable {a : ℝ} (ha : 1 < a) {k : Sm} (hk : Dec a k)
 
--- Exponent in the radial majorant.
+/-- `n + 2 + a - 2 ...`：被积函数 `τ^{-(m)} F(x/τ)`。 -/
 noncomputable def gi (m : ℕ) (F : Sm) (x : E3) (τ : ℝ) : ℝ := τ⁻¹ ^ m * (F : E3 → ℝ) (τ⁻¹ • x)
 
 lemma gi_meas (m : ℕ) (F : Sm) : Measurable fun q : E3 × ℝ => gi m F q.1 q.2 :=
   ((measurable_inv.comp measurable_snd).pow_const m).mul ((sm_cont F).measurable.comp ((measurable_inv.comp measurable_snd).smul measurable_fst))
 
+/-- 小 `τ` 处的界：`s - m = a - 2`。 -/
 lemma gi_bd {m : ℕ} {F : Sm} {C s : ℝ} (hC : 0 ≤ C) (hs : 0 ≤ s) (hF : ∀ x : E3, |(F : E3 → ℝ) x| ≤ C * (1 + ‖x‖) ^ (-s)) (hsm : s = m + (a - 2)) {x : E3} (hx : x ≠ 0) {τ : ℝ} (hτ : 0 < τ) :
     |gi m F x τ| ≤ C * ‖x‖ ^ (-s) * τ ^ (a - 2) := by
   have hx0 := norm_pos_iff.2 hx
@@ -74,6 +78,7 @@ lemma gi_near {m : ℕ} {F : Sm} {C s : ℝ} (hC : 0 ≤ C) (hs : 0 ≤ s) (hF :
   refine (norm_integral_le_of_norm_le hi hb).trans (le_of_eq ?_)
   rw [integral_const_mul, pw_v ha hδ]
 
+/-- 远处（大 `τ`）的可积性。 -/
 lemma gi_far {m : ℕ} (hm2 : 2 ≤ m) {F : Sm} {C : ℝ} (hF : ∀ x : E3, |(F : E3 → ℝ) x| ≤ C) (x : E3) {δ : ℝ} (hδ : 0 < δ) : IntegrableOn (gi m F x) (Ioi δ) := by
   have hneg : -(m : ℝ) < -1 := by
     have : (2 : ℝ) ≤ m := by exact_mod_cast hm2
@@ -84,7 +89,7 @@ lemma gi_far {m : ℕ} (hm2 : 2 ≤ m) {F : Sm} {C : ℝ} (hF : ∀ x : E3, |(F 
   rw [Real.norm_eq_abs, gi, abs_mul, abs_of_pos (by positivity), Real.rpow_neg hτ0.le, Real.rpow_natCast, inv_pow, mul_comm]
   exact mul_le_mul_of_nonneg_right (hF _) (by positivity)
 
--- Kernel with a lower length cutoff.
+/-- `H_δ(x) = ∫_δ^∞ τ^{-2} k(x/τ) dτ = δ^{-1} H(x/δ)`。 -/
 noncomputable def Hd (δ : ℝ) : Sm := scl δ⁻¹ δ⁻¹ (HH ha hk)
 
 lemma Hd_pw (l : List (Fin 3)) {δ : ℝ} (hδ : 0 < δ) (x : E3) : (pw l (Hd ha hk δ) : E3 → ℝ) x = ∫ τ in Ioi δ, gi (2 + l.length) (pw l k) x τ := by
@@ -116,7 +121,7 @@ lemma Hd_lap (l : List (Fin 3)) {δ : ℝ} (hδ : 0 < δ) (x : E3) : (pw l (lap 
 
 end one
 
--- Dependence only on the Euclidean radius.
+/-- 径向。 -/
 def Rad (f : E3 → ℝ) : Prop := ∀ x x', eu x = eu x' → f x = f x'
 
 lemma Kc_rad {a : ℝ} {κ : Sm} (h : Cs κ) (h0 : 0 ≤ a) (h3 : a < 3) (hr : Rad (κ : E3 → ℝ)) : Rad (Kc a κ : E3 → ℝ) := fun x x' hx => by
@@ -131,7 +136,7 @@ section two
 
 variable {a : ℝ} (ha : 1 < a) (ha' : a < 3) {k : Sm} (hk : Dec a k) (hr : Rad (k : E3 → ℝ))
 
--- Integral of the radial kernel over all lengths.
+/-- `∫_0^∞ τ^{-2} k(x/τ) dτ`。 -/
 noncomputable def KK (k : Sm) (x : E3) : ℝ := ∫ τ in Ioi (0 : ℝ), gi 2 k x τ
 
 include hr in
@@ -151,7 +156,7 @@ lemma KK_eq {x : E3} (hx : x ≠ 0) : KK k x = eu x ^ (-1 : ℝ) * KK k e1 := by
     field_simp
 
 include ha ha' hk hr in
-
+/-- **叠加消失。** -/
 theorem T_zero (l : List (Fin 3)) : ∀ᵐ x : E3, x ≠ 0 → ∫ τ in Ioi (0 : ℝ), gi (4 + l.length) (pw l (lap k)) x τ = 0 := by
   set F := pw l (lap k) with hF
   obtain ⟨C, hC, hFb⟩ := hk.lap l
@@ -179,7 +184,7 @@ theorem T_zero (l : List (Fin 3)) : ∀ᵐ x : E3, x ≠ 0 → ∫ τ in Ioi (0 
     exact this.aestronglyMeasurable
   have hU : IsOpen ({0}ᶜ : Set E3) := isOpen_compl_singleton
   have hae : ∀ᵐ x : E3, x ≠ 0 := by simp [ae_iff, measure_singleton]
-
+  -- 局部可积
   have hloc : LocallyIntegrableOn T ({0}ᶜ : Set E3) volume := by
     rw [locallyIntegrableOn_iff hU.isLocallyClosed]
     intro K hK hKc
@@ -198,7 +203,7 @@ theorem T_zero (l : List (Fin 3)) : ∀ᵐ x : E3, x ≠ 0 → ∫ τ in Ioi (0 
     have h2 : 0 ≤ (1 : ℝ) ^ (a - 1) / (a - 1) := div_nonneg (by positivity) (by linarith)
     gcongr
   refine hU.ae_eq_zero_of_integral_contDiff_smul_eq_zero hloc fun g hg1 hg2 hg3 => ?_
-
+  -- 试验函数
   set κ : Sm := ⟨g, hg1⟩ with hκ
   set κ' : Sm := scl 1 (-1) κ with hκ'
   have hκc : Cs κ' := by
@@ -224,7 +229,7 @@ theorem T_zero (l : List (Fin 3)) : ∀ᵐ x : E3, x ≠ 0 → ∫ τ in Ioi (0 
     exact key m 0 h0
   set Λ : Sm := lap (pw l κ') with hΛ
   have hΛc : Cs Λ := lap_cpt (pw_cpt hκc l)
-
+  -- 分部积分
   have ibp : ∀ δ : ℝ, ∫ x, g x * (pw l (lap (Hd ha hk δ)) : E3 → ℝ) x = ∫ z, (Λ : E3 → ℝ) z * (Hd ha hk δ : E3 → ℝ) (-z) := fun δ => by
     have h1 : (cvl κ' (pw l (lap (Hd ha hk δ))) : E3 → ℝ) 0 = (cvl Λ (Hd ha hk δ) : E3 → ℝ) 0 := by
       rw [← pw_cvl_right hκc, pw_cvl_left hκc, ← lap_cvl (pw_cpt hκc l)]
@@ -233,7 +238,7 @@ theorem T_zero (l : List (Fin 3)) : ∀ᵐ x : E3, x ≠ 0 → ∫ τ in Ioi (0 
     rw [← h1, ← integral_neg_eq_self]
     refine integral_congr_ae (ae_of_all _ fun z => ?_)
     simp only [hκ', scl_apply]; simp [hκ]
-
+  -- 极限的主项为零
   have main : ∫ z, (Λ : E3 → ℝ) z * KK k (-z) = 0 := by
     have h1 : ∫ z, (Λ : E3 → ℝ) z * KK k (-z) = KK k e1 * ∫ z, eu z ^ (-1 : ℝ) * (Λ : E3 → ℝ) z := by
       rw [← integral_const_mul]
@@ -256,7 +261,7 @@ theorem T_zero (l : List (Fin 3)) : ∀ᵐ x : E3, x ≠ 0 → ∫ τ in Ioi (0 
     · obtain ⟨x₀, hx₀, h1⟩ := hg2.isCompact.exists_isMinOn hne continuous_norm.continuousOn
       exact ⟨‖x₀‖, norm_pos_iff.2 (hg3 hx₀), fun x hx => h1 (subset_tsupport g hx)⟩
   have hgi : Integrable (fun x => |g x|) volume := (hg1.continuous.integrable_of_hasCompactSupport hg2).abs
-
+  -- 误差
   have err : ∀ δ : ℝ, 0 < δ → |∫ x, g x • T x| ≤ (C * r ^ (-s) * (∫ x, |g x|) + C2 * ∫ z, |(Λ : E3 → ℝ) z| * ‖z‖ ^ (-a)) * (δ ^ (a - 1) / (a - 1)) := by
     intro δ hδ
     set e := δ ^ (a - 1) / (a - 1) with he
@@ -305,7 +310,7 @@ theorem T_zero (l : List (Fin 3)) : ∀ᵐ x : E3, x ≠ 0 → ∫ τ in Ioi (0 
     have b2 := norm_integral_le_of_norm_le (hΛi.const_mul (C2 * e)) hKb
     rw [integral_const_mul, Real.norm_eq_abs] at b1 b2
     refine (abs_add_le _ _).trans ((add_le_add b1 ((abs_neg _).le.trans b2)).trans (le_of_eq (by ring)))
-
+  -- `δ → 0`
   have hlim : Tendsto (fun δ : ℝ => (C * r ^ (-s) * (∫ x, |g x|) + C2 * ∫ z, |(Λ : E3 → ℝ) z| * ‖z‖ ^ (-a)) * (δ ^ (a - 1) / (a - 1))) (𝓝[>] 0) (𝓝 0) := by
     have h1 : Tendsto (fun δ : ℝ => δ ^ (a - 1)) (𝓝[>] 0) (𝓝 0) := by
       have := (Real.continuousAt_rpow_const 0 (a - 1) (Or.inr (by linarith))).tendsto
@@ -315,7 +320,7 @@ theorem T_zero (l : List (Fin 3)) : ∀ᵐ x : E3, x ≠ 0 → ∫ τ in Ioi (0 
   exact abs_nonpos_iff.1 (ge_of_tendsto hlim (eventually_nhdsWithin_of_forall fun δ hδ => err δ hδ))
 
 include ha ha' hk hr in
-
+/-- **`Δ H` 的衰减**：比单独一层多 `|x|^{-(a-1)}`。 -/
 theorem A_dec : Dec (a + 2) (lap (HH ha hk)) := fun l => by
   obtain ⟨C, hC, hFb⟩ := hk.lap l
   have h0 := T_zero ha ha' hk hr l
@@ -327,7 +332,7 @@ theorem A_dec : Dec (a + 2) (lap (HH ha hk)) := fun l => by
   have hH1 : Hd ha hk 1 = HH ha hk := by ext x; simp [Hd]
   have eq1 : ∀ x : E3, (pw l (lap (HH ha hk)) : E3 → ℝ) x = ∫ τ in Ioi (1 : ℝ), gi (4 + l.length) F x τ := fun x => by
     rw [← Hd_lap ha hk l one_pos, hH1]
-
+  -- 几乎处处的界
   have hae : ∀ᵐ x : E3, x ≠ 0 → |(pw l (lap (HH ha hk)) : E3 → ℝ) x| ≤ C / (a - 1) * ‖x‖ ^ (-s) := by
     filter_upwards [h0] with x hx hx0
     have h1 := hx hx0
@@ -345,14 +350,14 @@ theorem A_dec : Dec (a + 2) (lap (HH ha hk)) := fun l => by
     have hU : IsOpen {y : E3 | y ≠ 0 ∧ C / (a - 1) * ‖y‖ ^ (-s) < |(pw l (lap (HH ha hk)) : E3 → ℝ) y|} := by
       rw [isOpen_iff_mem_nhds]
       rintro y ⟨hy, hy2⟩
-      have c1 : ContinuousAt (fun y : E3 => C / (a - 1) * ‖y‖ ^ (-s)) y :=
+      have c1 : ContinuousAt (fun y : E3 => C / (a - 1) * ‖y‖ ^ (-s)) y := 
         continuousAt_const.mul ((continuous_norm (E := E3)).continuousAt.rpow_const (Or.inl (norm_ne_zero_iff.2 hy)))
       exact Filter.Eventually.and (isOpen_ne.mem_nhds hy) (c1.eventually_lt (sm_cont _).abs.continuousAt hy2)
     have h1 : volume {y : E3 | y ≠ 0 ∧ C / (a - 1) * ‖y‖ ^ (-s) < |(pw l (lap (HH ha hk)) : E3 → ℝ) y|} = 0 := by
       refine measure_mono_null (fun y hy => ?_) hae
       rintro h; exact absurd (h hy.1) (not_le.2 hy.2)
     exact absurd h1 (hU.measure_pos volume ⟨x, hx, hcon⟩).ne'
-
+  -- 合并
   obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : E3) 1).exists_bound_of_continuousOn (sm_cont (pw l (lap (HH ha hk)))).continuousOn
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0 (by simp))
   have hCa : 0 ≤ C / (a - 1) := div_nonneg hC (by linarith)

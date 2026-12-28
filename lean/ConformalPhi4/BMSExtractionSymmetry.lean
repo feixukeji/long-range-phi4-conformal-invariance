@@ -1,8 +1,9 @@
-/- Extraction symmetry in the renormalization group. See `potential_nextCouplings`. -/
 import ConformalPhi4.BMSExtractionGeometry
 import ConformalPhi4.BMSGaussianSymmetry
 import ConformalPhi4.BMSFieldMeasurable
 import ConformalPhi4.BMSPotentialUpdate
+
+/-! Transformations of the A11 extraction coefficients. -/
 
 open Finset MeasureTheory
 open scoped ENNReal
@@ -139,7 +140,7 @@ private theorem bar_translate (a : Fin 3 → ℤ) {X : Finset Blk} (hX : X.Nonem
   field_simp
 
 open Classical in
-
+/-- Translating a small polymer leaves each extraction coefficient invariant. -/
 theorem stepRCoef_shift (M : FluctuationLaw D) (u : StepInput σ hσ)
     (hs : RemainderSymmetry L 0 u.R) (a : Fin 3 → ℤ) {X : Finset Blk} (hX : IsPoly L 0 X)
     (hreg : ∃ A : Activity σ hσ (X.image (translateBlock a)), A.toFun = u.R (X.image (translateBlock a)))
@@ -172,7 +173,7 @@ theorem stepRCoef_shift (M : FluctuationLaw D) (u : StepInput σ hσ)
   simp only [stepRCoef, extractR, ← map_add, remainderCoefficients, hc, hzero, hν, hplus]
 
 open Classical in
-
+/-- The extraction sums are independent of the fine block. -/
 theorem sum_stepRCoef_shift (M : FluctuationLaw D) (u : StepInput σ hσ) (hL : 0 < L)
     (hs : RemainderSymmetry L 0 u.R)
     (hreg : ∀ X, IsPoly L 0 X → ∃ A : Activity σ hσ X, A.toFun = u.R X)
@@ -190,6 +191,7 @@ theorem sum_stepRCoef_shift (M : FluctuationLaw D) (u : StepInput σ hσ) (hL : 
     rw [hx] at hYpoly
     exact stepRCoef_shift M u hs x.pos hpoly (hreg _ hYpoly) i
   · exact (image_injective (blockTranslation x.pos).injective).injOn
+
 
 private theorem mixedJet_neg {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {f : E → ℂ} (hf : ContDiff ℝ 9 f) (p q : E) :
@@ -218,7 +220,7 @@ private theorem remainderCoefficients_mixed (n : ℕ) (g m : ℂ) (ct : ℝ)
   fin_cases i <;> rfl
 
 open Classical in
-
+/-- Reflecting coordinate i changes the sign of its mixed extraction coefficient. -/
 theorem stepRCoef_reflect_mixed (M : FluctuationLaw D) (u : StepInput σ hσ)
     (hs : RemainderSymmetry L 0 u.R) (i : Fin 3) {X : Finset Blk} (hX : IsPoly L 0 X)
     (hreg : ∃ A : Activity σ hσ (X.image (reflectBlock i)), A.toFun = u.R (X.image (reflectBlock i)))
@@ -280,7 +282,7 @@ private theorem averagedR_contDiff (H : LocalEstimates K₁ K₀ Kᵥ Cₗ A κ 
   exact (H.taylorFluctuation 0 X hX K hn).2.1
 
 open Classical in
-
+/-- The mixed coefficient sums vanish by reflection about the center of the fine block. -/
 theorem sum_stepRCoef_mixed_zero (H : LocalEstimates K₁ K₀ Kᵥ Cₗ A κ κ' c γ γK
     σ L hσ ε gbar p D M) (hL : 0 < L) (u : StepInput σ hσ)
     (hu : InStepRange L A Rmax κ c ε gbar δ η u) {x : Blk} (hx : x.lev = 0) (i : Fin 3) :
@@ -302,6 +304,7 @@ theorem sum_stepRCoef_mixed_zero (H : LocalEstimates K₁ K₀ Kᵥ Cₗ A κ κ
   change (∑ X ∈ sm L FSp.Δ₀, a X) = 0
   linear_combination (1 / 2 : ℂ) * (hs.trans hneg)
 
+/-- The actual B12 extraction changes the coarse potential to the potential with g' and μ'. -/
 theorem potential_nextCouplings (H : LocalEstimates K₁ K₀ Kᵥ Cₗ A κ κ' c γ γK
     σ L hσ ε gbar p D M) (hL : Odd L) (u : StepInput σ hσ)
     (hu : InStepRange L A Rmax κ c ε gbar δ η u) {l : Blk} (hl : l.lev = 1) (φ : Field σ hσ {l}) :

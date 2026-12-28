@@ -1,4 +1,6 @@
-/- Global energy bounds for the infrared limit. See `four_om`. -/
+/-
+自举的一步，II：由 `J` 处的尾得到 `J' ≤ J` 处的尾项。
+-/
 import ConformalPhi4.GloX
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -21,8 +23,10 @@ section
 
 variable {m : Md} {v : VB m.s} {J J' : ℕ} {η : ℝ} {mw : ℕ} {r r' : ℤ} {Λ : ℝ} {h : HΔ m.s} {d : ℝ} {k q : ℕ}
 
-variable (v) in
+/-! ### Gauss 尾 -/
 
+variable (v) in
+/-- 噪声的 Gauss 尾。 -/
 lemma gau_om (n : ℕ) (c : m.C) (T : ℝ) (hT : 0 ≤ T) : pA v {u | T < m.s.D.om m.s.L n c.1 (u.1 c).1} ≤ 2 * nw n / Zc v * Real.exp (-(m.s.D.lam0 m.s.L n * T ^ 2)) := by
   have hZ := Zc_pos v
   have hl := m.s.D.lam0_pos m.s.odd.pos n
@@ -48,14 +52,14 @@ lemma gau_om (n : ℕ) (c : m.C) (T : ℝ) (hT : 0 ≤ T) : pA v {u | T < m.s.D.
   rw [pA_eq, ← ENNReal.ofReal_mul (Real.exp_pos _).le, ENNReal.ofReal_le_ofReal_iff (by positivity)] at h1
   rw [div_mul_eq_mul_div, le_div_iff₀ hZ]; linarith
 
--- Constant for the Gaussian tail of the coarsest field.
+/-- 场的 Gauss 尾的常数。 -/
 noncomputable def Cbg (h : HΔ m.s) : ℝ := c0 m.s * (36 * Cdec m.s h (m.s.N + 5))
 
 lemma Cbg_pos (h : HΔ m.s) : 0 < Cbg h := by
   have := c0_pos m.s; have := (Cdec_spec m.s h (m.s.N + 5)).1; unfold Cbg; positivity
 
 variable (v) in
-
+/-- 场的 Gauss 尾。 -/
 lemma gau_b (hJ : J ≤ m.s.J) (h : HΔ m.s) {P : Blk} (hP : ∀ i, |ctr m.s.L P i| ≤ r) (hr : (r : ℝ) + 2 * (m.s.L : ℝ) ^ J < m.Rg) (T : ℝ) (hT : 0 ≤ T) :
     pA v {u | T < (m.lo J ∅).bQ (m.bJ J u) P} ≤ 2 / Zc v * Real.exp (-((2 * Cbg h)⁻¹ * T ^ 2)) := by
   have h1 := tail_g (v := v) (Ob_bn (J := J) (m.s.N + 2) (t := (m.s.L : ℝ) ^ J) (by have := m.s.L0; positivity) (ct m.s.L P)) (Cbg_pos h) hT fun 𝒲 G => by
@@ -64,8 +68,10 @@ lemma gau_b (hJ : J ≤ m.s.J) (h : HΔ m.s) {P : Blk} (hP : ∀ i, |ctr m.s.L P
   refine h1.trans (le_of_eq ?_)
   congr 3; ring
 
-variable (v) in
+/-! ### 四次矩 -/
 
+variable (v) in
+/-- 场的四次矩的尾。 -/
 lemma four_b (hJ : J ≤ m.s.J) (h : HΔ m.s) {P : Blk} (hP : ∀ i, |ctr m.s.L P i| ≤ r) (hr : (r : ℝ) + 2 * (m.s.L : ℝ) ^ J < m.Rg) {M T p E : ℝ} (hM : 0 ≤ M) (hT : T ^ 2 ≤ ((m.s.L : ℝ) ^ J) ^ 7)
     (hp : pA v {u | T < (m.lo J ∅).bQ (m.bJ J u) P} ≤ p)
     (hE : M ^ 4 * p + 2 * Cg6 (inv_pos.2 (mul_pos two_pos (Cbg_pos h))) * (2 / Zc v) * Real.exp (-((2 * Cbg h)⁻¹ * M ^ 2 / 2)) ≤ E) :
@@ -90,7 +96,7 @@ lemma four_b (hJ : J ≤ m.s.J) (h : HΔ m.s) {P : Blk} (hP : ∀ i, |ctr m.s.L 
   · exact le_trans (add_le_add (mul_le_mul_of_nonneg_left hp (by positivity)) le_rfl) hE
 
 variable (v) in
-
+/-- 噪声的四次矩的尾。 -/
 lemma four_om (c : m.C) (hmw : 1 ≤ mw) (hη : 0 ≤ η) {M T p E : ℝ} (hM : 0 ≤ M) (hT : T ^ 2 ≤ η * ww m J mw ^ 4)
     (hp : pA v {u | T < m.s.D.om m.s.L (m.s.N + 2) c.1 (u.1 c).1} ≤ p)
     (hE : M ^ 4 * p + 2 * Cg6 (m.s.D.lam0_pos m.s.odd.pos (m.s.N + 2)) * (2 * nw (m.s.N + 2) / Zc v) * Real.exp (-(m.s.D.lam0 m.s.L (m.s.N + 2) * M ^ 2 / 2)) ≤ E) :

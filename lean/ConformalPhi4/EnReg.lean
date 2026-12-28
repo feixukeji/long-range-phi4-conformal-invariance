@@ -1,4 +1,6 @@
-/- Local energy estimates. See `reg_Phi'`. -/
+/-
+命题 15.10：竞争者的场在远处不变，原来的场与竞争者的场都满足命题 15.5 的条件。
+-/
 import ConformalPhi4.EnF
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -21,6 +23,7 @@ section
 
 variable {A : Alg} {T : A.Sta} (X : Cpt A T) {S : Strat A.C} {σ : A.C → Yc}
 
+/-- 过渡区之外余项为零。 -/
 lemma Er_out {x : E3} (hx : X.r₂ + 3 * (A.L : ℝ) ^ (A.J + 1) < ‖x - X.z‖) : (X.Er S σ : E3 → ℝ) x = 0 := by
   have hL := Lpos (A := A)
   have hJ : (0 : ℝ) < (A.L : ℝ) ^ (A.J + 1) := by positivity
@@ -94,6 +97,7 @@ end Cpt
 open Classical in
 section
 
+/-- 两个场在块的邻域中相同，则在块上的半范数的差为零。 -/
 lemma pn_zero {P : CPar} {L : ℕ} (hL : 0 < L) {x : Blk} {φ ψ : Sm} {U : Set E3} (hU : IsOpen U) (h : ∀ y ∈ U, (φ : E3 → ℝ) y = (ψ : E3 → ℝ) y)
     (hx : Cq L x ⊆ U) : pn P L x (φ - ψ) = 0 := by
   have h1 : C2 x.pos (lv P L x.lev (φ - ψ)) ≤ 0 := C2_le _ le_rfl fun α _ y hy => by
@@ -103,13 +107,13 @@ lemma pn_zero {P : CPar} {L : ℕ} (hL : 0 < L) {x : Blk} {φ ψ : Sm} {U : Set 
 
 variable {s : SD} (v : VB s) (b : Sm) (K : SD.Cut s)
 
--- Size of the exposed original field in block units.
+/-- 原来的场的大小（以 `u^{-Δ}` 计）。 -/
 noncomputable def s1 (s : SD) : ℝ := s.Am + CA s.L s.N * s.ϱ
 
--- Additional amplitude from noise replacement.
+/-- 竞争者多出的部分。 -/
 noncomputable def c1 (s : SD) : ℝ := (CG s.L s.N + CR (n1 s.D.ρ) (SD.Ce s.N) s.L s.N) * s.ϱ
 
--- Parameter restrictions for the local energy estimate.
+/-- 能量不等式的参数条件。 -/
 structure EH : Prop where
   N1 : 1 ≤ s.N
   Am0 : 0 ≤ s.Am
@@ -157,6 +161,7 @@ lemma CNw_ge : CΦ s.L s.N ≤ CNw (n1 s.D.ρ) (SD.Ce s.N) s.L s.N := by
   have h4 := mul_nonneg h1.le h3
   linarith
 
+/-- 终块在 `Cl` 中。 -/
 lemma fin_Cl {Q : Blk} (hQ : Fin' (Ωf S σ) s.L Q) (hk : 1 ≤ Q.lev) : Q ∈ s.Cl := by
   have h1 := Om_le s.odd.pos hk hQ.1
   refine s.mem_Cl.2 ⟨h1, fun k => ?_⟩
@@ -173,6 +178,7 @@ lemma fin_Cl {Q : Blk} (hQ : Fin' (Ωf S σ) s.L Q) (hk : 1 ≤ Q.lev) : Q ∈ s
 
 include H hS
 
+/-- 原来的场的大小。 -/
 lemma Phi_s1 {Q : Blk} (hQ : Fin' (Ωf S σ) s.L Q) (hk : 1 ≤ Q.lev) {x : E3} (hx : x ∈ Cq s.L Q) :
     |((SD.cpt K b).Phi S σ : E3 → ℝ) x| ≤ s1 s * ((s.L : ℝ) ^ Q.lev) ^ (-s.D.Δ) := by
   have h1 := (SD.ok K b).Phi_sup hS hQ hk H.N1 hx
@@ -207,7 +213,7 @@ lemma Phi'_s {Q : Blk} (hQ : Fin' (Ωf S σ) s.L Q) (hk : 1 ≤ Q.lev) {x : E3} 
   (SD.ok K b).new_sup hS hQ hk hx
 
 omit hS in
-
+/-- 有界的场满足 `Reg`。 -/
 lemma reg_of {Y : Finset Blk} {φ : Sm} (h1 : ∀ Q ∈ Y, 1 ≤ Q.lev → ∀ x ∈ Cq s.L Q, |(φ : E3 → ℝ) x| ≤ (s1 s + c1 s) * ((s.L : ℝ) ^ Q.lev) ^ (-s.D.Δ))
     (h2 : ∀ Q ∈ Y, 1 ≤ Q.lev → ∀ l : List (Fin 3), l.length ≤ s.N → 1 ≤ l.length → ∀ x ∈ Cq s.L Q,
       |(pw l φ : E3 → ℝ) x| ≤ CNw (n1 s.D.ρ) (SD.Ce s.N) s.L s.N * s.ϱ * ((s.L : ℝ) ^ Q.lev) ^ (-(s.D.Δ + l.length))) : v.B.Reg v.C₁ Y φ := fun Q hQ hk f hf => by

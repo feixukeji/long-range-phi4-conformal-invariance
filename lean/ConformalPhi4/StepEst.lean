@@ -1,4 +1,9 @@
-/- Estimates for one block transformation. See `core`. -/
+/-
+一步中涨落积分的估计（`Step.Est.fluct`），由附录 B 的 B1（调节子）、B3（稳定性）、B4（`P` 的界）推出。
+
+`SD` 是一步的几何：`Um` 是要积分并合并的第 `i` 层的块，其余的块上涨落场为零。体的一步与可变尺度的一步
+都是它的特例。`Pot` 是势函数与抽取函数，`Pot.Est` 是附录 B 的单块估计。
+-/
 import ConformalPhi4.Noise
 import ConformalPhi4.AltExp
 
@@ -18,7 +23,7 @@ section
 variable {𝔽 : Type*} [AddCommGroup 𝔽] [Module ℝ 𝔽] [MeasurableSpace 𝔽] [MeasurableAdd₂ 𝔽]
   [MeasurableNeg 𝔽] {L : ℕ} {F : Fld 𝔽 L} {i : ℕ}
 
--- Geometric data for one blocking step.
+/-- 一步的几何。`S` 是参与积分的胞腔。 -/
 structure SD (N : Noise F i) (Λ Fz Um : Finset Blk) (q : Blk → Blk) (S : Finset N.C) (D : ℕ) :
     Prop where
   um_sub : Um ⊆ Λ
@@ -38,11 +43,11 @@ lemma SD.p_le (h : SD N Λ Fz Um q S D) {x : Blk} (hx : x ∈ Λ) (f : 𝔽) : F
   · rw [h.q_um x hU]; exact F.p_up x f
   · rw [h.q_off x hx hU]
 
--- Single-block fluctuation difference.
+/-- 单块的 `P`。 -/
 noncomputable def Pfun (V Vt : Blk → 𝔽 → ℝ) (ζ : 𝔽) (x : Blk) (φ : 𝔽) : ℝ :=
   Real.exp (-V x (ζ + φ)) - Real.exp (-Vt x φ)
 
--- One term in the integral over fluctuations.
+/-- 涨落积分的一项。 -/
 noncomputable def gg (K : Finset Blk → 𝔽 → ℝ) (V Vt : Blk → 𝔽 → ℝ) (𝒴 : Finset (Finset Blk))
     (𝒟 : Finset Blk) (ζ φ : 𝔽) : ℝ :=
   (∏ X ∈ 𝒴, K X (ζ + φ)) * ∏ x ∈ 𝒟, Pfun V Vt ζ x φ
@@ -58,6 +63,7 @@ lemma nice_shift {X : Finset Blk} {a : 𝔽 → ℝ} (ha : F.Nice X a) (ζ : �
 lemma nice_P (hV : ∀ x, F.Nice {x} (V x)) (hVt : ∀ x, F.Nice {x} (Vt x)) (ζ : 𝔽) (x : Blk) :
     F.Nice {x} (Pfun V Vt ζ x) := (nice_shift (hV x) ζ).neg.exp.sub (hVt x).neg.exp
 
+/-- 联合可测性。 -/
 lemma gg_meas {𝒴 : Finset (Finset Blk)} {𝒟 : Finset Blk} (hK : ∀ X ∈ 𝒴, Measurable (K X))
     (hV : ∀ x, Measurable (V x)) (hVt : ∀ x, Measurable (Vt x)) :
     Measurable fun r : 𝔽 × N.Ω => gg K V Vt 𝒴 𝒟 (N.fs S r.2) r.1 := by
@@ -73,7 +79,7 @@ lemma gg_meas {𝒴 : Finset (Finset Blk)} {𝒟 : Finset Blk} (hK : ∀ X ∈ �
   exact h2.mul h3
 
 set_option maxHeartbeats 1000000 in
-
+/-- 涨落积分的一项：可积性与范数的界。 -/
 theorem core (h : SD N Λ Fz Um q S D) (hB1 : N.RegBound fun X φ =>
       2 ^ X.card * ∏ l ∈ X.image (up (L := L)), F.G l φ)
     (hK : ∀ X ∈ polys Λ, F.Bd X (K X) (k X)) (hk : ∀ X, 0 ≤ k X)
@@ -95,7 +101,7 @@ theorem core (h : SD N Λ Fz Um q S D) (hB1 : N.RegBound fun X φ =>
     exact (mem_polys.1 (h𝒴 hX)).1 hxX
   set A0 := (∏ X ∈ 𝒴, k X) * cP ^ 𝒟.card with hA0
   have hA00 : 0 ≤ A0 := mul_nonneg (prod_nonneg fun X _ => hk X) (pow_nonneg hcP _)
-
+  -- 逐点的界
   have hG2 : ∀ x ∈ O2, ∀ ω φ, F.G x (N.fs S ω + φ) = F.G x φ := by
     intro x hx ω φ
     obtain ⟨h1, h2⟩ := mem_sdiff.1 hx
@@ -165,7 +171,7 @@ theorem core (h : SD N Λ Fz Um q S D) (hB1 : N.RegBound fun X φ =>
       _ = _ := by rw [prod_Gh]; ring
   have hlev1 : ∀ x ∈ O1, x.lev = i := fun x hx => h.um_lev x (mem_inter.1 hx).2
   have hreg := fun φ => hB1.all N S hlev1 φ
-
+  -- 可测性
   have hmg : Measurable fun r : 𝔽 × N.Ω => gg K V Vt 𝒴 𝒟 (N.fs S r.2) r.1 :=
     gg_meas (fun X hX => (hK X (h𝒴 hX)).1.meas) (fun x => (hV x).meas) fun x => (hVt x).meas
   have hmω : ∀ φ, Measurable fun ω => gg K V Vt 𝒴 𝒟 (N.fs S ω) φ := fun φ => by

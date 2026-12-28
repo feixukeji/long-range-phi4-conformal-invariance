@@ -1,9 +1,9 @@
-/- Uniform energy in the renormalization group. See `cg_upper`. -/
 import ConformalPhi4.BMSOrbitEst
 import ConformalPhi4.EnR
 import ConformalPhi4.Eps157
 import ConformalPhi4.TheoremFPremises
 
+/-! 固定 ε 之前的胞腔尾界常数。 -/
 open MeasureTheory Finset
 namespace ConformalPhi4.BMS
 open Flow Flow.FC Tiling ConformalPhi4.Lattice Reveal Reveal.Alg CD Cpt
@@ -14,16 +14,13 @@ variable {ρ : Mollifier R3} {N : NoiseBasis ρ} {P : Plan N} {e : ℝ}
 namespace Plan
 variable (P : Plan N)
 
--- Common bound for the differentiated noise kernels.
 def kernelCap (l : List (Fin 3)) : ℝ :=
   √((supAbs (pw l N.r) * (N.tmax * n1 N.G))^2 * (P.L:ℝ)^2) +
     n1 N.r * (N.tmax * supAbs (pw l N.G)) * √(P.L:ℝ)
 
--- Lower bound on Gaussian exponential integrability.
 def floorLam : ℝ :=
   (4 * (P.L:ℝ)^6 * nw 8 ^ 2 * (1 + ∑ l ∈ wds 8, P.kernelCap (FC.d3 ++ l)^2))⁻¹
 
--- Cost of producing a prescribed smooth shift.
 def costG : ℝ :=
   let m := N.tmin * ∫ x, (N.G : E3 → ℝ) x
   let n := n1 N.r
@@ -53,7 +50,7 @@ theorem delta_bounds : S.D.Δ ∈ Set.Icc (7/10:ℝ) (3/4) := by
   unfold scalingDimension
   exact ⟨by linarith [S.sm.range.2],by linarith [S.sm.range.1]⟩
 
--- Scale data at the initial layer.
+/-- 入口尺度。有限的几何窗口由极限证明另行构造。 -/
 def sd (r a : ℝ) (hr : 1 ≤ r) : SD where
   D := S.D
   L := P.L

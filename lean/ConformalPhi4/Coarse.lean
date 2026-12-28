@@ -1,4 +1,6 @@
-/- The coarsest field. See `GB_k`. -/
+/-
+最粗的场：`τ > T` 的噪声产生的光滑高斯场（乘以截断 `χ`）。
+-/
 import ConformalPhi4.NoiseSm
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -20,6 +22,7 @@ lemma ex_bdd {χ : Sm} (h : Cs χ) (n : ℕ) : ∃ A : ℝ, 0 ≤ A ∧ Bdd univ
   rw [one_pow, mul_one]
   exact ((CD.ex_sup (pw_cpt h l)).choose_spec.2 x).trans (Finset.single_le_sum (f := fun l => (CD.ex_sup (pw_cpt h l)).choose) (fun l _ => h1 l) (mem_wds.2 hl))
 
+/-- 在开集上相等的场，各阶导数也相等。 -/
 lemma pw_congr_on' {U : Set E3} (hU : IsOpen U) {f g : Sm} (h : ∀ x ∈ U, (f : E3 → ℝ) x = (g : E3 → ℝ) x) (l : List (Fin 3)) :
     ∀ x ∈ U, (pw l f : E3 → ℝ) x = (pw l g : E3 → ℝ) x := fun x hx => by
   have h1 := pw_loc hU (f := f - g) (fun y hy => by show (f : E3 → ℝ) y - (g : E3 → ℝ) y = 0; rw [h y hy, sub_self]) l x hx
@@ -30,7 +33,7 @@ namespace CD
 
 variable (D : CD)
 
--- Cutoff data for the highest layer.
+/-- 截断的数据。 -/
 structure Cof where
   χ : Sm
   R : ℝ
@@ -44,26 +47,24 @@ variable {D} (K : Cof)
 lemma Cof.cpt : Cs K.χ := HasCompactSupport.intro (isCompact_closedBall (0 : E3) K.R) fun x hx => K.χs x (by
   rwa [Metric.mem_closedBall, dist_zero_right, not_le] at hx)
 
--- Bound on derivatives of the cutoff.
+/-- `χ` 的 `n` 阶导数的界。 -/
 noncomputable def Cof.A (n : ℕ) : ℝ := (ex_bdd K.cpt n).choose
 lemma Cof.A_spec (n : ℕ) : 0 ≤ K.A n ∧ Bdd univ n (K.A n) 1 K.χ := (ex_bdd K.cpt n).choose_spec
 
 variable (D)
 
 open Classical in
-
--- Kernel family for the field above the top layer.
+/-- 核的函数族。 -/
 noncomputable def Sb (p : ℝ × E3) : Sm := if K.T < p.1 then ml K.χ (shf p.2 (D.S p.1)) else 0
 
--- Bound on the coarse kernel.
+/-- 常数。 -/
 noncomputable def cb (l : List (Fin 3)) : ℝ := K.A l.length * (∑ l' ∈ wds l.length, D.cS l') * 2 ^ l.length
 
 lemma cb_nonneg (l : List (Fin 3)) : 0 ≤ D.cb K l :=
   mul_nonneg (mul_nonneg (K.A_spec _).1 (Finset.sum_nonneg fun _ _ => D.cS_nonneg _)) (by positivity)
 
 open Classical in
-
--- Integrable majorant for the coarse kernel.
+/-- 控制函数。 -/
 noncomputable def gb (l : List (Fin 3)) (p : ℝ × E3) : ℝ := if K.T < p.1 ∧ ‖p.2‖ ≤ K.R + p.1 then D.cb K l * p.1 ^ (-(D.Δ + 2)) else 0
 
 lemma Sb_zero {p : ℝ × E3} (hp : K.T < p.1) (h : K.R + p.1 < ‖p.2‖) : ml K.χ (shf p.2 (D.S p.1)) = 0 := by
@@ -96,7 +97,7 @@ lemma Sb_bd (l : List (Fin 3)) (p : ℝ × E3) (x : E3) : |(pw l (D.Sb K p) : E3
   · rw [if_neg h, if_neg fun h' => h h'.1, map_zero]; simp
 
 lemma pw_Sb_meas (l : List (Fin 3)) (x : E3) : Measurable fun p => (pw l (D.Sb K p) : E3 → ℝ) x := by
-
+  -- 作为差商的极限
   have h0 : ∀ x, Measurable fun p => (D.Sb K p : E3 → ℝ) x := fun x => by
     have e : (fun p => (D.Sb K p : E3 → ℝ) x) = fun p => (K.χ : E3 → ℝ) x * D.kT K.T [] x p := by
       funext p; unfold Sb kT
@@ -154,11 +155,12 @@ lemma Sb_supp (p : ℝ × E3) (x : E3) (hx : x ∉ Metric.closedBall (0 : E3) K.
     rw [K.χs x (by rwa [Metric.mem_closedBall, dist_zero_right, not_le] at hx), zero_mul]
   · rfl
 
--- Gaussian data for the coarsest field.
+/-- **最粗的场的数据。** -/
 noncomputable def GB : GF HW := ⟨fb, fb_par, (D.dmb K).ker (isCompact_closedBall (0 : E3) K.R) fun p x hx => D.Sb_supp K p x hx⟩
 
 lemma kT_mem (T : ℝ) (l : List (Fin 3)) (x : E3) : MemLp (D.kT T l x) 2 (volume : Measure (ℝ × E3)) := (D.kS_mem l x).indicator (gtT_meas T)
 
+/-- 在 `χ = 1` 处，核就是 `k_{l,x}` 在 `τ > T` 上的部分。 -/
 theorem GB_k (l : List (Fin 3)) {U : Set E3} (hU : IsOpen U) (h1 : ∀ x ∈ U, (K.χ : E3 → ℝ) x = 1) {x : E3} (hx : x ∈ U) :
     (((D.GB K).K).Dw l).k x = (D.kT_mem K.T l x).toLp := by
   have e : (((D.GB K).K).Dw l).k = (D.dmb K).L l :=

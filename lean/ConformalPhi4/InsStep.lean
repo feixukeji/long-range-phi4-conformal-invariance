@@ -1,4 +1,11 @@
-/- Transport of a local insertion. See `step_plain`. -/
+/-
+插入的一步：提出常数并收缩（引理 15.7 证明中的“收缩”一步，(10.2)）。
+
+`InsF i w ω n`：第 `i` 层的插入 `w`，数值界 `ω`，加权和 `≤ n`。
+* `step_contract`：锚块要合并时，`w ↦ (w', a)`，`∫ InsZ_i(w) = c_E (InsZ_{i+1}(w') + a 𝒵_{i+1})`，
+  `n' ≤ θ n + 余项`，`|a| ≤ 2^16 n`；
+* `step_plain`：不提取常数的一步。
+-/
 import ConformalPhi4.InsUnit
 
 open Finset MeasureTheory ProbabilityTheory Filter Topology
@@ -21,28 +28,28 @@ namespace Bulk
 
 variable (B : Bulk F) (Om : ℕ → Finset (Fin 3 → ℤ)) (V0 : Blk → 𝔽 → ℝ) (x₀ : Blk)
 
--- Small connected marks in the region to be merged.
+/-- 含锚块、含于 `Ω_{i+1}` 的小的连通集。 -/
 noncomputable def Sg (L : ℕ) (Om : ℕ → Finset (Fin 3 → ℤ)) (x₀ : Blk) (i : ℕ) : Finset (Finset Blk) :=
   (polys (tl L Om i)).filter fun X => yv L Om x₀ i ∈ X ∧ X ⊆ mg L Om i ∧ X.card ≤ 8 ∧ Conn (Tch L) X
 
--- Remaining connected sets containing the anchor.
+/-- 其余的含锚块的连通集。 -/
 noncomputable def Sb (L : ℕ) (Om : ℕ → Finset (Fin 3 → ℤ)) (x₀ : Blk) (i : ℕ) : Finset (Finset Blk) :=
   (polys (tl L Om i)).filter fun X => yv L Om x₀ i ∈ X ∧ Conn (Tch L) X ∧
     ¬ (X ⊆ mg L Om i ∧ X.card ≤ 8)
 
--- Scalar removed in this step.
+/-- 这一步提出的常数。 -/
 noncomputable def dc (i : ℕ) (w : Finset Blk → 𝔽 → ℝ) : ℝ := ∑ X ∈ Sg L Om x₀ i, B.aX Om i w X
 
--- Step retaining the entire marked activity.
+/-- 不提取常数的一步。`T` 只是归一化常数。 -/
 noncomputable def wN (i : ℕ) (T : ℝ) (w : Finset Blk → 𝔽 → ℝ) (Z : Finset Blk) (φ : 𝔽) : ℝ :=
   if Z ∈ polys (tl L Om (i + 1)) then T⁻¹ * B.LL Om V0 x₀ i (fun X φ => T * w X φ) Z φ else 0
 
--- Residual mark after removing the scalar.
+/-- 提出常数之后的插入。 -/
 noncomputable def wS (i : ℕ) (T : ℝ) (w : Finset Blk → 𝔽 → ℝ) (Z : Finset Blk) (φ : 𝔽) : ℝ :=
   if Z ∈ polys (tl L Om (i + 1)) then T⁻¹ * B.LL Om V0 x₀ i (fun X φ => T * w X φ) Z φ -
     ∑ X ∈ Sg L Om x₀ i, B.aX Om i w X * B.unitF Om V0 (i + 1) (X.image (up (L := L))) Z φ else 0
 
--- Data and norm control for a mark at a fixed layer.
+/-- 第 `i` 层的插入及其界。 -/
 structure InsF (F : Fld 𝔽 L) (Om : ℕ → Finset (Fin 3 → ℤ)) (x₀ : Blk) (M₁ : ℝ) (i : ℕ) (w : Finset Blk → 𝔽 → ℝ) (ω : Finset Blk → ℝ) (n : ℝ) : Prop where
   num : InsN L Om M₁ i (yv L Om x₀ i) ω n
   bd : ∀ X ∈ polys (tl L Om i), yv L Om x₀ i ∈ X → F.Bd X (w X) (ω X)
@@ -53,6 +60,8 @@ variable {B Om V0 x₀} {κ₀ cP R lam K₀ M₁ M a β n T τ : ℝ} {i : ℕ}
   {ω : Finset Blk → ℝ}
 
 attribute [local irreducible] Dg
+
+/-! ### 精确的一步 -/
 
 lemma InsZ_smul (h : Levels L Om) (h0 : x₀ ∈ act Om 0) (i : ℕ) (T : ℝ) (w : Finset Blk → 𝔽 → ℝ)
     (φ : 𝔽) : B.InsZ Om V0 x₀ i (fun X φ => T * w X φ) φ = T * B.InsZ Om V0 x₀ i w φ := by
@@ -65,6 +74,7 @@ lemma InsZ_congr (h : Levels L Om) (h0 : x₀ ∈ act Om 0) (i : ℕ) {w w' : Fi
   rw [InsZ_eq h h0, InsZ_eq h h0]
   exact sum_congr rfl fun X hX => by rw [hw X (mem_filter.1 hX).1]
 
+/-- `T w` 与体的活动度合起来的界。 -/
 lemma Kh_bd (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hκ : 0 ≤ κ₀) (hcP : 0 ≤ cP) (hR : 2 < R)
     (h : Levels L Om) (hT : 0 < T) (hw : InsF F Om x₀ M₁ i w ω n) :
     ∀ X ∈ polys (tl L Om i), F.Bd X (B.Kh Om V0 x₀ i (fun X φ => T * w X φ) X)
@@ -85,6 +95,7 @@ lemma kI1_nonneg (hκ : 0 ≤ κ₀) (hcP : 0 ≤ cP) (hR : 2 < R) (hT : 0 < T)
   exact kI_nonneg zero_le_one (fun X => mul_nonneg hT.le (hω X))
     (ks_nonneg hκ (pow_nonneg (by norm_num) _) hcP hρ i) X
 
+/-- **不提取常数的一步**，精确公式。 -/
 theorem ins_plain (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hκ : 0 ≤ κ₀) (hcP : 0 ≤ cP) (hR : 2 < R)
     (h : Levels L Om) (h0 : x₀ ∈ act Om 0) (hV0 : ∀ x, F.Nice {x} (V0 x))
     (hV00 : ∀ x ∈ mg L Om 0, V0 x = B.V x) (hT : 0 < T) (hw : InsF F Om x₀ M₁ i w ω n) (φ : 𝔽) :
@@ -103,6 +114,7 @@ theorem ins_plain (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hκ : 0 ≤ κ₀) (h
   rw [h2, ← mul_assoc, mul_comm (B.cE Om i), mul_assoc, ← h1, ← mul_assoc, inv_mul_cancel₀ hT.ne',
     one_mul]
 
+/-- 提出常数前后的关系。 -/
 theorem ins_extract (h : Levels L Om) (h0 : x₀ ∈ act Om 0) (hy : yv L Om x₀ i ∈ mg L Om i) (φ : 𝔽) :
     B.InsZ Om V0 x₀ (i + 1) (B.wN Om V0 x₀ i T w) φ =
       B.InsZ Om V0 x₀ (i + 1) (B.wS Om V0 x₀ i T w) φ + B.dc Om x₀ i w * B.ZZ Om V0 (i + 1) φ := by
@@ -125,6 +137,8 @@ theorem ins_extract (h : Levels L Om) (h0 : x₀ ∈ act Om 0) (hy : yv L Om x�
   have h3 : ∀ u v : ℝ, u = u - v + v := fun u v => by ring
   refine (h3 _ _).trans (congrArg _ (sum_congr rfl fun X _ => by ring))
 
+/-! ### 不提取常数时的界 -/
+
 lemma wN_conn (h : Levels L Om) (hw : InsF F Om x₀ M₁ i w ω n) {Z : Finset Blk}
     (hZ : ¬ Conn (Tch L) Z) : B.wN Om V0 x₀ i T w Z = 0 := by
   funext φ
@@ -141,6 +155,7 @@ lemma wN_conn (h : Levels L Om) (hw : InsF F Om x₀ M₁ i w ω n) {Z : Finset 
     · rw [Kv_conn h i X hX]; rfl
   rw [h1, mul_zero]; rfl
 
+/-- **不提取常数的一步**：锚块合并时乘常数，不合并时加权和不增。 -/
 theorem step_plain (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hR : 2 < R) (h : Levels L Om)
     (hs : SmallI2 L κ₀ (2 ^ Dg L) cP (ρR R) M₁ M a β) (hβ : 0 ≤ β) (h0 : x₀ ∈ act Om 0) (hT : 0 < T)
     (hw : InsF F Om x₀ M₁ i w ω n) :
@@ -164,7 +179,7 @@ theorem step_plain (hB : B.IsFlow) (hE : B.Est κ₀ cP R) (hR : 2 < R) (h : Lev
   have hρ := hs.s156.ρ_nonneg
   have hkI : ∀ Z, 0 ≤ kI' L Om κ₀ (2 ^ Dg L) cP (ρR R) i y 1 (fun X => T * ω X) Z := fun Z =>
     kNew_nonneg (by linarith) (by linarith) (by linarith) hk0 Z
-
+  -- 统一的构造
   have key : ∀ m₀ n', massY L Om (2 ^ Dg L) M₁ i y (fun X => T * ω X) ≤ m₀ →
       Dg L * (1 * β + m₀) ≤ 1 →
       ∑ Z ∈ (tl L Om (i + 1)).powerset.filter (fun Z => yv L Om x₀ (i + 1) ∈ Z),

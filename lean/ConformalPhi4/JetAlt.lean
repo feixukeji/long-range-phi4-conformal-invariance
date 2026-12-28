@@ -1,4 +1,6 @@
-/- Derivatives of polymer activities. See `Jn_alt_exp_sub`. -/
+/-
+`n` 阶射流版的抽取因子估计，以及两组数据之差的估计。
+-/
 import ConformalPhi4.JetN
 import ConformalPhi4.AltExp
 
@@ -16,6 +18,7 @@ lemma iter_smul (c : ℂ) (m : ℕ) (g : ℝ → ℂ) (t : ℝ) :
     iteratedDeriv m (fun r => c * g r) t = c * iteratedDeriv m g t :=
   iteratedDeriv_fun_const_smul_field (x := t) (n := m) c g
 
+/-- `exp (A + w B)` 的各阶导数对 `w` 解析。 -/
 lemma iter_exp_diff {A B : ℝ → ℂ} : ∀ {n : ℕ}, ContDiff ℝ n A → ContDiff ℝ n B → ∀ m ≤ n, ∀ t,
     Differentiable ℂ fun w : ℂ => iteratedDeriv m (fun r => Complex.exp (A r + w * B r)) t := by
   intro n hA hB m
@@ -58,6 +61,7 @@ lemma iter_exp_diff {A B : ℝ → ℂ} : ∀ {n : ℕ}, ContDiff ℝ n A → Co
 
 variable {n : ℕ} {κ α : Type*} [DecidableEq α]
 
+/-- 交错和的射流。 -/
 theorem Jn_alt {H : (α → ℂ) → ℝ → ℂ} {t R' B : ℝ} (hR' : 1 < R')
     (hs : ∀ z, ContDiff ℝ n (H z))
     (hd : ∀ m ≤ n, ∀ z a, Differentiable ℂ fun w => iteratedDeriv m (H (Function.update z a w)) t)
@@ -84,6 +88,7 @@ theorem Jn_alt {H : (α → ℂ) → ℝ → ℂ} {t R' B : ℝ} (hR' : 1 < R')
   refine (Jn_le_of h1).trans (le_of_eq ?_)
   rw [sum_const, card_range, nsmul_eq_mul]; push_cast; ring
 
+/-- 代数恒等式。 -/
 lemma alt_exp_eq (K : Finset κ) (s0 : ℝ → ℂ) (s : κ → ℝ → ℂ) (𝒜 : Finset α) (b : κ → ℂ)
     (e : α → κ → ℂ) (r : ℝ) : Complex.exp (lin K s0 s b r) *
       ∏ a ∈ 𝒜, (Complex.exp (∑ k ∈ K, e a k * s k r) - 1) =
@@ -143,6 +148,7 @@ lemma lin_iter_diff (h0 : ContDiff ℝ n s0) (h : ∀ k ∈ K, ContDiff ℝ n (s
   · exact ContDiff.sum fun k hk => contDiff_const.mul (h k hk)
   · exact contDiff_const
 
+/-- **抽取因子的射流。** -/
 theorem Jn_alt_exp (h0 : ContDiff ℝ n s0) (h : ∀ k ∈ K, ContDiff ℝ n (s k)) (𝒜 : Finset α) (b : κ → ℂ)
     (e : α → κ → ℂ) {R R' B : ℝ} (hR' : 1 < R')
     (hbd : ∀ y : κ → ℂ, (∀ k ∈ K, ‖y k‖ ≤ R) → Jn n (fun r => Complex.exp (lin K s0 s y r)) t ≤ B)
@@ -156,6 +162,7 @@ theorem Jn_alt_exp (h0 : ContDiff ℝ n s0) (h : ∀ k ∈ K, ContDiff ℝ n (s 
 
 variable {s0' : ℝ → ℂ} {s' : κ → ℝ → ℂ}
 
+/-- **两组抽取因子之差的射流。** -/
 theorem Jn_alt_exp_sub (h0 : ContDiff ℝ n s0) (h : ∀ k ∈ K, ContDiff ℝ n (s k))
     (h0' : ContDiff ℝ n s0') (h' : ∀ k ∈ K, ContDiff ℝ n (s' k)) (𝒜 : Finset α) (b : κ → ℂ)
     (e : α → κ → ℂ) {R R' B : ℝ} (hR' : 1 < R')

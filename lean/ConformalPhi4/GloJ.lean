@@ -1,4 +1,6 @@
-/- Global energy bounds for the infrared limit. See `vec_dec`. -/
+/-
+引理 15.12：`t^{Δ+|α|} ∂^α B(x₀) = X(w₁) + ∫ g φ + X(w₂)`。
+-/
 import ConformalPhi4.GloI
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -18,9 +20,10 @@ namespace CD
 
 variable (D : CD) (hrad : Rad (D.g : E3 → ℝ)) (hΔ : 4 * D.Δ ≤ 3) (hΔ1 : 7 / 10 ≤ D.Δ)
 
--- White noise vector representing a coarse field derivative at a point.
+/-- `∂^α B(x₀)` 的向量。 -/
 noncomputable def kvT (T : ℝ) (α : List (Fin 3)) (x₀ : E3) : HW := (D.kT_mem T α x₀).toLp
 
+/-- 对固定的噪声点，核有界，所以乘可积函数可积。 -/
 lemma kS_i (p : ℝ × E3) {g : E3 → ℝ} (hg : Integrable g volume) : Integrable (fun y => g y * D.kS [] y p) volume := by
   have hm : Measurable fun y => D.kS [] y p := (D.kS_joint []).comp (measurable_id.prodMk measurable_const)
   refine hg.mul_bdd (c := |D.cS [] * p.1 ^ (1 - D.Δ)|) hm.aestronglyMeasurable (ae_of_all _ fun y => ?_)
@@ -30,7 +33,7 @@ lemma kS_i (p : ℝ × E3) {g : E3 → ℝ} (hg : Integrable g volume) : Integra
   · rw [abs_zero]; exact abs_nonneg _
 
 include hrad hΔ hΔ1 in
-
+/-- **分解。** 常数只依赖 `D, L, N, n`。 -/
 theorem vec_dec {L : ℝ} (hL : 1 ≤ L) (N n : ℕ) : ∃ C : ℝ, 1 ≤ C ∧ ∀ α : List (Fin 3), α.length ≤ n → ∀ t : ℝ, 1 ≤ t → ∀ (x₀ : E3) (d : ℝ), C * t ≤ d →
     ∃ (g : Sm) (hg : Cs g) (w₁ w₂ : HW), D.lm t α • D.kvT (L * t) α x₀ = w₁ + (D.Fs hg + w₂) ∧ (∀ y : E3, d < ‖y - x₀‖ → (g : E3 → ℝ) y = 0) ∧
     (∀ l : List (Fin 3), l.length ≤ N → ∀ y : E3, |(pw l g : E3 → ℝ) y| ≤ C * t ^ (D.Δ - 3) * t⁻¹ ^ l.length * vp t x₀ y) ∧
@@ -87,7 +90,7 @@ theorem vec_dec {L : ℝ} (hL : 1 ≤ L) (N n : ℕ) : ∃ C : ℝ, 1 ≤ C ∧ 
     nlinarith [sq_nonneg (‖a‖ - ‖b‖), sq_nonneg (‖a‖ - ‖w₂‖), sq_nonneg (‖b‖ - ‖w₂‖)]
   · linarith
   · exact n2.trans (mul_le_mul_of_nonneg_right (by linarith) hs0)
-  ·
+  · -- 正交
     have hfe : (fun z => (pw α (D.NT (L * t)) : E3 → ℝ) (x₀ - z)) = (D.fT α (L * t) x₀ : E3 → ℝ) := funext fun z => (D.fT_apply α (L * t) x₀ z).symm
     have hlam := D.lm_pos ht0 α
     have hfi : Integrable (D.fT α (L * t) x₀ : E3 → ℝ) volume := by

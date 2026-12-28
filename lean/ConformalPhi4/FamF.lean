@@ -1,4 +1,6 @@
-/- Uniform estimates for the family of cutoffs. See `theorem_F_char`. -/
+/-
+定理 F：参数固定，区域趋于无穷时特征泛函收敛，极限与截断无关。
+-/
 import ConformalPhi4.FamE
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -20,7 +22,7 @@ section
 
 variable {m : Md} (v : VB m.s)
 
--- Finite-volume critical probability law on smooth fields.
+/-- **区域有限的临界测度**，在光滑场的空间上。 -/
 noncomputable def gib : Measure Sm := (ENNReal.ofReal (Zc v))⁻¹ • ((m.P.withDensity (m.WW₀ v)).map m.φ)
 
 instance gib_prob : IsProbabilityMeasure (gib v) := ⟨by
@@ -68,7 +70,7 @@ end
 
 end Md
 
--- Additional marked estimates for a local test.
+/-- 引理 15.7 所需的附加前提：附录 B 的估计与数值条件。 -/
 structure InsD {s : SD} (v : VB s) where
   lam : ℝ
   K₀ : ℝ
@@ -87,6 +89,7 @@ lemma ZO_nonneg {B : Bulk (fld v.P s.L s.odd)} {Om : ℕ → Finset Pos} {V0 : B
   | 0, φ => mul_nonneg (h φ) (Finset.prod_nonneg fun _ _ => (Real.exp_pos _).le)
   | j + 1, φ => integral_nonneg fun _ => ZO_nonneg h j _
 
+/-- 引理 15.7 用于三角函数。 -/
 theorem InsD.insP (I : InsD v) (T : Tst f R) (c : ℝ) : ∃ cinf C : ℝ, ∀ (g : Gm s) (w : V0d v g), InsP w.vb (Oc f c) (Bxk R) cinf C I.θ := by
   obtain ⟨c₀, -, h2⟩ := Bulk.lemma_15_7 v.fl v.est I.estT v.R2 v.sm I.si v.se cO_pos (Bxk_conn s.L R) (T.bd c)
   have h1 := I.si.θ_lt; have h3 := I.si.θ_pos; have h4 := I.si.Cp_ge; have h5 := v.se.M1
@@ -102,6 +105,8 @@ theorem InsD.insP (I : InsD v) (T : Tst f R) (c : ℝ) : ∃ cinf C : ℝ, ∀ (
   rw [max_eq_left a3] at e
   exact e
 
+/-- **定理 F（特征泛函）。** 参数固定，区域 `ρ₀ → ∞` 时，截断的临界测度的特征泛函收敛，极限只依赖体的流与 `f`，
+与区域的取法、单位块上的势能 `V0` 在 `|x| > ρ₀/2` 处的取法都无关。 -/
 theorem theorem_F_char (h : HΔ s) (S : SM v) {η : ℝ} {mw : ℕ} (M : SMw v η mw) (hN : 2 ≤ s.N) (I : InsD v) (T : Tst f R) :
     ∃ c : ℂ, ∀ (cM cu : ℝ), 0 ≤ cu → ∀ (g : ℕ → Gm s) (w : ∀ n, V0d v (g n)), (∀ n, GmB (g n) (w n) cM cu) → (∀ n, ((g n).ρ₀ : ℝ) ^ (0.76 : ℝ) < (s.L : ℝ) ^ ((g n).J + 1)) →
       Tendsto (fun n => ((g n).ρ₀ : ℝ)) atTop atTop →

@@ -1,4 +1,7 @@
-/- Comparison of two renormalization steps. See `jets`. -/
+/-
+引理 14.2(b)：抽取系数 `α̃_P` 的两组之差。一致的界写成族：`UC δ a a'` 指存在 `M`，对一切指标
+`|a i|, |a' i| ≤ M`、`|a i - a' i| ≤ M δ i`。
+-/
 import ConformalPhi4.PairPS
 
 open Finset MeasureTheory Filter Topology
@@ -11,7 +14,7 @@ namespace Flow
 
 open Tiling JetN PolFun ConformalPhi4.Lattice Cluster FSp
 
--- Coupled uniform bounds on a pair of jets.
+/-- 一致的成对的界。 -/
 def UC {I : Type*} (δ a a' : I → ℝ) : Prop := ∃ M : ℝ, ∀ i, Cl (δ i) M (a i) (a' i)
 
 namespace UC
@@ -71,7 +74,7 @@ section
 
 variable {𝔽 : Type*} [AddCommGroup 𝔽] [Module ℝ 𝔽] [MeasurableSpace 𝔽] {L : ℕ} {F : Fld 𝔽 L}
 
--- Comparison data satisfying the hypotheses.
+/-- 满足前提的一切数据。 -/
 structure Dat (E : FSp F) (T : Crd E) (p : Par) where
   r : Finset Blk → ℝ
   Ω : Type
@@ -90,7 +93,7 @@ attribute [instance] Dat.mΩ Dat.pr
 
 variable {E : FSp F} {T : Crd E} {p : Par} {K_S : ℝ}
 
--- Comparison data with a distinguished small set.
+/-- 带一个小集。 -/
 abbrev DX (E : FSp F) (T : Crd E) (p : Par) := {q : Dat E T p × Finset Blk // IsPoly L 0 q.2 ∧ q.2.card ≤ 8}
 
 namespace Dat
@@ -109,12 +112,14 @@ lemma r_le (hL : 0 < L) (q : Dat E T p) {X : Finset Blk} (hX : IsPoly L 0 X) : q
 
 variable [MeasurableAdd₂ 𝔽]
 
+/-- 导数由 `Jn` 控制。 -/
 lemma iter_le {n m : ℕ} (hm : m ≤ n) (g : ℝ → ℂ) (t : ℝ) : ‖iteratedDeriv m g t‖ ≤ m.factorial * Jn n g t := by
   have h1 : ‖iteratedDeriv m g t‖ / m.factorial ≤ Jn n g t :=
     single_le_sum (f := fun m : ℕ => ‖iteratedDeriv m g t‖ / (m.factorial : ℝ)) (fun m _ => by positivity)
       (mem_range.2 (by omega))
   rwa [div_le_iff₀ (by positivity), mul_comm] at h1
 
+/-- **`R^♯` 在零场处的导数。** -/
 theorem jets [MeasurableSMul₂ ℝ 𝔽] (hL : 0 < L) (hB2 : E.B2) (hp : p.Ok E K_S) :
     ∃ J : ℝ, 0 ≤ J ∧ ∀ (q : Dat E T p) (X : Finset Blk), IsPoly L 0 X → X.card ≤ 8 → ∀ f : 𝔽, (∀ x ∈ X, F.p x f ≤ 1) →
       ∀ m ≤ 4, Cl q.δ J (rj q.P (q.ζ true) q.U X f m) (rj q.P (q.ζ false) q.U X f m) := by

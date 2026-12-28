@@ -1,4 +1,6 @@
-/- Finite cutoff Gibbs measures. See `exists_cutoff`. -/
+/-
+[1] 的截断测度存在，及其期望的公式。
+-/
 import ConformalPhi4.Smear
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
@@ -15,7 +17,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 namespace CutMeas
 
--- Mollifier at the ultraviolet scale.
+/-- 尺度 `a` 的磨光核。 -/
 noncomputable def r0 (ρ : Mollifier E) {a : ℝ} (ha : 0 < a) : 𝓢(E, ℝ) := (ρ.hasCompactSupport_shift ha 0).toSchwartzMap (ρ.contDiff_shift a 0)
 
 variable (ρ : Mollifier E) {a : ℝ} (ha : 0 < a)
@@ -38,7 +40,7 @@ lemma smear_meas : Measurable (Function.uncurry (ρ.smear ha)) := by
   have : Function.uncurry (ρ.smear ha) = Function.uncurry (fv (r0 ρ ha)) := funext fun p => smear_eq ρ ha p.1 p.2
   rw [this]; exact fv_meas _
 
--- Mollification as a map of tempered distributions.
+/-- `φ ↦ φ * ρ_a`，取值在 `𝒮'`。 -/
 noncomputable def Tm (φ : Field E) : Field E := ofFun (ρ.smear ha φ) (smear_cont ρ ha φ) (smear_bd ρ ha φ)
 
 lemma Tm_apply (φ : Field E) (f : 𝓢(E, ℝ)) : Tm ρ ha φ f = ∫ x, ρ.smear ha φ x * f x := rfl
@@ -47,6 +49,7 @@ lemma Tm_meas : Measurable (Tm ρ ha) := meas_Field fun f => by
   have h1 : StronglyMeasurable (Function.uncurry fun (φ : Field E) x => ρ.smear ha φ x * f x) := ((smear_meas ρ ha).mul (f.continuous.measurable.comp measurable_snd)).stronglyMeasurable
   exact h1.integral_prod_right.measurable
 
+/-- 四次多项式的下界。 -/
 lemma pot_lo {g : ℝ} (hg : 0 < g) (m c t : ℝ) : -((|m| + 6 * g * |c|) ^ 2 / (4 * g) + 3 * g * c ^ 2 + |m| * |c|) ≤ g * wick4 c t + m * wick2 c t := by
   unfold wick4 wick2
   set B := |m| + 6 * g * |c| with hB
@@ -74,7 +77,7 @@ lemma χ_int : Integrable fun x : E => χ.toFun (b⁻¹ • x) := (χ_cont χ).i
 
 variable (Δ : ℝ)
 
--- Density of the cutoff action.
+/-- 相互作用的被积函数。 -/
 noncomputable def dens (b g m : ℝ) (φ : Field E) (x : E) : ℝ :=
   χ.toFun (b⁻¹ • x) * (g * wick4 (ρ.wickConst Δ ha) (ρ.smear ha φ x) + m * wick2 (ρ.wickConst Δ ha) (ρ.smear ha φ x))
 
@@ -100,7 +103,7 @@ lemma action_meas (b g m : ℝ) : Measurable (action Δ ρ χ ha b g m) := by
   exact h1.integral_prod_right.measurable
 
 include hb in
-
+/-- 作用量有下界。 -/
 lemma action_lo {g : ℝ} (hg : 0 < g) (m : ℝ) : ∃ K : ℝ, 0 ≤ K ∧ ∀ φ : Field E, -K ≤ action Δ ρ χ ha b g m φ := by
   set c := ρ.wickConst Δ ha
   set K₀ := (|m| + 6 * g * |c|) ^ 2 / (4 * g) + 3 * g * c ^ 2 + |m| * |c|
@@ -120,7 +123,7 @@ lemma exp_int {μ : Measure (Field E)} [IsFiniteMeasure μ] {g : ℝ} (hg : 0 < 
   exact Real.exp_le_exp.2 (by linarith [hK φ])
 
 include hb in
-
+/-- **截断测度的存在。** -/
 theorem exists_cutoff {μ : Measure (Field E)} {Δ : ℝ} (hμ : IsFractionalGaussian Δ μ) {g : ℝ} (hg : 0 < g) (m : ℝ) :
     IsCutoffMeasure Δ ρ χ ha b g m ((μ.tilted fun φ => -action Δ ρ χ ha b g m φ).map (Tm ρ ha)) := by
   have := hμ.1

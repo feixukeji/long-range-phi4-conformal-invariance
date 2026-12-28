@@ -1,5 +1,6 @@
-/- Verification of the covariance and flow hypotheses. See `normalizedNz_covariance_Gk`. -/
 import ConformalPhi4.PremiseNoiseCovariance
+
+/-! Joint moments of finite families of noise cells. -/
 
 open MeasureTheory ProbabilityTheory Finset
 open scoped InnerProductSpace
@@ -49,6 +50,7 @@ private theorem Nz_cell_hasGaussianLaw (D : CD) (P : CPar) {L : ℕ} (hL : Odd L
     (evl x) ((Nz D P hL h180 i).ζ a ω)
   exact congrArg (evl x) (sum_singleton (fun c : Pos => (Nz D P hL h180 i).ζ c ω) a)
 
+/-- The actual finite noise field is centered. -/
 theorem Nz_integral_eval (D : CD) (P : CPar) {L : ℕ} (hL : Odd L) (h180 : 180 ≤ L)
     (i : ℕ) (A : Finset Pos) (x : E3) :
     let N := Nz D P hL h180 i
@@ -64,6 +66,7 @@ theorem Nz_integral_eval (D : CD) (P : CPar) {L : ℕ} (hL : Odd L) (h180 : 180 
   rw [he, integral_finsetSum A (fun a _ => (hg a).integrable)]
   exact sum_eq_zero fun a _ => (integral_Nz_cell D P hL h180 i a _ (ev_meas_at x)).trans (Ic_integral_eval D L _ x)
 
+/-- The joint covariance of the actual finite field is the sum of the cell kernel pairings. -/
 theorem Nz_integral_eval_mul (D : CD) (P : CPar) {L : ℕ} (hL : Odd L) (h180 : 180 ≤ L)
     (i : ℕ) (A : Finset Pos) (x y : E3) :
     let N := Nz D P hL h180 i
@@ -95,6 +98,7 @@ theorem Nz_integral_eval_mul (D : CD) (P : CPar) {L : ℕ} (hL : Odd L) (h180 : 
     rw [hind.integral_fun_mul_eq_mul_integral (hm a x).aestronglyMeasurable (hm b y).aestronglyMeasurable,
       hz, zero_mul]
 
+/-- Positive layers have the actual joint point covariance of the normalized shell. -/
 theorem normalizedNz_covariance_Gk (D : CD) (P : CPar) {L : ℕ} (hL : Odd L) (h180 : 180 ≤ L)
     {i : ℕ} (hi : i ≠ 0) {b : Blk} (hb : b.lev = i) {x : E3} (hx : x ∈ cb b) (y : E3)
     (A : Finset Pos) (hA : (Nz D P hL h180 i).nr b ⊆ A) :

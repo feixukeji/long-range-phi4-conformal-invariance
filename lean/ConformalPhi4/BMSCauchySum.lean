@@ -1,6 +1,7 @@
-/- Cauchy sum in the renormalization group. See `cauchy_line_lipschitz_sum`. -/
 import ConformalPhi4.PremiseCauchy
 import Mathlib.Analysis.Calculus.FDeriv.WithLp
+
+/-! B14 中对有限聚合物及方向选择的 Cauchy 估计。 -/
 
 open scoped ENNReal
 
@@ -8,6 +9,7 @@ namespace ConformalPhi4.BMS
 
 variable {V ι : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [Fintype ι]
 
+/-- 逐分量的复直线解析性及整个有限绝对和的界控制差的绝对和。 -/
 theorem cauchy_line_lipschitz_sum {f : V → ι → ℂ} {u v : V} {M : ℝ}
     (hu : ‖u‖ ≤ 1 / 4) (hv : ‖v‖ ≤ 1 / 4)
     (hf : ∀ i : ι, DifferentiableOn ℂ (fun z : ℂ => f (u + z • (v - u)) i)

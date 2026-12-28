@@ -1,7 +1,8 @@
-/- Verification of the covariance and flow hypotheses. See `referenceA_log_bounds`. -/
 import ConformalPhi4.Cov141
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+
+/-! A11、C6 中参照协方差的壳积分。 -/
 
 open MeasureTheory Set
 
@@ -12,7 +13,7 @@ namespace ConformalPhi4.Cov141
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
--- Integrated quadratic coefficient of the reference quartic flow.
+/-- 参照协方差在整个尺度区间上的四次流系数。 -/
 noncomputable def referenceA (μ : Measure E) (p : ℝ) (u : E → ℝ) (L : ℝ) : ℝ :=
   36 * ∫ x, ((L ^ p * PU p u 0 1 (L • x)) ^ 2 - (PU p u 0 1 x) ^ 2) ∂μ
 
@@ -45,6 +46,7 @@ private lemma PU_sq_sub {p : ℝ} {u : E → ℝ} (hp : 1 ≤ p) (hu : Continuou
   exact (intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => hd t)
     (hci.intervalIntegrable 1 L)).symm
 
+/-- A11 的壳积分公式，空间维数取三。 -/
 theorem referenceA_eq (μ : Measure E) [μ.IsAddHaarMeasure] {p : ℝ} {u : E → ℝ} {K L : ℝ}
     (hE : Module.finrank ℝ E = 3)
     (hp : 1 ≤ p) (hu : UOk u K) (hL : 1 ≤ L) :
@@ -128,6 +130,7 @@ private lemma overlap_integrable (μ : Measure E) [μ.IsAddHaarMeasure]
         exact hx.le)
   exact (hu.cont.mul (PU_cont hp hu.cont 0 1)).integrable_of_hasCompactSupport hs.mul_right
 
+/-- 参照壳积分中空间积分的正下界和上界可先于 ε 取得。 -/
 theorem referenceOverlap_bounds (μ : Measure E) [μ.IsAddHaarMeasure]
     {u : E → ℝ} {K : ℝ} (hu : UOk u K) (hn : ∀ x, 0 ≤ u x) (h0 : 0 < u 0) :
     ∃ lo hi : ℝ, 0 < lo ∧ ∀ p ∈ Icc (1 : ℝ) 2,
@@ -185,6 +188,7 @@ private lemma timeShell_bounds {L ε : ℝ} (hL : 1 ≤ L) (hε : 0 ≤ ε)
   exact ⟨intervalIntegral.integral_mono_on hL (hinv.const_mul _) (hi _) (fun t ht => (hpoint t ht).1),
     intervalIntegral.integral_mono_on hL (hi _) hinv (fun t ht => (hpoint t ht).2)⟩
 
+/-- C6：对固定的非负参照壳核，四次流系数与 log L 一致可比。 -/
 theorem referenceA_log_bounds (μ : Measure E) [μ.IsAddHaarMeasure]
     {u : E → ℝ} {K : ℝ} (hE : Module.finrank ℝ E = 3) (hu : UOk u K)
     (hn : ∀ x, 0 ≤ u x) (h0 : 0 < u 0) :
