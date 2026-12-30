@@ -1,12 +1,44 @@
-Modules 1746, declarations 32894, theorems 23494, violations 0
-ConformalPhi4.main : BMS.BMSEstimatesOrder 9 → BMS.BMSEstimatesOrder 10 → MainStatement
+Modules 1837, declarations 35491, theorems 25355, violations 0
+BMS/ modules 90, declarations 2574, theorems 1845
+ConformalPhi4.BMS.bmsEstimatesOrder9 : ConformalPhi4.BMS.BMSEstimatesOrder 9
+ConformalPhi4.BMS.bmsEstimatesOrder10 : ConformalPhi4.BMS.BMSEstimatesOrder 10
+ConformalPhi4.BMS.bmsEstimates : ConformalPhi4.BMS.BMSEstimates
+ConformalPhi4.Flow.FC.theoremDWardFamily : ConformalPhi4.Flow.FC.TheoremDWardFamily
+ConformalPhi4.Flow.FC.theoremDPointFamily : ConformalPhi4.Flow.FC.TheoremDPointFamily
+ConformalPhi4.Flow.FC.theoremFDataFamily : ConformalPhi4.Flow.FC.TheoremFDataFamily
+ConformalPhi4.Flow.FC.theoremFLimitFamily : ConformalPhi4.Flow.FC.TheoremFLimitFamily
+ConformalPhi4.Flow.FC.theoremUVFamily : ConformalPhi4.Flow.FC.TheoremUVFamily
+ConformalPhi4.main : ConformalPhi4.MainStatement
+'ConformalPhi4.BMS.bmsEstimatesOrder9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConformalPhi4.BMS.bmsEstimatesOrder10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConformalPhi4.mainWithBounds' depends on axioms: [propext, Classical.choice, Quot.sound]
 'ConformalPhi4.main' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConformalPhi4.BMS.bmsEstimatesOrder' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConformalPhi4.BMS.bmsEstimates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConformalPhi4.BMS.Order.local_uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConformalPhi4.BMS.Order.fluctuation_uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConformalPhi4.BMS.Order.extraction_uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConformalPhi4.BMS.Order.stability_uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConformalPhi4.BMS.Order.coefficients_uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConformalPhi4.BMS.Order.quartic_readout' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConformalPhi4.BMS.Order.linear_uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConformalPhi4.BMS.Order.Interpolation.quadratic_vanish' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConformalPhi4.BMS.Order.Interpolation.cubic_vanish' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConformalPhi4.BMS.Order.Interpolation.contours_uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConformalPhi4.BMS.Order.Interpolation.path_jets_uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConformalPhi4.BMS.Order.remainder_uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConformalPhi4.BMS.Order.step_regular' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConformalPhi4.BMS.Order.step_analytic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConformalPhi4.Flow.FC.UV.Common.normalizedPoints' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConformalPhi4.Flow.FC.UV.pairedFamily' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConformalPhi4.Flow.FC.laplaceEstimates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConformalPhi4.Flow.FC.uvEstimates' depends on axioms: [propext, Classical.choice, Quot.sound]
 'ConformalPhi4.BMS.bmsEstimatesOrder_nine_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-'ConformalPhi4.Flow.FC.theoremDWardFamily_of_BMS' depends on axioms: [propext, Classical.choice, Quot.sound]
-'ConformalPhi4.Flow.FC.theoremDPointFamily_of_BMS' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConformalPhi4.Flow.FC.theoremDWardFamily' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConformalPhi4.Flow.FC.theoremDPointFamily' depends on axioms: [propext, Classical.choice, Quot.sound]
 'ConformalPhi4.Limit.WardCase.schwartz' depends on axioms: [propext, Classical.choice, Quot.sound]
 'ConformalPhi4.Flow.FC.pointCases' depends on axioms: [propext, Classical.choice, Quot.sound]
-'ConformalPhi4.Flow.FC.theoremUVFamily_of_BMS' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConformalPhi4.Flow.FC.theoremUVFamily' depends on axioms: [propext, Classical.choice, Quot.sound]
 'ConformalPhi4.Flow.FC.main_of_parts' depends on axioms: [propext, Classical.choice, Quot.sound]
 'ConformalPhi4.mobius_covariance' depends on axioms: [propext, Classical.choice, Quot.sound]
 'ConformalPhi4.Flow.Bulk.lemma_15_6' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -26,5 +58,5 @@ ConformalPhi4.main : BMS.BMSEstimatesOrder 9 → BMS.BMSEstimatesOrder 10 → Ma
 'ConformalPhi4.Ward1.DD_conf' depends on axioms: [propext, Classical.choice, Quot.sound]
 'ConformalPhi4.Flow.Bulk.lemma_9_7_b' depends on axioms: [propext, Classical.choice, Quot.sound]
 'ConformalPhi4.Flow.FC.lemma_9_7_b_sm' depends on axioms: [propext, Classical.choice, Quot.sound]
-'ConformalPhi4.Flow.FC.theoremFDataFamily_of_BMS' depends on axioms: [propext, Classical.choice, Quot.sound]
-'ConformalPhi4.Flow.FC.theoremFLimitFamily_of_BMS' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConformalPhi4.Flow.FC.theoremFDataFamily' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConformalPhi4.Flow.FC.theoremFLimitFamily' depends on axioms: [propext, Classical.choice, Quot.sound]

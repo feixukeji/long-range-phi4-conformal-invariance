@@ -4,7 +4,7 @@
 \usepackage[margin=1.08in,letterpaper]{geometry}
 \usepackage{xcolor}
 \definecolor{navy}{RGB}{23,65,101}
-\usepackage[bookmarksnumbered,colorlinks,allcolors=navy,pdfauthor={Xulei Sun},pdftitle={Conformal invariance of the critical three-dimensional long-range phi-four field}]{hyperref}
+\usepackage[bookmarksnumbered,colorlinks,allcolors=navy,pdfauthor={Xulei Sun and Yang Chen},pdftitle={Conformal invariance of the critical three-dimensional long-range phi-four field}]{hyperref}
 \usepackage{enumitem}
 \setlist{itemsep=2pt,topsep=4pt}
 \setlength{\emergencystretch}{2em}
@@ -60,8 +60,9 @@
 \newcommand{\Qb}{\square}
 \newcommand{\et}{{\eta_0}}
 \title{Conformal invariance of the critical\\ three-dimensional long-range \(\vp^4\) field}
-\author{Xulei Sun\\[2pt]\small Yale University\\[-1pt]\small\href{mailto:xulei.sun@yale.edu}{\texttt{xulei.sun@yale.edu}}}
-\date{Version 2, December 2026}
+\author{Xulei Sun\\[2pt]\small Yale University\\[-1pt]\small\href{mailto:xulei.sun@yale.edu}{\texttt{xulei.sun@yale.edu}}
+\and Yang Chen\\[2pt]\small Shanghai Jiao Tong University}
+\date{Version 3, December 2026}
 \begin{document}
 \maketitle
 \begin{abstract}
@@ -73,7 +74,7 @@ The resulting non-Gaussian law is independent of both cutoff functions and of th
 The proof uses the dilation identity to bound two slowly decaying components of a local insertion in the special conformal Ward identity.
 To remove the spatial cutoff we integrate the field to a depth that varies with position and control this depth by conditional relative entropy.
 We also show that the field has no finite-order Wiener chaos representation.
-In Lean we derive the main limit and symmetry statements from the one-step estimates of Appendix~\ref{append} at orders nine and ten.
+The Lean proof of Theorem~\ref{main} includes the one-step estimates at jet orders nine and ten.
 \end{abstract}
 
 \section{The critical field}
@@ -166,6 +167,8 @@ For any M\"obius transformation $F$ of $\R^3\cup\{\infty\}$ and $x\in\Conf_n$ wi
 With $a=L^r,B=L^s$ the limit gives Conjecture 1 of \cite{prob} with the stated dependence of $\eps_0$ on $\rho$.
 For Conjecture 2 it gives determination by locally integrable point correlations, continuous off the diagonals. Their smoothness there, and the reflection positivity of $\nu_\eps$ (Conjecture 3), are proved in the companion paper \cite{qft} for sufficiently small $\eps$.
 Equation \eqref{global} is Conjecture 4 in the same range.
+
+We have formalized Theorem~\ref{main} in Lean, including the analytic estimates of Appendix~\ref{append} used in the proof. Section~\ref{formal} gives the precise statements.
 
 \begin{corollary}[Abdesselam's Conjecture 10 {\cite{prob}}]\label{chaos}
 The critical field admits no representation by a finite sum of Wiener chaoses of a Gaussian field.
@@ -1487,7 +1490,7 @@ Here both tilings start in the same length units and a common multiple of the fi
 After tuning, changing only the terminal shell leaves the limit unchanged by \eqref{tail}, stopping a fixed number of levels earlier so its positive range in final units is bounded.
 For clarity, to reduce a bump of radius $1/2$ to one of radius $1/4$, put $u^\flat=2^{2\Delta}u(2\cdot)$.
 Then $P^{u^\flat}_{s,t}=P^u_{2s,2t}$.
-The field $2^\Delta\vp(2\cdot)$ in the theory with covariance $P^u_{1/\ell,1}$ has covariance $P^{u^\flat}_{2/\ell,1}$ and couplings $(2^\eps g,2^\dt\mu)$ after the change of variables in the action.
+The field $2^\Delta\vp(2\cdot)$ in the theory with covariance $P^u_{1/\ell,1}$ has covariance $P^{u^\flat}_{1/\ell,1}$ and couplings $(2^\eps g,2^\dt\mu)$ after the change of variables in the action.
 The quartic windows still overlap, since both the change in their centers and $(2^\eps-1)\bg$ are $O_L(\eps^2)$. Apply the exit comparison above to these two descriptions on a common torus in units of ratio two. The putative exit mass in observation units is again at least $c_L\eps^{2-\delta}$ on one side and $O_L(\eps^2)$ on the other. Thus the critical parameters correspond, and real-scale convergence gives equality of the limits.
 
 Finally $u\mapsto t^2u$ scales the field by $t$ and the couplings by $t^{-4},t^{-2}$. The quadratic coefficient $a_2$ is multiplied by $t^4$, so the quartic centers correspond exactly. Each integration and local projection commutes with the substitution, including $w_p\mapsto t^{2p}w_p$.
@@ -2145,13 +2148,11 @@ Only the size from which the infrared estimates apply depends on the spatial pro
 The development uses Lean 4.33.0 and Mathlib v4.33.0. In the namespace
 \texttt{ConformalPhi4}, the theorem in \texttt{MainTheorem.lean} has type
 \[
- \texttt{main} : \texttt{BMS.BMSEstimatesOrder 9}
- \to \texttt{BMS.BMSEstimatesOrder 10} \to \texttt{MainStatement}.
+ \texttt{main} : \texttt{MainStatement}.
 \]
-These two premises are the one-step estimates of Appendix~\ref{append} at the indicated jet orders.
+The theorem \texttt{BMS.bmsEstimatesOrder} proves the one-step estimates of Appendix~\ref{append} for every jet order $n\ge9$. Its instances \texttt{BMS.bmsEstimatesOrder9} and \texttt{BMS.bmsEstimatesOrder10} supply the two orders used here.
 In \texttt{BMS.Order}, \texttt{LocalEstimates} specifies the local bounds of Estimates~\ref{reg}--\ref{taylor} and \texttt{StepEstimates} the fluctuation, extraction and step bounds of Estimates~\ref{fluct}--\ref{stepbounds}.
-Appendix~\ref{append} gives the proofs of these analytic estimates. Those proofs lie outside the formalization.
-The equivalence \texttt{BMS.bmsEstimatesOrder\_nine\_iff} identifies the order-nine premise with \texttt{BMS.BMSEstimates} used for the reference and spatial limits.
+The equivalence \texttt{BMS.bmsEstimatesOrder\_nine\_iff} identifies the order-nine estimates with \texttt{BMS.BMSEstimates} used for the reference and spatial limits.
 
 The table separates the clauses of \texttt{MainStatement} in \texttt{Statement.lean} from results used in their proof. Names are relative to \texttt{ConformalPhi4}.
 \begin{center}
@@ -2169,16 +2170,16 @@ Lean declaration & Content of Theorem~\ref{main}\\
 \midrule
 Separate Lean results & Conclusions beyond the clauses above\\
 \midrule
-\texttt{Flow.FC.theoremUVFamily\_of\_BMS} & Both successive limits along arbitrary positive real sequences, via \texttt{Flow.FC.UV.Window}.\\
-\texttt{Flow.FC.theoremDWardFamily\_of\_BMS} & Dilation invariance and the special conformal Ward identity for the reference limit.\\
-\texttt{Flow.FC.theoremDPointFamily\_of\_BMS} & Reference correlations including the nearest-neighbor bound.\\
+\texttt{Flow.FC.theoremUVFamily} & Both successive limits along arbitrary positive real sequences, via \texttt{Flow.FC.UV.Window}.\\
+\texttt{Flow.FC.theoremDWardFamily} & Dilation invariance and the special conformal Ward identity for the reference limit.\\
+\texttt{Flow.FC.theoremDPointFamily} & Reference correlations including the nearest-neighbor bound.\\
 \texttt{Limit.WardCase.schwartz} & Exponential integrability for every real Schwartz test on the reference law.\\
 \bottomrule
 \end{tabular}
 \end{center}
 
-The proof uses \texttt{Flow.FC.pointCases} in \texttt{Flow.FC.main\_of\_parts} to apply the point estimates to the very reference law selected by the ultraviolet comparison.
-If the normalization multiplies the field by $t>0$, its $n$-point density is multiplied by $t^n$ and its Laplace transform at $f$ is the original one at $tf$. Thus the last two bounds transfer to the normalized field.
+The theorem \texttt{mainWithBounds}, from which \texttt{main} follows, combines the sequence limits, local integrability, the nearest-neighbor bound and exponential moments for the same normalized law and correlations.
+It applies \texttt{Flow.FC.pointCases} to the reference law selected by the ultraviolet comparison. Multiplying the field by $t>0$ multiplies its $n$-point density by $t^n$ and sends the test $f$ in its Laplace transform to $tf$.
 The theorem \texttt{mobius\_covariance} proves Proposition~\ref{mobius} in dimension at least two.
 The comparison used for the formal limit is qualitative; it requires convergence of the one-step errors along the chosen orbits. The rate in Lemma~\ref{compare} and Corollary~\ref{chaos} are proved in the text.
 
@@ -2201,7 +2202,7 @@ Assume, with $K_1$ independent of $L$,
  \sum_{1\le|\alpha|,|\beta|\le\sigma}\norm{\partial^{\alpha+\beta}\Gamma}_1
  +\sum_{1\le|\alpha|\le\sigma}|\partial^{2\alpha}\Gamma(0)|&\le K_1,\\
  \norm{\Gamma}_1\le K_1L^\dt,\qquad \Gamma(0)&\le K_1,\\
- |L^{2\Delta}\Gamma(Lx)|&\le K_1 |x|^{-2\Delta}\one_{|x|<1}.
+ |L^{2\Delta}\Gamma(Lx)|&\le K_1 |x|^{-2\Delta}\one_{|x|<1}\qquad(x\ne0).
 \end{align*}
 The even reflection-invariant functions $C,C^+$ satisfy the split in Section~\ref{bulk}, with derivatives through order two bounded by $K_1$ on the unit ball.
 The hypotheses follow for the smooth shells from
@@ -2361,7 +2362,7 @@ In either case at least half of the controlling potential remains and $p_g+p_\mu
 \end{proof}
 
 \begin{estimate}\label{taylor}
-For an activity $K$ put $n_X=|K(X)|_*+(\HS/h)^n\norm{K(X)}_h$. Then
+For an activity $K$ put $n_X=|K(X)|_*+(\HS/h)^n\norm{K(X)}_h$. For $n_X<\infty$,
 \[
  |K(X,\zeta)|_{\HS}\le K_0\wt G(X,\zeta)n_X,\qquad
  |K^\sharp(X)|_*\le K_0 2^{|X|}n_X .
@@ -2406,7 +2407,7 @@ For ordered tuples with reciprocal factorials the exponential recursion gives th
 \end{proof}
 
 \begin{estimate}\label{fluct}
-For double activities $K,P$ set
+For double activities $K,P$ measurable in the fluctuation variable at each fixed background, set
 $s=\norm K_{h,\wh G,A}+\sup_b\norm{P_b}_{h,\wh G}$.
 The integrated activity
 \begin{equation}\label{Sdef}
@@ -2415,7 +2416,7 @@ The integrated activity
 \end{equation}
 satisfies $\norm S_{h,A_p}\le C_L s$ for $s\le c_L$.
 Here $U$ is the nonempty union of disjoint polymers $X_i$ and distinct blocks $b_j$ outside them, and $Z$ is connected.
-The zero-field version uses the fluctuation norms on the right, assuming finite individual joint norms and measurability in the fluctuation variable.
+The zero-field version uses the fluctuation norms on the right and requires finite individual joint norms.
 For the actual factors this gives the exact coarse polymer sum with background $\wt V_L$.
 \end{estimate}
 \begin{proof}
@@ -2581,7 +2582,7 @@ With $n_h=\norm R_{h,A}$ and $n_*=|R|_{*,A}$ in this estimate,
 \end{align}
 The stability assumption of Estimate~\ref{extract} holds for $R_e=c_L\bg^{-1}$ and $c_L\bg^{-2}$ in the respective norms.
 The output has the stipulated symmetry and is real on real data.
-At each polymer, field and list of directions, the output jet is analytic on the interior of every complex affine line segment of data in \eqref{domain}, that is, on the open parameter domain of the line.
+For each polymer, field and list of at most $n$ directions, the output jet along $u+zv$ is holomorphic on the interior in $\C$ of the set of parameters $z$ for which the data satisfy \eqref{domain}.
 \end{estimate}
 \begin{proof}
 The identity follows from the last two estimates.
